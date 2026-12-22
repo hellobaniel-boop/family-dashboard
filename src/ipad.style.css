@@ -672,3 +672,151 @@ ul { list-style: none; margin: 0; padding: 0; }
   .sup-table { min-width: 540px; }
   .sup-table tbody th, .sup-table tbody td { height: 26px; }
 }
+
+/* V1.4.1 · iOS 9 호환, 오늘 중심 화면 */
+.sup-head{min-height:26px}
+.sup-summary{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;margin:4px 0;text-align:left;overflow:visible}
+.ss-item{display:block;-webkit-flex:1 1 0;flex:1 1 0;max-width:none;min-width:0;margin:0 3px 0 0;padding:3px 7px;white-space:normal;overflow:visible;font-size:12px}
+.ss-item.tom{margin-right:0}
+.ss-date{display:block;font-size:11px;color:#54665A}.ss-date b{font-size:14px}
+.ss-kid{display:block;margin-left:0;line-height:1.5}
+.ss-kid span,.ss-kid b{margin-right:3px}
+.ss-kid .ss-r{font-size:10px;color:#54665A;white-space:nowrap}
+.ss-kid .ss-sup{color:#1E3D2E;white-space:normal;word-wrap:break-word;font-size:12px}
+.ss-kid .ss-sup.none{color:#54665A}
+.know{background:#F8F3E7;border-radius:12px;padding:5px 8px;margin:5px 0 2px}
+.know-mode{display:none}.know-eyebrow{font-size:12px;color:#54665A}
+.know-title{font-weight:800;color:#1E3D2E}
+.know-sub,.know-next{white-space:normal;overflow:visible;line-height:1.4;font-size:12px}
+.know-next{padding:4px 7px;border-radius:8px;background:#F6DA7F;color:#1E3D2E;margin-top:5px}
+.know-next:empty{display:none}
+.dial-center{pointer-events:none;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.dial-center .dial-time{font-size:23px;color:#1E3D2E}
+.dial-sub{font-size:9px;color:#54665A}
+.dial-hour{opacity:1;font-size:11.2px}.dial-hour.cur{stroke:none;fill:#1E3D2E;font-size:13px}
+.dial-legend,.dl-role b,.dial-legend .dl-min,.dial-legend .dl-hr{font-size:9px}
+.rt-phase{-webkit-flex:0 0 34px;flex:0 0 34px;margin-right:5px;border-radius:5px;text-align:center;font-size:11px;font-weight:800;padding:3px 0;background:#E5F2EB;color:#1E3D2E;white-space:nowrap}
+.rt-phase[data-phase=morning]{background:#FBF1CB;color:#735116}
+.rt-phase[data-phase=evening]{background:#ECE8F5;color:#54447C}
+.rt-phase[data-phase=temp]{background:#FCE4D8;color:#81432C}
+.rt.done{opacity:1}.rt.done .rt-title,.rt.done .rt-time{color:#68786E}
+.kidcol .rt.done .rt-done{background:#1E3D2E;color:#fff}
+.rt-start,.rt-done{height:30px;font-weight:800}
+.ksec-head h3{font-weight:800;color:#1E3D2E}
+@media (orientation:landscape){
+ .kdial{width:178px;height:178px}.know{min-height:0;height:auto}.know-title{font-size:25px;max-height:none}
+ .rt{height:33px}.sup-scroll{max-height:155px}.sup-table tbody td,.sup-table tbody th{height:22px}
+}
+@media (orientation:landscape) and (min-width:1200px){
+ .kdial{width:220px;height:220px}.dial-center .dial-time{font-size:30px}.know-title{font-size:31px}
+ .rt{height:39px}.rt-start,.rt-done{height:34px}
+}
+@media (orientation:portrait){
+ .kdial{width:218px;height:218px}.dial-center .dial-time{font-size:30px}.know{min-height:0;height:auto}
+ .ss-item{max-width:none}.rt{height:40px}.rt-start,.rt-done{height:34px}
+}
+.board[data-nk="3"] .kdial,.board[data-nk="4"] .kdial{width:145px;height:145px}
+@media (orientation:portrait){.sup-scroll{max-height:135px}}
+
+/* 12시간 시계 숫자 확대 */
+.dial-hour{font-size:15px;font-weight:800;letter-spacing:0}.dial-hour.cur{font-size:16px;font-weight:900}
+
+/* 루틴 목록이 접히지 않도록 전체 페이지 스크롤, 넉넉한 버튼 */
+html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
+#app{height:auto;min-height:100vh;overflow:visible}
+.board{min-height:0;overflow:visible;-webkit-flex:0 0 auto;flex:0 0 auto}
+.kidcol{min-height:0;overflow:visible}
+.klists{-webkit-flex:0 0 auto;flex:0 0 auto;min-height:0;overflow:visible}
+.rlist,.rt{-webkit-flex-shrink:0;flex-shrink:0}
+.rt-start,.rt-done{min-height:34px}
+.reward-shop{padding:9px;margin:10px 0 6px;border-radius:12px;background:#FBF1CB;border:1px solid #E7DCC2}
+.reward-head,.reward-item{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;line-height:1.3}
+.reward-head{margin-bottom:6px;font-size:14px;color:#1E3D2E}
+.reward-head span{font-size:11px;color:#54665A}
+.reward-item{padding:5px 0;border-top:1px solid #E7DCC2;font-size:13px}
+.reward-item small{display:block;color:#54665A;font-size:11px;margin-top:2px}
+.reward-btn{background:#1E3D2E;color:white;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:bold;min-height:32px;white-space:nowrap}
+.reward-btn:disabled{background:#E4DDC9;color:#54665A}
+.routine-empty{font-size:13px;color:#54665A;padding:12px 4px}
+@media (orientation:portrait), (max-width:899px){
+#app .board{-webkit-order:1;order:1}
+#app .supplies{-webkit-order:2;order:2}
+#app .familypanel,#app .mompanel{-webkit-order:3;order:3}
+#app .familybar{-webkit-order:4;order:4}
+.rt{min-height:46px;height:auto}
+}
+
+/* 준비물 우선, 두 아이 나란히 배치, 상점은 버튼만 */
+#app .supplies{-webkit-order:0;order:0}
+#app .board{-webkit-order:1;order:1}
+#app .familypanel,#app .mompanel{-webkit-order:2;order:2}
+#app .familybar{-webkit-order:3;order:3}
+.reward-open{display:block;align-self:flex-start;-webkit-align-self:flex-start;min-height:34px;padding:7px 13px;margin:8px 0 4px;border-radius:10px;background:#FBF1CB;color:#1E3D2E;border:1px solid #E7DCC2;font-size:13px;font-weight:800}
+.reward-modal-card{max-width:480px}
+.reward-modal-card .modal-body{overflow-y:auto;padding:12px}
+.reward-modal-card .reward-head{padding:10px;background:#FBF1CB;border-radius:10px;margin:0 0 10px}
+.reward-modal-card .reward-item{padding:12px 6px}
+.reward-modal-card .reward-item b{font-size:16px}
+.reward-modal-card .reward-item small{font-size:13px}
+@media (orientation:portrait), (max-width:899px){
+ #app:not(.fam-active) .board[data-nk="2"]{-webkit-flex-direction:row;flex-direction:row}
+ #app .board[data-nk="2"] .kidcol{display:-webkit-flex!important;display:flex!important;min-width:0}
+ #app .board[data-nk="2"] .kidcol{width:calc(50% - 4px);margin-right:8px}
+ #app .board[data-nk="2"] .kidcol:last-child{margin-right:0}
+}
+@media (max-width:599px){
+ #app .board[data-nk="2"]{}
+ #app .board[data-nk="2"] .kidcol{padding:6px;width:auto;margin:0}
+ #app .board[data-nk="2"] .khead{}
+ #app .board[data-nk="2"] .kavatar{width:25px;height:25px;font-size:16px;margin-right:3px}
+ #app .board[data-nk="2"] .kname{font-size:17px}
+ #app .board[data-nk="2"] .kage{display:none}
+ #app .board[data-nk="2"] .kstats{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;font-size:11px}
+ #app .board[data-nk="2"] .kmode{display:none}
+ #app .board[data-nk="2"] .kdone{padding:1px 4px;font-size:10px}
+ #app .board[data-nk="2"] .kedit{width:23px;height:25px;margin-left:0}
+ #app .board[data-nk="2"] .know{-webkit-flex-direction:column;flex-direction:column;padding:5px;min-height:0}
+ #app .board[data-nk="2"] .kdial{width:116px;height:116px}
+ #app .board[data-nk="2"] .dial-center .dial-time{font-size:16px}
+ #app .board[data-nk="2"] .ktext{width:100%;text-align:center}
+ #app .board[data-nk="2"] .know-title{font-size:17px}
+ #app .board[data-nk="2"] .know-sub,#app .board[data-nk="2"] .know-next{font-size:10px}
+ #app .board[data-nk="2"] .dial-legend{display:none}
+ #app .board[data-nk="2"] .ksec-head h3{font-size:14px}
+ #app .board[data-nk="2"] .rt{height:auto;min-height:70px;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:4px 1px}
+ #app .board[data-nk="2"] .rt-time{-webkit-flex:0 0 36px;flex:0 0 36px;width:36px;font-size:11px}
+ #app .board[data-nk="2"] .rt-phase{-webkit-flex:0 0 27px;flex:0 0 27px;margin-right:2px}
+ #app .board[data-nk="2"] .rt-title{-webkit-flex:1 1 50px;flex:1 1 50px;font-size:13px;white-space:normal;line-height:1.2;margin:0;overflow:visible}
+ #app .board[data-nk="2"] .rt-meta{-webkit-flex:0 0 28px;flex:0 0 28px;width:28px;font-size:10px;margin:0}
+ #app .board[data-nk="2"] .rt-btns{-webkit-flex:0 0 100%;flex:0 0 100%;display:-webkit-flex;display:flex;margin-top:3px;}
+ #app .board[data-nk="2"] .rt-start,#app .board[data-nk="2"] .rt-done{-webkit-flex:1 1 0;flex:1 1 0;width:auto;height:32px;min-height:32px}
+ #app .board[data-nk="2"] .reward-open{width:100%;padding:6px}
+}
+
+@media (max-width:599px){#app .board[data-nk="2"] .kidcol{-webkit-flex:1 1 0;flex:1 1 0;margin-right:6px}#app .board[data-nk="2"] .kidcol:last-child{margin-right:0}}
+
+.kid-actions{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.growth-open{display:block;min-height:34px;padding:7px 13px;margin:8px 0 4px 6px;border-radius:10px;background:#E5F2EB;border:1px solid #AED5C4;color:#1E3D2E;font-size:13px;font-weight:bold}
+.growth-modal-card{max-width:650px}
+.growth-modal-card .modal-body{padding:12px;overflow-y:auto}
+.growth-panel{background:#FFFDF7;border:1px solid #E7DCC2;border-radius:12px;padding:13px;margin-bottom:10px}
+.growth-panel h3{font-size:17px;color:#1E3D2E;font-weight:bold;margin:0 0 10px}
+.growth-form{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -4px 8px}
+.growth-form label{display:block;-webkit-flex:1 1 40%;flex:1 1 40%;margin:4px;font-size:13px;font-weight:bold;color:#54665A}
+.growth-form input,.growth-form select,.growth-praise textarea{display:block;width:100%;padding:10px;border:1px solid #E7DCC2;border-radius:8px;background:white;font-size:14px;margin-top:4px}
+.growth-primary{background:#1E3D2E;color:#fff;padding:10px 16px;border-radius:9px;font-weight:bold;font-size:14px}
+.growth-week{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;margin:8px 0;font-size:13px}
+.growth-week button{padding:7px;background:#F5EDD9;border-radius:8px;font-weight:bold}
+.growth-week button:disabled{opacity:.4}
+.growth-stats{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:4px -3px}
+.growth-stats div{-webkit-flex:1 1 26%;flex:1 1 26%;padding:9px;margin:3px;background:#EAF3EE;border-radius:10px}
+.growth-stats small,.growth-stats span{display:block;font-size:12px;color:#54665A}
+.growth-stats strong{display:block;font-size:22px;color:#1E3D2E}
+.growth-days{display:-webkit-flex;display:flex;margin:10px -2px}
+.growth-days div{-webkit-flex:1 1 0;flex:1 1 0;min-width:0;padding:6px 1px;margin:2px;background:#FBF1CB;border-radius:7px;text-align:center;font-size:13px}
+.growth-days small,.growth-days span{display:block;font-size:11px}
+.growth-hint{color:#54665A;font-size:12px;line-height:1.5;margin:5px 0 12px}
+.growth-praise{display:block;font-size:14px;font-weight:bold;margin:10px 0}
+.growth-log{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:10px 0;border-top:1px solid #E7DCC2;font-size:14px}
+.growth-log small,.growth-log span span{display:block;color:#54665A;font-size:12px}
+@media (max-width:599px){#app .board[data-nk="2"] .kid-actions button{width:100%;margin:5px 0 0}}
