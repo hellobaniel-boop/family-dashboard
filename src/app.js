@@ -70,6 +70,88 @@
     const n = String((kid.call || kid.name || '얘')).trim();
     return n + josa(n);
   }
+
+  /* 게임 미션 톤 음성 멘트 · 시작 멘트는 직전 것과 겹치지 않게 랜덤 순환 */
+  const START_LINES = [
+    '{who}, {title} 미션 시작! {min}분 레츠고!',
+    '{who}, {title} 챌린지 스타트! 준비, 출발!',
+    '{who}, {title} 미션 오픈! 클리어하러 가자!',
+    '{who}, {title} 타임! {min}분 화이팅, 레츠고!'
+  ];
+  const START_LINE_KEY = 'fd_start_line_v1';
+  let lastStartLineIdx = -1;
+  try {
+    const v = parseInt(localStorage.getItem(START_LINE_KEY), 10);
+    if (v >= 0 && v < START_LINES.length) lastStartLineIdx = v;
+  } catch (e) {}
+  function fillLine(tpl, kid, r) {
+    return tpl
+      .replace('{who}', voc(kid))
+      .replace('{title}', String(r.title || '루틴'))
+      .replace('{min}', String(+r.min || 10));
+  }
+  function nextStartLine(kid, r) {
+    const pool = [];
+    for (let i = 0; i < START_LINES.length; i++) if (i !== lastStartLineIdx) pool.push(i);
+    const idx = pool[Math.floor(Math.random() * pool.length)];
+    lastStartLineIdx = idx;
+    try { localStorage.setItem(START_LINE_KEY, String(idx)); } catch (e) {}
+    return fillLine(START_LINES[idx], kid, r);
+  }
+  function resumeLine(kid, r) {
+    return String(r.title || '루틴') + ' 미션 다시 출발! 레츠고!';
+  }
+  function clearLine(kid, r) {
+    return voc(kid) + ', ' + String(r.title || '루틴') + ' 미션 클리어! 완전 잘했어!';
+  }
+  /* 5분 경과 응원 · 1분 남음 마지막 스퍼트 (같은 틱에 겹치면 1분 남음 우선) */
+  const CHEER5_LINES = [
+    '{who}, 조금만 더 힘내! {left}분 남았어!',
+    '{who}, 시간이 얼마 안 남았어! 허리업!',
+    '{who}, 멋지게 달리고 있어! 끝까지 화이팅!'
+  ];
+  const SPRINT1_LINES = [
+    '{who}, 1분 남았어! 마지막 스퍼트, 허리업!',
+    '{who}, 시간이 얼마 안 남았어! 거의 다 왔어!'
+  ];
+  /* 완료 칭찬 (남은 미션이 있을 때는 랜덤 3종, 오늘 전부 클리어하면 한 문장) */
+  const DONE_NEXT_LINES = [
+    '{who}, 잘했어! {pts}점 획득! 다음 미션도 도전해 봐!',
+    '{who}, 우와 미션 클리어! {pts}점 획득! 다음 미션도 레츠고!',
+    '{who}, 최고야! {pts}점 획득! 이제 다음 미션 가보자!'
+  ];
+  const DONE_ALL_LINE = '{who}, 대박! {pts}점 획득! 오늘 미션 전부 클리어! 완전 멋져!';
+  let lastCheer5Idx = -1;
+  let lastSprint1Idx = -1;
+  let lastDoneNextIdx = -1;
+  function pickIdx(len, last) {
+    if (len <= 1) return 0;
+    const pool = [];
+    for (let i = 0; i < len; i++) if (i !== last) pool.push(i);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function runCheer(kind, kid, r, remMs) {
+    const left = Math.max(1, Math.ceil(remMs / 60000));
+    let text;
+    if (kind === 'sprint') {
+      const i = pickIdx(SPRINT1_LINES.length, lastSprint1Idx); lastSprint1Idx = i;
+      text = SPRINT1_LINES[i].replace('{who}', voc(kid));
+    } else {
+      const i = pickIdx(CHEER5_LINES.length, lastCheer5Idx); lastCheer5Idx = i;
+      text = CHEER5_LINES[i].replace('{who}', voc(kid)).replace('{left}', String(left));
+    }
+    chime(kind === 'sprint' ? 'sprint' : 'cheer');
+    speak(text);
+    const mark = kind === 'sprint' ? '🏁 ' : '🔥 ';
+    bannerFlash = { text: mark + text, until: Date.now() + 12000 };
+    toast(mark + text);
+  }
+  function donePraise(kid, award, allDone) {
+    const who = voc(kid);
+    if (allDone) return DONE_ALL_LINE.replace('{who}', who).replace('{pts}', String(award));
+    const i = pickIdx(DONE_NEXT_LINES.length, lastDoneNextIdx); lastDoneNextIdx = i;
+    return DONE_NEXT_LINES[i].replace('{who}', who).replace('{pts}', String(award));
+  }
   function fmtClockMs(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000));
     const mm = Math.floor(s / 60), ss = s % 60;
@@ -265,7 +347,20 @@
   function chime(kind) {
     const ctx = ensureAudio(); if (!ctx) return;
     const t = ctx.currentTime + 0.03;
-    if (kind === 'start') { aNote(ctx, 659.25, t, 0.25, 0.10); aNote(ctx, 880, t + 0.12, 0.32, 0.10); }
+    if (kind === 'start') {
+      // 게임 스타트: 짧고 경쾌한 상승 3음 아르페지오 (미-라-미)
+      [659.25, 880, 1318.51].forEach((f, i) => aNote(ctx, f, t + i * 0.075, 0.18 + i * 0.08, 0.11, 'triangle'));
+    }
+    else if (kind === 'cheer') {
+      // 5분 경과 응원: 부드러운 게임 딩동
+      aNote(ctx, 880, t, 0.16, 0.11, 'sine');
+      aNote(ctx, 1174.66, t + 0.13, 0.28, 0.11, 'sine');
+    } else if (kind === 'sprint') {
+      // 1분 남음 마지막 스퍼트: 빠른 딩동딩
+      aNote(ctx, 1046.5, t, 0.13, 0.12, 'triangle');
+      aNote(ctx, 1318.51, t + 0.11, 0.13, 0.12, 'triangle');
+      aNote(ctx, 1567.98, t + 0.22, 0.26, 0.11, 'triangle');
+    }
     else if (kind === 'done') {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => aNote(ctx, f, t + i * 0.085, 0.5, 0.12, 'triangle'));
       aNote(ctx, 1318.5, t + 0.4, 0.7, 0.07, 'triangle');
@@ -273,14 +368,29 @@
       [0, 0.55].forEach(k => { aNote(ctx, 880, t + k, 0.9, 0.16); aNote(ctx, 1318.5, t + k, 0.55, 0.07); });
     } else if (kind === 'soft') { aNote(ctx, 440, t, 0.16, 0.07); }
   }
+  function pickKoVoice() {
+    try {
+      const synth = window.speechSynthesis;
+      const vs = (synth && synth.getVoices) ? synth.getVoices() : null;
+      if (!vs || !vs.length) return null;
+      let ko = null;
+      for (let i = 0; i < vs.length; i++) { if (/^ko([-_]KR)?$/i.test(String(vs[i].lang || ''))) { ko = vs[i]; break; } }
+      if (!ko) { for (let i = 0; i < vs.length; i++) { if (/^ko/i.test(String(vs[i].lang || ''))) { ko = vs[i]; break; } } }
+      return ko || null;
+    } catch (e) { return null; }
+  }
   function speak(text) {
     if (!state.settings.sound || !state.settings.tts) return;
     try {
       if (!('speechSynthesis' in window)) return;
+      const synth = window.speechSynthesis;
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR'; u.rate = 0.95; u.pitch = 1.08;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
+      u.lang = 'ko-KR'; u.rate = 0.97; u.pitch = 1.1;
+      const kv = pickKoVoice();
+      if (kv) u.voice = kv;
+      // 모바일·태블릿 정책상 사용자 클릭 핸들러 안에서 동기적으로 cancel → speak
+      synth.cancel();
+      synth.speak(u);
     } catch (e) {}
   }
 
@@ -470,7 +580,7 @@
     if (rt && !isDone(rt, todayKey())) timeupSet.add(kidId + '|' + rid);
     chime('timer');
     if (rt) {
-      speak(kid.name + ', ' + rt.title + ' 끝! 잘했어!');
+      speak(clearLine(kid, rt));
       bannerFlash = { text: '⏰ ' + voc(kid) + ', ' + rt.title + ' 시간 끝! 완료를 눌러줘 ⭐', until: Date.now() + 20000 };
       toast('⏰ ' + rt.title + ' 시간이 끝났어! 완료를 눌러 ⭐');
     }
@@ -551,6 +661,26 @@
       const st = routineState(kid, now);
       const run = state.running[kid.id] || null;
       const runRt = run ? (kid.routines.find(r => r.id === run.rid) || null) : null;
+
+      // 5분 경과 응원 · 1분 남음 스퍼트 — 루틴 실행당 각 1회, 같은 틱에 겹치면 1분 남음 우선
+      if (run && runRt) {
+        const elapsed = now.getTime() - (run.startedAt || now.getTime());
+        const rem = run.endsAt - now.getTime();
+        const total = run.totalMs || 0;
+        const fiveDue = total >= 6 * 60000 && elapsed >= 5 * 60000 && !run.cheer5;
+        const oneDue = total >= 2 * 60000 && rem <= 60000 && rem > 0 && !run.sprint1;
+        if (oneDue || fiveDue) {
+          if (oneDue) {
+            run.sprint1 = true;
+            if (fiveDue) run.cheer5 = true;
+            runCheer('sprint', kid, runRt, rem);
+          } else {
+            run.cheer5 = true;
+            runCheer('cheer5', kid, runRt, rem);
+          }
+          saveLocal();
+        }
+      }
 
       const needle = col.querySelector('[data-needle]');
       if (needle) {
@@ -788,13 +918,16 @@
       chime('soft');
     } else {
       r.doneOn = tk;
-      kid.points = (kid.points || 0) + pts();
+      const award = pts();
+      kid.points = (kid.points || 0) + award;
       if (state.running[kidId] && state.running[kidId].rid === rid) delete state.running[kidId];
       timeupSet.delete(kidId + '|' + rid);
+      pausedRuns.delete(kidId + '|' + rid);
+      const doneAll = kid.routines.length > 0 && kid.routines.every(x => isDone(x, tk));
       chime('done');
-      speak(kid.name + ', ' + r.title + ' 완료! 잘했어!');
+      speak(donePraise(kid, award, doneAll));
       if (btnEl) { const rc = btnEl.getBoundingClientRect(); starBurst(rc.left + rc.width / 2, rc.top + rc.height / 2); }
-      toast('⭐ ' + kid.name + ' ' + r.title + ' 완료! +' + pts() + ' P');
+      toast('⭐ ' + kid.name + ' ' + r.title + ' 완료! +' + award + ' P');
     }
     touch();
     updateDynamic(new Date());
@@ -804,20 +937,30 @@
     if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
   }
 
+  const pausedRuns = new Map(); // "kidId|rid" → 멈춘 시각 (곧바로 다시 시작하면 '재개' 멘트)
+  const RESUME_WINDOW_MS = 60 * 60 * 1000;
+
   function toggleStart(kidId, rid) {
     const kid = kidById(kidId); if (!kid) return;
     const r = kid.routines.find(x => x.id === rid); if (!r) return;
     ensureAudio();
     const cur = state.running[kidId];
+    const key = kidId + '|' + rid;
     if (cur && cur.rid === rid) {
       delete state.running[kidId];
+      pausedRuns.set(key, Date.now());
       chime('soft');
       toast('⏸ ' + r.title + ' 타이머를 멈췄어');
     } else {
       const ms = Math.max(1, +r.min || 10) * 60000;
       state.running[kidId] = { rid: rid, endsAt: Date.now() + ms, totalMs: ms, startedAt: Date.now() };
-      timeupSet.delete(kidId + '|' + rid);
+      timeupSet.delete(key);
+      // 사용자 클릭 핸들러 안에서 동기적으로 효과음 + TTS 재생 (모바일·태블릿 즉시 재생)
       chime('start');
+      const pausedAt = pausedRuns.get(key);
+      const resuming = !!(pausedAt && (Date.now() - pausedAt) < RESUME_WINDOW_MS);
+      pausedRuns.delete(key);
+      speak(resuming ? resumeLine(kid, r) : nextStartLine(kid, r));
       toast('▶ ' + kid.name + ' ' + r.title + ' 시작! ' + (+r.min || 10) + '분');
     }
     touch();
@@ -828,6 +971,7 @@
     const kids = kidId ? [kidById(kidId)].filter(Boolean) : state.kids;
     kids.forEach(k => k.routines.forEach(r => { r.doneOn = null; }));
     timeupSet.clear();
+    pausedRuns.clear();
     touch(); renderBoard(); updateDynamic(new Date());
   }
 
@@ -983,7 +1127,7 @@
     const s = state.settings;
     return '<div class="panel"><h3>🔊 소리 · 음성 안내</h3>' +
       '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음)</span></label>' +
-      '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>이름을 불러 줘요 (예: "둘째, 독서 끝! 잘했어!")</span></label>' +
+      '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>이름을 불러 줘요 (예: "둘째야, 독서 미션 클리어! 완전 잘했어!")</span></label>' +
       '<p class="note">브라우저 정책상 화면을 한 번 톡 누른 뒤부터 소리가 나요. 위쪽 🔊 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
       '<div class="panel"><h3>🌙 야간 수면 시계</h3>' +
       '<label class="check"><input type="checkbox" data-set="nightAuto"' + (s.nightAuto ? ' checked' : '') + '><span>정해진 시간에 자동으로 어두운 시계로 바뀌어요</span></label>' +
@@ -1152,6 +1296,7 @@
     ns.ui.nightOverride = state.ui.nightOverride;
     state = ns;
     timeupSet.clear();
+    pausedRuns.clear();
     saveLocal();
     renderAll();
     if (settingsUI.open) renderSettingsTab(true);
@@ -1277,6 +1422,7 @@
       ns.cloud = cloudCfg; ns.meta.deviceId = dev; ns.ui.nightOverride = ov;
       state = ns;
       timeupSet.clear();
+      pausedRuns.clear();
       saveLocal();
       renderAll();
       if (settingsUI.open) renderSettingsTab(true);
