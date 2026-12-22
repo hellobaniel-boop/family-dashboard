@@ -8,7 +8,7 @@
   3) 야간 수면 시계 (22:30 자동 ON, 터치 30초 밝아짐, 수동 토글, 07:00 자동 OFF)
   4) 세로 390×844 (탭 전환·가족 탭·오버플로 없음) + 768×1024 + 1024×768
   5) 공유 코드·링크(URL 해시)·QR·JSON 파일 내보내기/불러오기 (다른 "기기" 컨텍스트로)
-  6) 클라우드 자동 동기화(선택) — 로컬 모의 Firebase(REST+SSE)로 실시간 수신/발신 검증
+  6) 실시간 자동 동기화 — 로컬 모의 Firebase REST(rooms/{room}/state.json)로 수신/발신 검증
   7) 콘솔 에러 0건
 """
 import base64
@@ -18,6 +18,7 @@ import http.server
 import json
 import os
 import queue
+import re
 import socketserver
 import sys
 import threading
@@ -455,60 +456,98 @@ with sync_playwright() as p:
     check('수학 숙제' in pb.inner_text('#board'), 'JSON 파일 불러오기(파일 선택)')
     ctxA.close(); ctxB.close()
 
-    # =================================================================== 6. 클라우드 자동 동기화 (모의 Firebase REST+SSE)
-    print('\n=== 6) 클라우드 자동 동기화 (로컬 모의 Firebase) ===')
+    # =================================================================== 6. 실시간 자동 동기화 (로컬 모의 Firebase REST)
+    print('\n=== 6) 실시간 자동 동기화 (로컬 모의 Firebase REST · rooms/{room}/state.json) ===')
     ctxC = new_ctx(browser, 1280, 800)
     pc = ctxC.new_page()
     attach(pc, 'cloud')
+
+    def _fb_route(route):
+        # 앱이 실제 Firebase 주소로 보내는 요청을 로컬 모의 서버(CLOUD_URL)로 그대로 전달 (실서버에 쓰지 않음)
+        rq = route.request
+        if rq.method == 'OPTIONS':
+            route.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'content-type'})
+            return
+        path = rq.url.split('firebasedatabase.app', 1)[1]
+        if rq.method == 'PUT':
+            body = (rq.post_data or '{}').encode('utf-8')
+            try:
+                r2 = urllib.request.Request(CLOUD_URL + path, data=body, method='PUT', headers={'Content-Type': 'application/json'})
+                urllib.request.urlopen(r2, timeout=10).read()
+            except Exception:
+                pass
+            route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=body.decode('utf-8'))
+        else:
+            try:
+                r3 = urllib.request.urlopen(CLOUD_URL + path, timeout=10)
+                txt = r3.read().decode('utf-8')
+                code = r3.status
+            except Exception:
+                txt, code = 'null', 200
+            route.fulfill(status=code, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=txt)
+
+    pc.route(re.compile(r'firebasedatabase\.app'), _fb_route)
     pc.goto(URL, wait_until='networkidle')
     pc.wait_for_timeout(700)
-    # seed cloud config in localStorage then reload
-    pc.evaluate("""(cfg) => {
+    ROOM16 = 'testroom12345678'
+    pc.evaluate("""(room) => {
+      localStorage.setItem('fd_sync_room_v1', room);
+      localStorage.setItem('fd_device_v1', 'dev-A');
       const s = JSON.parse(localStorage.getItem('fd_state_v1'));
-      s.cloud = cfg; s.meta.deviceId = 'dev-A';
+      s.meta.deviceId = 'dev-A';
       localStorage.setItem('fd_state_v1', JSON.stringify(s));
-    }""", {'on': True, 'databaseURL': CLOUD_URL, 'apiKey': 'demo-key', 'room': 'testroom', 'authBase': CLOUD_URL})
+    }""", ROOM16)
     CS.store = None
     CS.puts.clear()
-    CS.auths = 0
     pc.reload(wait_until='networkidle')
-    pc.wait_for_timeout(1200)
+    pc.wait_for_timeout(1600)
+    check(CS.store is not None and CS.store.get('v') == 1 and CS.store.get('by') == 'dev-A' and CS.store['data']['kids'][0]['name'] == '첫째', '첫 연결(원격 비어 있음) → 로컬 상태를 PUT 업로드 (v/rev/by/data)', str(CS.store.get('by')) if CS.store else 'None')
+    check(isinstance(CS.store.get('rev'), int) and CS.store['rev'] > 0 and 'cloud' not in CS.store.get('data', {}), 'rev = ms 타임스탬프 · data 에 예전 cloud 설정 없음', CS.store.get('rev'))
+    badge = pc.inner_text('#syncBadge').replace('\n', ' ')
+    check('동기화됨' in badge, '상단 동기화 상태 배지 (☁️ 동기화됨 HH:MM)', badge)
     pc.click('#btnSettings')
     pc.click('#settingsTabs button[data-stab="sync"]')
-    pc.wait_for_timeout(600)
-    cs_txt = pc.inner_text('#cloudStatus')
-    check('연결됨' in cs_txt and 'testroom' in cs_txt, '클라우드 연결 상태 표시', cs_txt)
-    check(CS.auths >= 1, '익명 인증(signUp) 요청', 'auths=' + str(CS.auths))
-    check(CS.store is not None and CS.store['kids'][0]['n'] == '첫째', '초기 상태를 클라우드에 업로드(PUT)', str(CS.store['kids'][0]['n']) if CS.store else 'None')
-    # 외부(다른 기기 B)에서 더 새로운 상태를 PUT → SSE로 실시간 수신
+    pc.wait_for_timeout(500)
+    cs_txt = pc.inner_text('#syncStatus')
+    check('연결됨' in cs_txt and ROOM16[:6] in cs_txt, '동기화 패널 연결 상태 표시', cs_txt)
+    check(pc.input_value('#syncRoomInput') == ROOM16, '방 코드 입력칸에 저장된 방 코드')
+    # 외부(다른 기기 B)에서 더 새로운 상태를 PUT → 탭 복귀(visibilitychange) 즉시 확인
     remote = json.loads(json.dumps(CS.store))
-    remote['kids'][0]['n'] = '첫째(원격)'
-    remote['kids'][0]['p'] = 30
-    remote['u'] = remote['u'] + 60000
-    remote['dev'] = 'dev-B'
-    req = urllib.request.Request(CLOUD_URL + '/boards/testroom/state.json', data=json.dumps(remote).encode('utf-8'), method='PUT', headers={'Content-Type': 'application/json'})
+    remote['data']['kids'][0]['name'] = '첫째(원격)'
+    remote['data']['kids'][0]['points'] = 30
+    remote['rev'] = remote['rev'] + 60000
+    remote['by'] = 'dev-B'
+    req = urllib.request.Request(CLOUD_URL + '/rooms/' + ROOM16 + '/state.json', data=json.dumps(remote).encode('utf-8'), method='PUT', headers={'Content-Type': 'application/json'})
     urllib.request.urlopen(req).read()
-    pc.wait_for_timeout(1200)
+    pc.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    pc.wait_for_timeout(1100)
     name_now = pc.locator('.kidcol').nth(0).locator('.kname').inner_text()
-    check('첫째(원격)' in name_now and '30' in pc.locator('.kidcol').nth(0).locator('.kpoints').inner_text().replace('\n', ' '), '다른 기기 변경 → SSE 실시간 반영', name_now)
+    check('첫째(원격)' in name_now and '30' in pc.locator('.kidcol').nth(0).locator('.kpoints').inner_text().replace('\n', ' '), '다른 기기 변경 → 자동 반영 (rev 높고 by 다른 기기일 때만)', name_now)
     check('받았어요' in pc.inner_text('#toast'), '실시간 수신 토스트', pc.inner_text('#toast'))
-    # 이 기기에서 완료 → 디바운스 PUT → 클라우드 저장 확인
+    # 이 기기에서 완료 → 0.8초 디바운스 PUT → 클라우드 저장 확인 (by=dev-A · rev 증가)
     pc.click('#settingsClose')
     pc.wait_for_timeout(200)
     before_puts = len(CS.puts)
+    prev_rev = CS.store['rev']
     pc.locator('.kidcol').nth(0).locator('.rt').nth(0).locator('.rt-done').click()
-    pc.wait_for_timeout(2200)
-    check(len(CS.puts) > before_puts and CS.store['kids'][0]['p'] == 40, '이 기기 변경 → 클라우드 자동 저장(PUT)', 'p=' + str(CS.store['kids'][0]['p']) + ' puts=' + str(len(CS.puts)))
-    # 끄기
+    pc.wait_for_timeout(1900)
+    check(len(CS.puts) > before_puts and CS.store['data']['kids'][0]['points'] == 40 and CS.store['by'] == 'dev-A' and CS.store['rev'] > prev_rev, '이 기기 변경 → 자동 저장 (PUT · 0.8초 디바운스)', 'p=' + str(CS.store['data']['kids'][0]['points']) + ' puts=' + str(len(CS.puts)))
+    # 에코 방지: 자기 PUT 뒤 다시 확인해도 그대로 (updatedAt 변화 없음)
+    rev_before = pc.evaluate("JSON.parse(localStorage.getItem('fd_state_v1')).meta.updatedAt")
+    pc.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    pc.wait_for_timeout(900)
+    rev_after = pc.evaluate("JSON.parse(localStorage.getItem('fd_state_v1')).meta.updatedAt")
+    check(rev_before == rev_after and '첫째(원격)' in pc.locator('.kidcol').nth(0).locator('.kname').inner_text(), '에코 방지 (내가 올린 내용은 다시 덮어쓰지 않음)', str(rev_before) + ' → ' + str(rev_after))
+    # 연결 해제
     pc.click('#btnSettings'); pc.click('#settingsTabs button[data-stab="sync"]'); pc.wait_for_timeout(300)
-    pc.click('[data-cloud-disconnect]')
-    pc.wait_for_timeout(400)
-    check('꺼짐' in pc.inner_text('#cloudStatus'), '클라우드 끄기', pc.inner_text('#cloudStatus'))
+    pc.click('[data-sync-disconnect]')
+    pc.wait_for_timeout(500)
+    check('꺼짐' in pc.inner_text('#syncStatus') and pc.locator('#syncBadge').is_hidden(), '동기화 연결 해제', pc.inner_text('#syncStatus'))
     puts_after_off = len(CS.puts)
     pc.click('#settingsClose'); pc.wait_for_timeout(200)
     pc.locator('.kidcol').nth(0).locator('.rt').nth(1).locator('.rt-done').click()
     pc.wait_for_timeout(2000)
-    check(len(CS.puts) == puts_after_off, '끈 뒤에는 업로드 안 함', str(len(CS.puts)))
+    check(len(CS.puts) == puts_after_off, '해제 뒤에는 업로드 안 함', str(len(CS.puts)))
     ctxC.close()
 
     # =================================================================== 7. 4명 확장 + 설정 편집

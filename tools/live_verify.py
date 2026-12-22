@@ -109,6 +109,8 @@ with sync_playwright() as p:
     check('sw.js' in str(sw) and 'not-ready' not in str(sw), '서비스 워커 등록·활성', sw)
     man = pg.evaluate("""async() => { const r = await fetch('./manifest.webmanifest'); const j = await r.json(); return [r.status, j.name, j.display, (j.icons||[]).length]; }""")
     check(man[0] == 200 and man[1] == '우리집 가족 대시보드' and man[2] == 'standalone', 'manifest 로드', str(man))
+    sw_txt = urllib.request.urlopen(URL + 'sw.js', timeout=30).read().decode('utf-8')
+    check("const VERSION = 'v6'" in sw_txt, 'sw.js 캐시 VERSION v6', '')
 
     # 미션 체크 & ⭐
     k1 = pg.locator('.kidcol[data-kid="k1"]')

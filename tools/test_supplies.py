@@ -8,7 +8,7 @@
   2) 인라인 편집(Enter 저장 · 바깥 클릭 저장 · 다른 칸 클릭 시 연속 편집 · Esc 취소) · 줄 이름 변경 ·
      새로고침 유지 · ＋ 줄 추가/✕ 삭제 · ▾ 접기/펼치기 유지
   3) ⚙️ 부모 설정: 줄 이름·요일 내용 편집, ＋ 준비물 줄 추가/삭제, 3·4번째 아이 기본 3줄 자동 생성·삭제 정리
-  4) 공유 코드 · 링크(URL 해시) · QR · JSON 파일 · (예전 sp 없는 JSON 가져오기 폴백) · Firebase 클라우드 동기화(sp 포함)
+  4) 공유 코드 · 링크(URL 해시) · QR · JSON 파일 · (예전 sp 없는 JSON 가져오기 폴백) · 실시간 동기화(sp 포함)
   5) 세로 390×844: 컴팩트 렌더 · 표만 가로 스크롤 · 아이/구분 열 sticky · 오늘 열 강조 · 탭 전환(가족=표시, 엄마=숨김) ·
      셀 탭 인라인 편집 · 스크린샷 supplies_390.png
   6) 주말(토): 오늘 열 강조 없음 · '주말' 안내
@@ -59,7 +59,7 @@ threading.Thread(target=app_server.serve_forever, daemon=True).start()
 URL = 'http://127.0.0.1:%d/' % APP_PORT
 
 
-# ---------------------------------------------------------------- mock Firebase (REST + SSE) — sp 포함 확인용
+# ---------------------------------------------------------------- mock Firebase (REST) — sp 포함 확인용
 class CloudState:
     def __init__(self):
         self.store = None
@@ -458,26 +458,54 @@ with sync_playwright() as p:
     check(B2.locator('.sup-row').count() == 6 and B2.locator('.sup-row').nth(0).locator('.sup-cell[data-day="mon"]').inner_text() == '단정복' and B2.locator('.sup-row').nth(5).locator('.sup-cell[data-day="fri"]').inner_text() == '생일파티', '예전 JSON(sp 없음) 불러오기 → 기본 샘플 6줄로 폴백')
     ctxB2.close()
 
-    # 클라우드(Firebase 모의) — packState 에 sp 자동 포함 확인 + 실시간 반영
+    # 실시간 동기화(Firebase 모의 REST) — 업로드 payload(data=전체 state)에 sp 자동 포함 + 자동 반영
     ctxE, E = new_page(browser)
     attach(E, 'cloud')
+
+    def _fb_route(route):
+        # 앱이 실제 Firebase 주소로 보내는 요청을 로컬 모의 서버(CLOUD_URL)로 그대로 전달 (실서버에 쓰지 않음)
+        rq = route.request
+        if rq.method == 'OPTIONS':
+            route.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'content-type'})
+            return
+        path = rq.url.split('firebasedatabase.app', 1)[1]
+        if rq.method == 'PUT':
+            body = (rq.post_data or '{}').encode('utf-8')
+            try:
+                r2 = urllib.request.Request(CLOUD_URL + path, data=body, method='PUT', headers={'Content-Type': 'application/json'})
+                urllib.request.urlopen(r2, timeout=10).read()
+            except Exception:
+                pass
+            route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=body.decode('utf-8'))
+        else:
+            try:
+                r3 = urllib.request.urlopen(CLOUD_URL + path, timeout=10)
+                txt = r3.read().decode('utf-8')
+                code = r3.status
+            except Exception:
+                txt, code = 'null', 200
+            route.fulfill(status=code, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=txt)
+
+    E.route(re.compile(r'firebasedatabase\.app'), _fb_route)
     E.goto(URL, wait_until='networkidle')
     E.wait_for_timeout(500)
-    E.evaluate("""(cfg) => { const s = JSON.parse(localStorage.getItem('fd_state_v1')); s.cloud = cfg; s.meta.deviceId = 'dev-A'; localStorage.setItem('fd_state_v1', JSON.stringify(s)); }""",
-               {'on': True, 'databaseURL': CLOUD_URL, 'apiKey': 'demo-key', 'room': 'suproom', 'authBase': CLOUD_URL})
+    ROOM16 = 'suproom123456789'
+    E.evaluate("""(room) => { localStorage.setItem('fd_sync_room_v1', room); const s = JSON.parse(localStorage.getItem('fd_state_v1')); s.meta.deviceId = 'dev-A'; localStorage.setItem('fd_state_v1', JSON.stringify(s)); }""", ROOM16)
     CS.store = None
     CS.puts.clear()
     E.reload(wait_until='networkidle')
-    E.wait_for_timeout(1500)
-    check(CS.store is not None and 'sp' in CS.store and CS.store['sp'][0][0][0] == '복장' and CS.store['sp'][1][2][0] == '행사·메모', '클라우드 업로드(PUT)에 sp 자동 포함', (CS.store or {}).get('sp', [None])[0])
+    E.wait_for_timeout(1600)
+    sd = (CS.store or {}).get('data') or {}
+    check(CS.store is not None and 'supplies' in sd and sd['supplies']['k1'][0]['label'] == '복장' and sd['supplies']['k2'][2]['label'] == '행사·메모', '동기화 업로드(PUT) data 에 supplies 자동 포함', str((sd.get('supplies') or {}).get('k1', [{}])[0].get('label')) if sd else 'None')
     remote = json.loads(json.dumps(CS.store))
-    remote['sp'][0][0][1] = '원격 단정복'
-    remote['u'] = remote['u'] + 60000
-    remote['dev'] = 'dev-B'
-    req = urllib.request.Request(CLOUD_URL + '/boards/suproom/state.json', data=json.dumps(remote).encode('utf-8'), method='PUT', headers={'Content-Type': 'application/json'})
+    remote['data']['supplies']['k1'][0]['mon'] = '원격 단정복'
+    remote['rev'] = remote['rev'] + 60000
+    remote['by'] = 'dev-B'
+    req = urllib.request.Request(CLOUD_URL + '/rooms/' + ROOM16 + '/state.json', data=json.dumps(remote).encode('utf-8'), method='PUT', headers={'Content-Type': 'application/json'})
     urllib.request.urlopen(req).read()
-    E.wait_for_timeout(1200)
-    check(E.locator('.sup-row').nth(0).locator('.sup-cell[data-day="mon"]').inner_text() == '원격 단정복', '다른 기기 준비물 수정 → 클라우드 실시간(SSE) 반영', E.locator('.sup-row').nth(0).locator('.sup-cell[data-day="mon"]').inner_text())
+    E.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    E.wait_for_timeout(1100)
+    check(E.locator('.sup-row').nth(0).locator('.sup-cell[data-day="mon"]').inner_text() == '원격 단정복', '다른 기기 준비물 수정 → 실시간 자동 반영', E.locator('.sup-row').nth(0).locator('.sup-cell[data-day="mon"]').inner_text())
     ctxE.close()
 
     A.close()
@@ -619,10 +647,10 @@ m = re.search(r'function defaultSampleSupplies\(\) \{(.*?)\n  \}', appjs, re.S)
 sup_sample = m.group(1) if m else ''
 check(bool(sup_sample) and not re.search(r'어린이집|유치원|초등학교|학원', sup_sample), '준비물 기본 샘플에 실제 기관명 없음')
 check(all(x in sup_sample for x in ["'복장'", "'준비물'", "'행사·메모'", "'단정복'", "'체육복'", "'줄넘기'", "'낮잠이불'", "'방과후 공개수업'", "'생일파티'"]), '준비물 기본 샘플 = 범용 문구 9종')
-check("const VERSION = 'v5'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v5')
+check("const VERSION = 'v6'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v6')
 
 # 기존 테스트 버전 체크도 v4 기준
-check("const VERSION = 'v5'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v5'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v5로 갱신')
+check("const VERSION = 'v6'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v6'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v6로 갱신')
 
 print('\n=== 콘솔 에러 ===')
 print('console errors:', len(console_errors), console_errors[:10])

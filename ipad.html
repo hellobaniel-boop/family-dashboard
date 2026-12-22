@@ -82,6 +82,17 @@ ul { list-style: none; margin: 0; padding: 0; }
 .tbtn.active { background: #F6DA7F; color: #3B2D1F; border-color: #F6DA7F; }
 .tbtn.off { color: #9C8A73; }
 
+/* ☁️ 실시간 동기화 상태 배지 */
+.syncbadge {
+  display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center;
+  padding: 5px 8px; border-radius: 999px; background: #FFFDF7; border: 1px solid rgba(59,45,31,0.11);
+  font-size: 10.5px; font-weight: 700; color: #6B5A47; margin-right: 5px; white-space: nowrap;
+}
+.syncbadge .sb-ico { font-size: 12px; line-height: 1; margin-right: 3px; }
+.syncbadge.syncing { color: #9C8A73; }
+.syncbadge.offline { color: #9C8A73; border-style: dashed; }
+.syncbadge.error { color: #9C4733; border-color: #EBC9BE; background: #FBEAE4; }
+
 /* ---------- callout banner ---------- */
 .callout {
   -webkit-flex: 0 0 auto; flex: 0 0 auto;
@@ -439,6 +450,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   .topbtns { margin-left: 0; margin-bottom: 4px; }
   .tbtn { padding: 8px 10px; font-size: 13px; }
   .tbtn .tb-txt { display: none; }
+  .syncbadge { padding: 5px 7px; font-size: 13px; }
+  .syncbadge .sb-txt { display: none; }
   .weather { -webkit-flex: 1 1 100%; flex: 1 1 100%; max-width: none; -webkit-order: 3; order: 3; margin-right: 0; padding: 5px 10px; }
   .weather .w-ico { font-size: 26px; }
   .weather .w-temp { font-size: 24px; }
@@ -538,6 +551,7 @@ ul { list-style: none; margin: 0; padding: 0; }
       <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
     </div>
     <div class="topbtns">
+      <span id="syncBadge" class="syncbadge" hidden title="실시간 동기화"><span class="sb-ico">☁️</span><span class="sb-txt">동기화됨</span></span>
       <button id="btnNight" class="tbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico">🌙</span><span class="tb-txt">야간</span></button>
       <button id="btnSettings" class="tbtn" type="button" title="부모 설정"><span class="tb-ico">⚙️</span><span class="tb-txt">설정</span></button>
       <button id="btnSound" class="tbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico">🔊</span><span class="tb-txt">소리</span></button>
@@ -1056,8 +1070,9 @@ ul { list-style: none; margin: 0; padding: 0; }
     saveLocal();
   }
   function touch() {
-    state.meta.updatedAt = Date.now();
+    state.meta.updatedAt = Math.max(Date.now(), (parseInt(state.meta.updatedAt, 10) || 0) + 1);
     saveLocal();
+    syncSchedulePush();
   }
   function pts() { return Math.max(1, Math.round(parseInt(state.settings.pointsPerDone, 10) || 10)); }
   function kidById(k) { return findById(state.kids, k); }
@@ -1557,12 +1572,14 @@ ul { list-style: none; margin: 0; padding: 0; }
         if (ev.preventDefault) ev.preventDefault();
         commitSupEdit();
         try { input.blur(); } catch (e20) {}
+        setTimeout(syncFlushPending, 40);
       } else if (ev.key === 'Escape' || ev.keyCode === 27) {
         if (ev.preventDefault) ev.preventDefault();
         cancelSupEdit();
+        setTimeout(syncFlushPending, 40);
       }
     });
-    input.addEventListener('blur', function () { if (supEdit && supEdit.input === input) commitSupEdit(); });
+    input.addEventListener('blur', function () { if (supEdit && supEdit.input === input) commitSupEdit(); setTimeout(syncFlushPending, 40); });
     input.addEventListener('click', function (ev) { ev.stopPropagation(); });
   }
   function cancelSupEdit() {
@@ -2601,6 +2618,7 @@ ul { list-style: none; margin: 0; padding: 0; }
     else if (settingsUI.tab === 'sync') body.innerHTML = settingsSyncHTML();
     else body.innerHTML = settingsDisplayHTML();
     body.scrollTop = top;
+    syncUpdateBadge();
   }
 
   function settingsKidsHTML() {
@@ -2726,7 +2744,18 @@ ul { list-style: none; margin: 0; padding: 0; }
   }
 
   function settingsSyncHTML() {
-    return '<div class="panel"><h3>🔄 백업 · 복원 (공유 코드 · JSON)</h3>' +
+    var room = sync.room || '';
+    return '<div class="panel" id="syncPanel"><h3>☁️ 실시간 자동 동기화 <small>폰 ↔ 아이패드 · 6초마다 자동 확인</small></h3>' +
+      '<p class="note">한 번 연결하면 폰에서 고치는 순간 아이패드에도 자동으로 뜨고, 아이패드에서 바꾼 내용도 폰에 자동으로 반영돼요. 방 코드는 이 기기의 브라우저에만 저장되고 공개 주소에는 올라가지 않아요.</p>' +
+      '<div class="cloud-status" id="syncStatus">—</div>' +
+      '<label class="fld"><span>방 코드 <small>16자 이상 비밀 코드 · 두 기기에 같은 값</small></span><input type="text" id="syncRoomInput" value="' + esc(room) + '" placeholder="비밀 방 코드를 붙여넣어 주세요" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+      '<div class="chip-row"><button type="button" class="btn btn-primary" data-sync-connect>연결</button>' +
+      '<button type="button" class="btn btn-soft" data-sync-now' + (room ? '' : ' disabled') + '>지금 동기화</button>' +
+      '<button type="button" class="btn btn-soft" data-sync-copy-link' + (room ? '' : ' disabled') + '>🔗 연결 링크 복사</button>' +
+      '<button type="button" class="btn btn-sm btn-danger-soft" data-sync-disconnect' + (room ? '' : ' disabled') + '>연결 해제</button></div>' +
+      '<p class="note">처음 연결: 한 기기에서 방 코드를 넣고 [연결] → 다른 기기는 같은 코드를 넣거나 [🔗 연결 링크 복사]로 연 링크를 한 번 열면 끝! (원격에 데이터가 있으면 이 기기로 받고, 비어 있으면 이 기기 내용을 올려요)</p>' +
+      '</div>' +
+      '<div class="panel"><h3>🔄 백업 · 복원 (공유 코드 · JSON)</h3>' +
       '<p class="note">설정은 이 브라우저(localStorage)에만 저장돼요. 폰에서 고친 내용을 아이패드로 옮기려면 아래에서 <b>공유 코드</b>나 <b>JSON</b>을 복사해 붙여넣어요. (개인 정보는 공개 주소에 올라가지 않아요)</p>' +
       '<div class="chip-row">' +
       '<button type="button" class="btn btn-primary" data-share-copy>📋 공유 코드 만들기</button>' +
@@ -2975,12 +3004,14 @@ ul { list-style: none; margin: 0; padding: 0; }
   function applyIncomingState(ns) {
     var dev = state.meta.deviceId;
     ns.meta.deviceId = dev;
+    ns.meta.updatedAt = Math.max(Date.now(), (parseInt(ns.meta.updatedAt, 10) || 0) + 1);
     ns.running = {};
     ns.ui.nightOverride = state.ui.nightOverride;
     state = ns;
     clearMap(timeupKeys);
     clearMap(pausedAt);
     saveLocal();
+    syncSchedulePush();
     renderAll();
     if (settingsUI.open) renderSettingsTab(true);
   }
@@ -3032,6 +3063,288 @@ ul { list-style: none; margin: 0; padding: 0; }
     }
   }
 
+  /* ---------------- 실시간 자동 동기화 (Firebase RTDB REST · rooms/{roomId}/state.json) ----------------
+     - 최신판(index.html)과 같은 JSON 페이로드를 XMLHttpRequest 로 주고받아요(ES5 · iOS 9 호환).
+         { v: 1, rev: <ms>, by: <deviceId>, data: { state 전체 } }
+     - 로컬 변경 → state.meta.updatedAt(=rev) 갱신 → 0.8초 디바운스 후 PUT
+     - 6초마다(+ 화면으로 돌아오면 즉시) GET → 원격 rev > 로컬 rev 이고 by !== 내 기기일 때만 반영
+     - 방 코드(fd_sync_room_v1)는 이 브라우저 localStorage 에만 저장하고, 없으면 요청 자체를 보내지 않음 */
+  var SYNC_BASE = 'https://family-dashboard-af579-default-rtdb.asia-southeast1.firebasedatabase.app';
+  var SYNC_ROOM_KEY = 'fd_sync_room_v1';
+  var SYNC_POLL_MS = 6000;
+  var SYNC_PUSH_MS = 800;
+  var sync = { room: '', status: 'off', lastOk: 0, lastError: '', pushTimer: null, pollTimer: null, getting: false, pushing: false, queued: false, pending: null, needInitial: false };
+
+  function syncLoadRoom() {
+    var r = '';
+    try { r = localStorage.getItem(SYNC_ROOM_KEY) || ''; } catch (eS1) {}
+    return String(r || '').replace(/[^\w-]/g, '');
+  }
+  function syncSaveRoom(r) {
+    try { if (r) localStorage.setItem(SYNC_ROOM_KEY, r); else localStorage.removeItem(SYNC_ROOM_KEY); } catch (eS2) {}
+  }
+  function syncStateUrl() {
+    return SYNC_BASE + '/rooms/' + encodeURIComponent(sync.room) + '/state.json';
+  }
+  function syncPayloadJSON() {
+    var data = JSON.parse(JSON.stringify(state));
+    if (data.cloud) { try { delete data.cloud; } catch (eS3) {} }
+    return JSON.stringify({ v: 1, rev: state.meta.updatedAt || Date.now(), by: state.meta.deviceId, data: data });
+  }
+  function syncIsEditing() {
+    if (supEdit) return true;
+    var ae = document.activeElement;
+    if (!ae) return false;
+    var tag = String(ae.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return !!ae.isContentEditable;
+  }
+  function syncFmtHM(t) {
+    var d = new Date(t || Date.now());
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function syncFmtHMS(t) {
+    var d = new Date(t || Date.now());
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function syncStatusText() {
+    if (!sync.room) return '⚪ 꺼짐 · 이 기기에서만 저장하는 중 (아래에 방 코드를 넣으면 자동 동기화)';
+    if (sync.status === 'syncing' || sync.status === 'pending') return '🟡 동기화 중…';
+    if (sync.status === 'ok') return '🟢 연결됨 · 방 코드 ' + sync.room.slice(0, 6) + '… · 마지막 동기화 ' + syncFmtHMS(sync.lastOk);
+    if (sync.status === 'offline') return '🔴 오프라인 · 저장됨 (연결되면 자동으로 올려요)';
+    return '🔴 연결 오류: ' + (sync.lastError || '알 수 없는 오류');
+  }
+  function syncBadgeText() {
+    if (!sync.room) return '';
+    if (sync.status === 'syncing' || sync.status === 'pending') return '동기화 중';
+    if (sync.status === 'ok') return '동기화됨 ' + syncFmtHM(sync.lastOk || Date.now());
+    if (sync.status === 'offline') return '오프라인 · 저장됨';
+    return '⚠️ 동기화 오류';
+  }
+  function syncUpdateBadge() {
+    var b = id('syncBadge');
+    if (b) {
+      if (!sync.room) b.hidden = true;
+      else {
+        b.hidden = false;
+        removeClass(b, 'syncing'); removeClass(b, 'offline'); removeClass(b, 'error');
+        if (sync.status === 'syncing' || sync.status === 'pending') addClass(b, 'syncing');
+        else if (sync.status === 'offline') addClass(b, 'offline');
+        else if (sync.status === 'error') addClass(b, 'error');
+        var ico = qs('.sb-ico', b), txt = qs('.sb-txt', b);
+        if (ico) ico.textContent = (sync.status === 'error') ? '⚠️' : '☁️';
+        if (txt) txt.textContent = syncBadgeText();
+        b.setAttribute('title', syncStatusText());
+      }
+    }
+    var s = id('syncStatus');
+    if (s) {
+      removeClass(s, 'on'); removeClass(s, 'error'); removeClass(s, 'connecting');
+      if (sync.room && sync.status === 'ok') addClass(s, 'on');
+      else if (sync.room && (sync.status === 'syncing' || sync.status === 'pending')) addClass(s, 'connecting');
+      else if (sync.room && sync.status === 'error') addClass(s, 'error');
+      s.textContent = syncStatusText();
+    }
+    var hasRoom = !!sync.room;
+    var btns = qsa('[data-sync-now],[data-sync-copy-link],[data-sync-disconnect]');
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = !hasRoom;
+  }
+
+  function syncApplyRemote(remote) {
+    if (syncIsEditing()) { sync.pending = remote; sync.status = 'pending'; syncUpdateBadge(); return false; }
+    try {
+      if (!remote || !remote.data || typeof remote.data !== 'object') return false;
+      var ns = normalizeState(JSON.parse(JSON.stringify(remote.data)));
+      ns.meta.deviceId = state.meta.deviceId;
+      ns.meta.updatedAt = Math.max(parseInt(remote.rev, 10) || 0, parseInt(state.meta.updatedAt, 10) || 0) || Date.now();
+      ns.running = state.running || {};
+      ns.ui.nightOverride = state.ui.nightOverride;
+      ns.ui.suppliesCollapsed = state.ui.suppliesCollapsed;
+      var keepTab = state.ui.activeTab;
+      if (keepTab === 'mom' || keepTab === 'family' || findById(ns.kids, keepTab)) {
+        ns.ui.activeTab = keepTab;
+        ns.ui.lastTab = state.ui.lastTab || keepTab;
+      }
+      state = ns;
+      clearMap(timeupKeys);
+      clearMap(pausedAt);
+      saveLocal();
+      renderAll();
+      if (settingsUI.open) renderSettingsTab(true);
+      sync.pending = null;
+      sync.status = 'ok'; sync.lastOk = Date.now(); sync.lastError = '';
+      syncUpdateBadge();
+      toast('☁️ 다른 기기에서 바뀐 내용을 받았어요!');
+      return true;
+    } catch (eS4) {
+      sync.status = 'error'; sync.lastError = '받은 데이터 오류: ' + (eS4.message || eS4);
+      syncUpdateBadge();
+      return false;
+    }
+  }
+  function syncFlushPending() {
+    if (!sync.pending || syncIsEditing()) return;
+    var p = sync.pending;
+    sync.pending = null;
+    syncApplyRemote(p);
+  }
+
+  function syncPull(initial) {
+    if (!sync.room || sync.getting) return;
+    sync.getting = true;
+    var xhr;
+    try { xhr = new XMLHttpRequest(); } catch (eS5) { sync.getting = false; return; }
+    var done = false;
+    function syncMaybeAgain() {
+      if (sync.needInitial) { sync.needInitial = false; setTimeout(function () { syncPull(true); }, 0); }
+    }
+    function finishOffline() {
+      if (done) return; done = true; sync.getting = false;
+      sync.status = 'offline'; syncUpdateBadge();
+      syncMaybeAgain();
+    }
+    try {
+      xhr.open('GET', syncStateUrl(), true);
+      xhr.timeout = 12000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || done) return;
+        done = true; sync.getting = false;
+        if (xhr.status === 0) { sync.status = 'offline'; syncUpdateBadge(); syncMaybeAgain(); return; }
+        if (xhr.status === 401 || xhr.status === 403) { sync.status = 'error'; sync.lastError = '권한 거부 (' + xhr.status + ') — Firebase 규칙을 확인해 주세요'; syncUpdateBadge(); syncMaybeAgain(); return; }
+        if (xhr.status !== 200 && xhr.status !== 404) { sync.status = 'error'; sync.lastError = '불러오기 실패 (' + xhr.status + ')'; syncUpdateBadge(); syncMaybeAgain(); return; }
+        var j = null;
+        try { j = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (eS6) {}
+        if (j && typeof j === 'object' && j.data && j.rev) {
+          var rrev = parseInt(j.rev, 10) || 0;
+          var lrev = parseInt(state.meta.updatedAt, 10) || 0;
+          var fromMe = j.by === state.meta.deviceId;
+          if (initial) {
+            if (!fromMe && rrev !== lrev) { syncApplyRemote(j); }
+            else { sync.lastOk = Date.now(); sync.status = 'ok'; sync.lastError = ''; syncUpdateBadge(); }
+          } else if (rrev > lrev && !fromMe) {
+            syncApplyRemote(j);
+          } else {
+            sync.lastOk = Date.now();
+            if (sync.status !== 'ok' && sync.status !== 'pending') { sync.status = 'ok'; sync.lastError = ''; }
+            syncUpdateBadge();
+          }
+        } else if (initial) {
+          sync.status = 'syncing'; syncUpdateBadge();
+          syncPush();
+        } else {
+          sync.lastOk = Date.now();
+          if (sync.status !== 'ok' && sync.status !== 'pending') { sync.status = 'ok'; sync.lastError = ''; }
+          syncUpdateBadge();
+        }
+        syncMaybeAgain();
+      };
+      xhr.onerror = finishOffline;
+      xhr.ontimeout = finishOffline;
+      xhr.send(null);
+    } catch (eS7) { finishOffline(); }
+  }
+
+  function syncSchedulePush() {
+    if (!sync.room) return;
+    if (sync.pushTimer) clearTimeout(sync.pushTimer);
+    sync.pushTimer = setTimeout(function () { sync.pushTimer = null; syncPush(); }, SYNC_PUSH_MS);
+  }
+  function syncPush() {
+    if (!sync.room) return;
+    if (sync.pushTimer) { clearTimeout(sync.pushTimer); sync.pushTimer = null; }
+    if (sync.pushing) { sync.queued = true; return; }
+    sync.pushing = true;
+    sync.status = 'syncing'; syncUpdateBadge();
+    var xhr;
+    try { xhr = new XMLHttpRequest(); } catch (eS8) { sync.pushing = false; sync.status = 'offline'; syncUpdateBadge(); return; }
+    var done = false;
+    function after(result) {
+      if (done) return; done = true;
+      if (result === 'ok') { sync.lastOk = Date.now(); sync.lastError = ''; sync.status = 'ok'; }
+      else if (result === 'offline') { sync.status = 'offline'; }
+      sync.pushing = false;
+      syncUpdateBadge();
+      if (sync.queued) { sync.queued = false; syncPush(); return; }
+      syncFlushPending();
+    }
+    try {
+      xhr.open('PUT', syncStateUrl(), true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.timeout = 12000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || done) return;
+        if (xhr.status >= 200 && xhr.status < 300) after('ok');
+        else if (xhr.status === 0) after('offline');
+        else {
+          sync.lastError = (xhr.status === 401 || xhr.status === 403) ? ('권한 거부 (' + xhr.status + ') — Firebase 규칙을 확인해 주세요') : ('저장 실패 (' + xhr.status + ')');
+          sync.status = 'error';
+          after('err');
+        }
+      };
+      xhr.onerror = function () { after('offline'); };
+      xhr.ontimeout = function () { after('offline'); };
+      xhr.send(syncPayloadJSON());
+    } catch (eS9) { sync.pushing = false; sync.status = 'offline'; syncUpdateBadge(); }
+  }
+
+  function syncStartPolling() {
+    if (sync.pollTimer) clearInterval(sync.pollTimer);
+    sync.pollTimer = setInterval(function () {
+      if (document.visibilityState === 'hidden') return;
+      syncPull(false);
+    }, SYNC_POLL_MS);
+  }
+  function syncConnectRoom(room) {
+    room = trimStr(room).replace(/[^\w-]/g, '');
+    if (room.length < 16) { toast('방 코드는 16자 이상이어야 해요'); return false; }
+    var changed = room !== sync.room;
+    sync.room = room; syncSaveRoom(room);
+    sync.pending = null; sync.lastError = '';
+    sync.status = 'syncing';
+    syncUpdateBadge();
+    syncStartPolling();
+    if (changed || !sync.lastOk) { if (sync.getting) sync.needInitial = true; else syncPull(true); }
+    if (settingsUI.open && settingsUI.tab === 'sync') renderSettingsTab(true);
+    return true;
+  }
+  function syncDisconnect() {
+    sync.room = ''; syncSaveRoom('');
+    if (sync.pushTimer) { clearTimeout(sync.pushTimer); sync.pushTimer = null; }
+    if (sync.pollTimer) { clearInterval(sync.pollTimer); sync.pollTimer = null; }
+    sync.status = 'off'; sync.pending = null; sync.lastError = '';
+    syncUpdateBadge();
+    if (settingsUI.open) renderSettingsTab(true);
+    toast('☁️ 실시간 동기화 연결을 해제했어요 (이 기기 데이터는 그대로)');
+  }
+  function syncNow() {
+    if (!sync.room) { toast('먼저 방 코드를 넣고 연결해 주세요'); return; }
+    toast('☁️ 지금 동기화하는 중…');
+    syncPull(false);
+    setTimeout(function () { syncPush(); }, 900);
+  }
+  function syncCopyLink() {
+    if (!sync.room) return;
+    var link = location.href.split('#')[0] + '#room=' + sync.room;
+    var ok = copyText(link);
+    toast(ok ? '🔗 이 기기의 연결 링크를 복사했어요!' : '연결 링크: ' + link);
+  }
+  function syncAdoptHashRoom() {
+    var m = /[#&]room=([A-Za-z0-9_-]{16,})/.exec(location.hash || '');
+    if (!m) return false;
+    return syncConnectRoom(m[1]);
+  }
+  function syncInit() {
+    sync.room = syncLoadRoom();
+    syncUpdateBadge();
+    if (sync.room) {
+      sync.status = 'syncing';
+      syncUpdateBadge();
+      syncStartPolling();
+      syncPull(true);
+    }
+    syncAdoptHashRoom();
+  }
+
   /* ---------------- URL hash import sheet ---------------- */
   var pendingHashCode = '';
   function clearHash() {
@@ -3064,7 +3377,7 @@ ul { list-style: none; margin: 0; padding: 0; }
     if (tk !== lastDayKey) {
       lastDayKey = tk;
       clearMap(timeupKeys);
-      if (syncMomDoneDay(tk)) saveLocal();
+      if (syncMomDoneDay(tk)) { saveLocal(); syncSchedulePush(); }
       rerender = true;
       renderFamilyBar();
     }
@@ -3432,7 +3745,7 @@ ul { list-style: none; margin: 0; padding: 0; }
         state.meta.deviceId = dev;
         state.meta.updatedAt = Date.now();
         clearMap(timeupKeys);
-        saveLocal(); renderAll(); renderSettingsTab(); toast('샘플 데이터로 되돌렸어요'); return;
+        saveLocal(); syncSchedulePush(); renderAll(); renderSettingsTab(); toast('샘플 데이터로 되돌렸어요'); return;
       }
       if (hasAttr(btn, 'data-share-copy')) {
         var code = encodeShare();
@@ -3458,12 +3771,31 @@ ul { list-style: none; margin: 0; padding: 0; }
         var f2 = id('importFileInput'); if (f2) f2.click();
         return;
       }
+      if (hasAttr(btn, 'data-sync-connect')) {
+        var sinp = id('syncRoomInput');
+        var sok = syncConnectRoom(sinp ? sinp.value : '');
+        if (sok) toast('☁️ 실시간 동기화를 연결했어요!');
+        return;
+      }
+      if (hasAttr(btn, 'data-sync-disconnect')) { syncDisconnect(); return; }
+      if (hasAttr(btn, 'data-sync-now')) { syncNow(); return; }
+      if (hasAttr(btn, 'data-sync-copy-link')) { syncCopyLink(); return; }
       if (hasAttr(btn, 'data-night-toggle')) {
         if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
         else { state.ui.nightOverride = 'on'; }
         saveLocal(); updateNight(new Date()); renderSettingsTab(true); return;
       }
     });
+
+    body.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if ((e.key === 'Enter' || e.keyCode === 13) && t && t.id === 'syncRoomInput') {
+        if (e.preventDefault) e.preventDefault();
+        syncConnectRoom(t.value);
+      }
+    });
+    document.addEventListener('focusout', function () { setTimeout(syncFlushPending, 60); });
+    window.addEventListener('online', function () { if (sync.room) syncPull(false); });
 
     id('importCancel').addEventListener('click', function () {
       id('importSheet').hidden = true; clearHash(); pendingHashCode = '';
@@ -3476,7 +3808,7 @@ ul { list-style: none; margin: 0; padding: 0; }
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') tick(true);
+      if (document.visibilityState === 'visible') { tick(true); if (sync.room) syncPull(false); }
     });
     document.addEventListener('touchstart', onFirstTouch, true);
     document.addEventListener('mousedown', onFirstTouch, true);
@@ -3497,6 +3829,7 @@ ul { list-style: none; margin: 0; padding: 0; }
     renderWeather();
     renderAll();
     checkHashImport();
+    syncInit();
     weatherMaybeRefresh();
     setInterval(function () { tick(); }, 1000);
   }

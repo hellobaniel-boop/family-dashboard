@@ -16,7 +16,16 @@
   const MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
+
+  /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
+     - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
+     - 방 코드(roomId)는 이 기기의 localStorage(fd_sync_room_v1)에만 보관
+     - 공개 방문자는 방 코드가 없으므로 클라우드 요청을 보내지 않고 로컬에서만 동작 */
+  const SYNC_BASE = 'https://family-dashboard-af579-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const SYNC_ROOM_KEY = 'fd_sync_room_v1';
+  const SYNC_POLL_MS = 6000;        // 6초마다 원격 확인 (+ 탭으로 돌아오면 즉시)
+  const SYNC_PUSH_DEBOUNCE_MS = 800; // 로컬 변경 후 0.8초 디바운스 PUT
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -252,7 +261,6 @@
       },
       running: {},
       ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false },
-      cloud: { on: false, databaseURL: '', apiKey: '', room: '', authBase: '' },
       meta: { updatedAt: 0, deviceId: '' },
       momItems: MOM_DEFAULT_ITEMS.map(x => Object.assign({}, x))
     };
@@ -320,7 +328,7 @@
       id: x.id || uid('d'), emoji: String(x.emoji || '📌').slice(0, 4), label: String(x.label || '기념일').slice(0, 24), date: String(x.date || '')
     }));
     out.ui = Object.assign({}, d.ui, s.ui || {});
-    out.cloud = Object.assign({}, d.cloud, s.cloud || {});
+    delete out.cloud;   // 예전 클라우드 설정은 더 이상 쓰지 않음(방 코드는 localStorage 별도 키에만 보관)
     out.meta = Object.assign({}, d.meta, s.meta || {});
     out.running = (s.running && typeof s.running === 'object') ? s.running : {};
     out.kids = (Array.isArray(s.kids) && s.kids.length) ? s.kids.slice(0, 4).map(normKid) : d.kids;
@@ -378,9 +386,10 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   function touch() {
-    state.meta.updatedAt = Date.now();
+    // rev 는 항상 이전 값보다 커지게(다른 기기 시계가 조금 늦어도 최신 변경이 이기도록)
+    state.meta.updatedAt = Math.max(Date.now(), (state.meta.updatedAt || 0) + 1);
     saveLocal();
-    cloudSchedulePush();
+    syncSchedulePush();
   }
   function pts() { return Math.max(1, Math.round(+state.settings.pointsPerDone || 10)); }
   function kidById(id) { return state.kids.find(k => k.id === id) || null; }
@@ -810,10 +819,10 @@
     try { input.select(); } catch (e) {}
     input.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
-      if (ev.key === 'Enter') { ev.preventDefault(); commitSupEdit(); try { input.blur(); } catch (e) {} }
-      else if (ev.key === 'Escape') { ev.preventDefault(); cancelSupEdit(); }
+      if (ev.key === 'Enter') { ev.preventDefault(); commitSupEdit(); try { input.blur(); } catch (e) {} setTimeout(syncFlushPending, 40); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancelSupEdit(); setTimeout(syncFlushPending, 40); }
     });
-    input.addEventListener('blur', () => { if (supEdit && supEdit.input === input) commitSupEdit(); });
+    input.addEventListener('blur', () => { if (supEdit && supEdit.input === input) commitSupEdit(); setTimeout(syncFlushPending, 40); });
     input.addEventListener('click', (ev) => ev.stopPropagation());
   }
 
@@ -1860,7 +1869,7 @@
     else body.innerHTML = settingsDisplayHTML();
     body.scrollTop = top;
     updateWakeStatus();
-    updateCloudStatus();
+    syncUpdateBadge();
     if (settingsUI.tab === 'sync' && qrVisible && qrText) drawQR(qrText);
   }
 
@@ -1957,8 +1966,18 @@
   }
 
   function settingsSyncHTML() {
-    const c = state.cloud;
-    return '<div class="panel"><h3>🔄 기기끼리 한 번에 옮기기</h3>' +
+    const room = sync.room || '';
+    return '<div class="panel" id="syncPanel"><h3>☁️ 실시간 자동 동기화 <small>폰 ↔ 아이패드 · 6초마다 자동 확인</small></h3>' +
+      '<p class="note">한 번 연결하면 폰에서 고치는 순간 아이패드에도 자동으로 뜨고, 아이패드에서 바꾼 내용도 폰에 자동으로 반영돼요. 방 코드는 이 기기의 브라우저에만 저장되고 공개 주소에는 올라가지 않아요.</p>' +
+      '<div class="cloud-status" id="syncStatus">—</div>' +
+      '<label class="fld"><span>방 코드 <small>16자 이상 비밀 코드 · 두 기기에 같은 값</small></span><input type="text" id="syncRoomInput" value="' + esc(room) + '" placeholder="비밀 방 코드를 붙여넣어 주세요" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+      '<div class="chip-row"><button type="button" class="btn btn-primary" data-sync-connect>연결</button>' +
+      '<button type="button" class="btn btn-soft" data-sync-now' + (room ? '' : ' disabled') + '>지금 동기화</button>' +
+      '<button type="button" class="btn btn-soft" data-sync-copy-link' + (room ? '' : ' disabled') + '>🔗 연결 링크 복사</button>' +
+      '<button type="button" class="btn btn-sm btn-danger-soft" data-sync-disconnect' + (room ? '' : ' disabled') + '>연결 해제</button></div>' +
+      '<p class="note">처음 연결: 한 기기에서 방 코드를 넣고 [연결] → 다른 기기는 같은 코드를 넣거나 [🔗 연결 링크 복사]로 연 링크를 한 번 열면 끝! (원격에 데이터가 있으면 이 기기로 받고, 비어 있으면 이 기기 내용을 올려요)</p>' +
+      '</div>' +
+      '<div class="panel"><h3>🔄 기기끼리 한 번에 옮기기 (공유 코드 · QR · 파일)</h3>' +
       '<p class="note">설정은 이 브라우저에만 저장돼요. 폰에서 고친 내용을 태블릿에 보내려면 아래에서 코드·QR·파일을 만들어 옮겨요. (개인 정보는 공개 주소에 올라가지 않아요)</p>' +
       '<div class="chip-row">' +
       '<button type="button" class="btn btn-primary" data-share-copy>📋 공유 코드 복사</button>' +
@@ -1975,26 +1994,6 @@
       '<button type="button" class="btn btn-soft" data-import-file>📂 JSON 파일 선택</button>' +
       '<input type="file" id="importFileInput" accept=".json,application/json,text/plain" hidden></div>' +
       '<p class="note">불러오면 이 기기의 지금 루틴·포인트가 입력한 내용으로 바뀌어요.</p></div>' +
-      '<div class="panel" id="cloudPanel"><h3>☁️ 클라우드 자동 동기화 <small>선택 · 지금은 꺼 둔 상태</small></h3>' +
-      '<p class="note">Firebase Realtime Database(무료 Spark · 구글 계정)를 한 번 연결하면, 폰에서 고치는 순간 태블릿에도 자동으로 떠요.</p>' +
-      '<div class="cloud-status" id="cloudStatus">—</div>' +
-      '<div class="grid2">' +
-      '<label class="fld"><span>databaseURL</span><input type="url" id="cloudUrl" value="' + esc(c.databaseURL || '') + '" placeholder="https://나의프로젝트-default-rtdb.firebaseio.com"></label>' +
-      '<label class="fld"><span>apiKey (웹 API 키)</span><input type="text" id="cloudKey" value="' + esc(c.apiKey || '') + '" placeholder="AIza..."></label>' +
-      '<label class="fld"><span>방 코드 <small>폰·태블릿에 같은 값</small></span><input type="text" id="cloudRoom" value="' + esc(c.room || '') + '" placeholder="예: ourhome-7k3p"></label>' +
-      '<label class="fld"><span>인증 서버 주소 <small>고급 · 비워 두세요</small></span><input type="url" id="cloudAuthBase" value="' + esc(c.authBase || '') + '" placeholder="https://identitytoolkit.googleapis.com"></label>' +
-      '</div>' +
-      '<div class="chip-row"><button type="button" class="btn btn-primary" data-cloud-connect>연결하고 켜기</button>' +
-      '<button type="button" class="btn btn-soft" data-cloud-disconnect' + (c.on ? '' : ' disabled') + '>끄기</button>' +
-      '<button type="button" class="btn btn-soft btn-sm" data-cloud-room-gen>방 코드 랜덤 만들기</button></div>' +
-      '<details class="howto"><summary>처음 설정하는 방법 (5분)</summary><ol>' +
-      '<li>구글 계정으로 <b>console.firebase.google.com</b> → <b>프로젝트 추가</b> → 프로젝트 이름을 정해요.</li>' +
-      '<li>프로젝트 안에서 <b>웹 앱 등록</b>(&lt;/&gt; 아이콘) → 앱 닉네임을 정하면 설정값이 나와요. 거기서 <b>apiKey</b>와 <b>databaseURL</b>을 위에 붙여넣어요.</li>' +
-      '<li>왼쪽 <b>빌드 → Realtime Database → 데이터베이스 만들기</b> → 위치(서울) → <b>잠금 모드로 시작</b>.</li>' +
-      '<li><b>규칙(Rules)</b> 탭에 아래를 붙여넣고 <b>게시</b>:<pre>{ "rules": { "boards": { "$room": { ".read": "auth != null", ".write": "auth != null" } } } }</pre></li>' +
-      '<li><b>빌드 → Authentication → 시작하기 → 로그인 방법 → 익명(Anonymous)</b> 사용 설정.</li>' +
-      '<li>폰과 태블릿에 <b>같은 방 코드</b>를 넣고 [연결하고 켜기]를 누르면 끝! (다른 사람이 모를 만한 글자로 정해요)</li>' +
-      '</ol><p class="note">무료 Spark 요금제로 충분해요(우리 가족 데이터는 몇 KB). 유정 님 동의 없이 자동으로 만들지 않았어요.</p></details></div>' +
       '<div class="panel"><h3>🧹 데이터</h3><div class="chip-row"><button type="button" class="btn btn-sm btn-danger-soft" data-reset-all>샘플(기본) 데이터로 되돌리기</button></div></div>';
   }
 
@@ -2212,15 +2211,16 @@
   }
 
   function applyIncomingState(ns) {
-    const cloudCfg = state.cloud, dev = state.meta.deviceId;
-    ns.cloud = cloudCfg;
+    const dev = state.meta.deviceId;
     ns.meta.deviceId = dev;
+    ns.meta.updatedAt = Math.max(Date.now(), (+ns.meta.updatedAt || 0) + 1);
     ns.running = {};
     ns.ui.nightOverride = state.ui.nightOverride;
     state = ns;
     timeupSet.clear();
     pausedRuns.clear();
     saveLocal();
+    syncSchedulePush();
     renderAll();
     if (settingsUI.open) renderSettingsTab(true);
   }
@@ -2283,172 +2283,270 @@
     toast('💾 JSON 파일로 저장했어요');
   }
 
-  /* ---------------- cloud sync (Firebase RTDB · optional) ---------------- */
-  const cloud = { es: null, token: '', tokenExp: 0, status: 'off', lastSync: 0, lastError: '', pushTimer: null, reauthTimer: null };
+  /* ---------------- 실시간 자동 동기화 (Firebase RTDB REST · rooms/{roomId}/state.json) ----------------
+     - 모든 기기(최신 index.html · iPad 3 ES5 ipad.html)가 같은 JSON 페이로드를 주고받아요.
+         { v: 1, rev: <ms>, by: <deviceId>, data: { ...state } }
+     - 로컬 변경 → state.meta.updatedAt(=rev) 갱신 → 0.8초 디바운스 후 PUT
+     - 6초마다(+ 탭으로 돌아오면 즉시) GET → 원격 rev > 로컬 rev 이고 by !== 내 기기일 때만 반영
+     - 인라인 입력창·설정 입력칸을 편집 중이면 반영을 보류하고 blur 후에 적용
+     - 방 코드(fd_sync_room_v1)는 이 브라우저 localStorage 에만 저장하고, 없으면 클라우드 요청 자체를 보내지 않음 */
+  const sync = {
+    room: '', status: 'off', lastOk: 0, lastError: '',
+    pushTimer: null, pollTimer: null, getting: false, pushing: false, queued: false,
+    pendingRemote: null, needInitial: false
+  };
 
-  function cloudSchedulePush() {
-    if (!state.cloud.on) return;
-    clearTimeout(cloud.pushTimer);
-    cloud.pushTimer = setTimeout(() => { cloudPush(); }, 1200);
+  function syncLoadRoom() {
+    let r = '';
+    try { r = localStorage.getItem(SYNC_ROOM_KEY) || ''; } catch (e) {}
+    return String(r || '').replace(/[^\w-]/g, '');
   }
-  async function cloudAuth() {
-    const cfg = state.cloud;
-    const base = String(cfg.authBase || 'https://identitytoolkit.googleapis.com').replace(/\/+$/, '');
-    const r = await fetch(base + '/v1/accounts:signUp?key=' + encodeURIComponent(cfg.apiKey), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true })
-    });
-    if (!r.ok) throw new Error('인증 실패 (' + r.status + ')');
-    const j = await r.json();
-    if (!j || !j.idToken) throw new Error('토큰을 받지 못했어요');
-    cloud.token = j.idToken;
-    cloud.tokenExp = Date.now() + Math.max(60, (parseInt(j.expiresIn || '3600', 10) - 300)) * 1000;
-    return cloud.token;
+  function syncSaveRoom(r) {
+    try { if (r) localStorage.setItem(SYNC_ROOM_KEY, r); else localStorage.removeItem(SYNC_ROOM_KEY); } catch (e) {}
   }
-  function cloudStateUrl() {
-    const cfg = state.cloud;
-    return String(cfg.databaseURL || '').replace(/\/+$/, '') + '/boards/' + encodeURIComponent(cfg.room) + '/state.json';
+  function syncStateUrl() {
+    return SYNC_BASE + '/rooms/' + encodeURIComponent(sync.room) + '/state.json';
   }
-  async function cloudPush() {
-    if (!state.cloud.on) return;
-    clearTimeout(cloud.pushTimer);
-    try {
-      if (!cloud.token || Date.now() > cloud.tokenExp) await cloudAuth();
-      const payload = packState();
-      payload.dev = state.meta.deviceId;
-      const r = await fetch(cloudStateUrl() + '?auth=' + encodeURIComponent(cloud.token), {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-      });
-      if (!r.ok) throw new Error('저장 실패 (' + r.status + ')');
-      cloud.status = 'on'; cloud.lastSync = Date.now(); cloud.lastError = '';
-    } catch (e) {
-      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+  function syncPayload() {
+    const data = JSON.parse(JSON.stringify(state));
+    try { delete data.cloud; } catch (e) {}
+    return { v: 1, rev: state.meta.updatedAt || Date.now(), by: state.meta.deviceId, data: data };
+  }
+  function syncIsEditing() {
+    if (supEdit) return true;
+    const ae = document.activeElement;
+    if (!ae) return false;
+    const tag = String(ae.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return !!ae.isContentEditable;
+  }
+  function syncFmtHM(t) {
+    const d = new Date(t || Date.now());
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function syncFmtHMS(t) {
+    const d = new Date(t || Date.now());
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function syncStatusText() {
+    if (!sync.room) return '⚪ 꺼짐 · 이 기기에서만 저장하는 중 (아래에 방 코드를 넣으면 자동 동기화)';
+    if (sync.status === 'syncing' || sync.status === 'pending') return '🟡 동기화 중…';
+    if (sync.status === 'ok') return '🟢 연결됨 · 방 코드 ' + sync.room.slice(0, 6) + '… · 마지막 동기화 ' + syncFmtHMS(sync.lastOk);
+    if (sync.status === 'offline') return '🔴 오프라인 · 저장됨 (연결되면 자동으로 올려요)';
+    return '🔴 연결 오류: ' + (sync.lastError || '알 수 없는 오류');
+  }
+  function syncBadgeText() {
+    if (!sync.room) return '';
+    if (sync.status === 'syncing' || sync.status === 'pending') return '동기화 중';
+    if (sync.status === 'ok') return '동기화됨 ' + syncFmtHM(sync.lastOk || Date.now());
+    if (sync.status === 'offline') return '오프라인 · 저장됨';
+    return '⚠️ 동기화 오류';
+  }
+  function syncUpdateBadge() {
+    const b = $('#syncBadge');
+    if (b) {
+      if (!sync.room) b.hidden = true;
+      else {
+        b.hidden = false;
+        b.classList.remove('syncing', 'offline', 'error');
+        if (sync.status === 'syncing' || sync.status === 'pending') b.classList.add('syncing');
+        else if (sync.status === 'offline') b.classList.add('offline');
+        else if (sync.status === 'error') b.classList.add('error');
+        const ico = b.querySelector('.sb-ico'), txt = b.querySelector('.sb-txt');
+        if (ico) ico.textContent = (sync.status === 'error') ? '⚠️' : '☁️';
+        if (txt) txt.textContent = syncBadgeText();
+        b.title = syncStatusText();
+      }
     }
-    updateCloudStatus();
-  }
-  async function cloudPull() {
-    if (!state.cloud.on) return;
-    try {
-      if (!cloud.token || Date.now() > cloud.tokenExp) await cloudAuth();
-      const r = await fetch(cloudStateUrl() + '?auth=' + encodeURIComponent(cloud.token));
-      if (r.status === 404) return;
-      if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
-      const j = await r.json();
-      if (j && typeof j === 'object' && j.kids && j.u > (state.meta.updatedAt || 0) && j.dev !== state.meta.deviceId) cloudApply(j);
-    } catch (e) {
-      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+    const s = $('#syncStatus');
+    if (s) {
+      s.classList.remove('on', 'error', 'connecting');
+      if (sync.room && sync.status === 'ok') s.classList.add('on');
+      else if (sync.room && (sync.status === 'syncing' || sync.status === 'pending')) s.classList.add('connecting');
+      else if (sync.room && sync.status === 'error') s.classList.add('error');
+      s.textContent = syncStatusText();
     }
+    const hasRoom = !!sync.room;
+    $$('[data-sync-now],[data-sync-copy-link],[data-sync-disconnect]').forEach(el => { el.disabled = !hasRoom; });
   }
-  function cloudApply(j) {
+
+  function syncApplyRemote(remote) {
+    if (syncIsEditing()) { sync.pendingRemote = remote; sync.status = 'pending'; syncUpdateBadge(); return false; }
     try {
-      const ns = unpackState(j);
-      const cloudCfg = state.cloud, dev = state.meta.deviceId, ov = state.ui.nightOverride;
-      ns.cloud = cloudCfg; ns.meta.deviceId = dev; ns.ui.nightOverride = ov;
+      if (!remote || !remote.data || typeof remote.data !== 'object') return false;
+      const ns = normalizeState(JSON.parse(JSON.stringify(remote.data)));
+      // 기기마다 다른 값(기기 ID · 타이머 · 화면 탭/야간 상태)은 이 기기 것을 유지
+      ns.meta.deviceId = state.meta.deviceId;
+      ns.meta.updatedAt = Math.max(+remote.rev || 0, +state.meta.updatedAt || 0) || Date.now();
+      ns.running = state.running || {};
+      ns.ui.nightOverride = state.ui.nightOverride;
+      ns.ui.suppliesCollapsed = state.ui.suppliesCollapsed;
+      const keepTab = state.ui.activeTab;
+      if (keepTab === 'mom' || keepTab === 'family' || ns.kids.some(k => k.id === keepTab)) {
+        ns.ui.activeTab = keepTab;
+        ns.ui.lastTab = state.ui.lastTab || keepTab;
+      }
       state = ns;
       timeupSet.clear();
       pausedRuns.clear();
       saveLocal();
       renderAll();
       if (settingsUI.open) renderSettingsTab(true);
-      cloud.status = 'on'; cloud.lastSync = Date.now(); cloud.lastError = '';
-      updateCloudStatus();
+      sync.pendingRemote = null;
+      sync.status = 'ok'; sync.lastOk = Date.now(); sync.lastError = '';
+      syncUpdateBadge();
       toast('☁️ 다른 기기에서 바뀐 내용을 받았어요!');
+      return true;
     } catch (e) {
-      cloud.status = 'error'; cloud.lastError = '받은 데이터 오류: ' + (e.message || e);
-      updateCloudStatus();
+      sync.status = 'error'; sync.lastError = '받은 데이터 오류: ' + (e.message || e);
+      syncUpdateBadge();
+      return false;
     }
   }
-  function cloudCloseES() {
-    if (cloud.es) { try { cloud.es.close(); } catch (e) {} cloud.es = null; }
-    clearTimeout(cloud.reauthTimer);
+  function syncFlushPending() {
+    if (!sync.pendingRemote || syncIsEditing()) return;
+    const p = sync.pendingRemote;
+    sync.pendingRemote = null;
+    syncApplyRemote(p);
   }
-  function cloudListen() {
-    cloudCloseES();
-    if (!state.cloud.on || !cloud.token) return;
+
+  async function syncPull(initial) {
+    if (!sync.room || sync.getting) return;
+    sync.getting = true;
     try {
-      const es = new EventSource(cloudStateUrl() + '?auth=' + encodeURIComponent(cloud.token));
-      cloud.es = es;
-      es.addEventListener('put', ev => {
-        try {
-          const msg = JSON.parse(ev.data);
-          const data = msg && msg.data;
-          if (data && data.kids && data.u > (state.meta.updatedAt || 0) && data.dev !== state.meta.deviceId) cloudApply(data);
-        } catch (e) {}
-      });
-      es.onerror = function () { /* EventSource auto-reconnect */ };
+      const r = await fetch(syncStateUrl(), { method: 'GET', cache: 'no-store' });
+      if (r.status === 401 || r.status === 403) throw new Error('권한 거부 (' + r.status + ') — Firebase 규칙을 확인해 주세요');
+      if (!r.ok && r.status !== 404) throw new Error('불러오기 실패 (' + r.status + ')');
+      let j = null;
+      const txt = await r.text();
+      try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+      if (j && typeof j === 'object' && j.data && j.rev) {
+        const rrev = +j.rev || 0;
+        const lrev = +state.meta.updatedAt || 0;
+        const fromMe = j.by === state.meta.deviceId;
+        if (initial) {
+          // 첫 연결: 원격에 데이터가 있으면 이 기기로 받아요(내 기기가 올린 것이고 이미 같은 rev 면 그대로)
+          if (!fromMe && rrev !== lrev) { syncApplyRemote(j); }
+          else { sync.lastOk = Date.now(); sync.status = 'ok'; sync.lastError = ''; syncUpdateBadge(); }
+        } else if (rrev > lrev && !fromMe) {
+          syncApplyRemote(j);
+        } else {
+          sync.lastOk = Date.now();
+          if (sync.status !== 'ok' && sync.status !== 'pending') { sync.status = 'ok'; sync.lastError = ''; }
+          syncUpdateBadge();
+        }
+      } else if (initial) {
+        // 첫 연결인데 원격이 비어 있음 → 이 기기의 지금 내용을 올려요
+        sync.status = 'syncing'; syncUpdateBadge();
+        await syncPush();
+      } else {
+        sync.lastOk = Date.now();
+        if (sync.status !== 'ok' && sync.status !== 'pending') { sync.status = 'ok'; sync.lastError = ''; }
+        syncUpdateBadge();
+      }
     } catch (e) {
-      cloud.lastError = '실시간 연결 실패: ' + (e.message || e); cloud.status = 'error'; updateCloudStatus();
+      const msg = String((e && e.message) || e);
+      if (/Failed to fetch|NetworkError|Load failed|network/i.test(msg)) {
+        sync.status = 'offline';
+      } else {
+        sync.status = 'error'; sync.lastError = msg;
+      }
+      syncUpdateBadge();
     }
-    clearTimeout(cloud.reauthTimer);
-    const wait = Math.max(30000, cloud.tokenExp - Date.now());
-    cloud.reauthTimer = setTimeout(async () => {
-      try { await cloudAuth(); cloudListen(); } catch (e) {}
-    }, wait);
+    sync.getting = false;
+    if (sync.needInitial) { sync.needInitial = false; syncPull(true); }
   }
-  async function cloudInit() {
-    if (!state.cloud.on) return;
-    cloud.status = 'connecting'; cloud.token = ''; cloud.tokenExp = 0;
-    updateCloudStatus();
-    try {
-      await cloudAuth();
-      await cloudPull();
-      await cloudPush();
-      cloudListen();
-      cloud.status = 'on'; cloud.lastSync = Date.now();
-    } catch (e) {
-      cloud.status = 'error'; cloud.lastError = String(e.message || e);
-    }
-    updateCloudStatus();
+
+  function syncSchedulePush() {
+    if (!sync.room) return;
+    clearTimeout(sync.pushTimer);
+    sync.pushTimer = setTimeout(() => { sync.pushTimer = null; syncPush(); }, SYNC_PUSH_DEBOUNCE_MS);
   }
-  async function cloudConnect() {
-    const url = (($('#cloudUrl') || {}).value || '').trim();
-    const key = (($('#cloudKey') || {}).value || '').trim();
-    const room = (($('#cloudRoom') || {}).value || '').trim().replace(/[^\w-]/g, '');
-    const authBase = (($('#cloudAuthBase') || {}).value || '').trim();
-    if (!/^https?:\/\//.test(url) || !key || !room) { toast('databaseURL · apiKey · 방 코드를 모두 넣어 주세요'); return; }
-    state.cloud = { on: true, databaseURL: url.replace(/\/+$/, ''), apiKey: key, room: room, authBase: authBase };
-    saveLocal();
-    cloud.status = 'connecting'; cloud.token = ''; cloud.tokenExp = 0; cloud.lastError = '';
-    updateCloudStatus();
+  async function syncPush() {
+    if (!sync.room) return;
+    clearTimeout(sync.pushTimer); sync.pushTimer = null;
+    if (sync.pushing) { sync.queued = true; return; }
+    sync.pushing = true;
+    const body = JSON.stringify(syncPayload());
+    sync.status = 'syncing'; syncUpdateBadge();
     try {
-      await cloudAuth();
-      await cloudPull();
-      await cloudPush();
-      cloudListen();
-      cloud.status = 'on'; cloud.lastSync = Date.now();
-      toast('☁️ 클라우드 자동 동기화를 켰어요!');
+      const r = await fetch(syncStateUrl(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: body });
+      if (!r.ok) {
+        const msg = (r.status === 401 || r.status === 403) ? '권한 거부 (' + r.status + ') — Firebase 규칙을 확인해 주세요' : '저장 실패 (' + r.status + ')';
+        throw new Error(msg);
+      }
+      sync.lastOk = Date.now(); sync.lastError = ''; sync.status = 'ok';
     } catch (e) {
-      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+      const msg = String((e && e.message) || e);
+      if (/Failed to fetch|NetworkError|Load failed|network/i.test(msg)) sync.status = 'offline';
+      else { sync.status = 'error'; sync.lastError = msg; }
     }
-    updateCloudStatus();
+    sync.pushing = false;
+    syncUpdateBadge();
+    if (sync.queued) { sync.queued = false; syncPush(); return; }
+    syncFlushPending();
+  }
+
+  function syncStartPolling() {
+    clearInterval(sync.pollTimer);
+    sync.pollTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      syncPull(false);
+    }, SYNC_POLL_MS);
+  }
+  function syncConnectRoom(room) {
+    room = String(room || '').trim().replace(/[^\w-]/g, '');
+    if (room.length < 16) { toast('방 코드는 16자 이상이어야 해요'); return false; }
+    const changed = room !== sync.room;
+    sync.room = room; syncSaveRoom(room);
+    sync.pendingRemote = null; sync.lastError = '';
+    sync.status = 'syncing';
+    syncUpdateBadge();
+    syncStartPolling();
+    if (changed || !sync.lastOk) { if (sync.getting) sync.needInitial = true; else syncPull(true); }
+    if (settingsUI.open && settingsUI.tab === 'sync') renderSettingsTab(true);
+    return true;
+  }
+  function syncDisconnect() {
+    sync.room = ''; syncSaveRoom('');
+    clearTimeout(sync.pushTimer); clearInterval(sync.pollTimer);
+    sync.pushTimer = null; sync.pollTimer = null;
+    sync.status = 'off'; sync.pendingRemote = null; sync.lastError = '';
+    syncUpdateBadge();
     if (settingsUI.open) renderSettingsTab(true);
+    toast('☁️ 실시간 동기화 연결을 해제했어요 (이 기기 데이터는 그대로)');
   }
-  function cloudDisconnect() {
-    state.cloud.on = false;
-    saveLocal();
-    cloudCloseES();
-    cloud.status = 'off'; cloud.token = '';
-    updateCloudStatus();
-    if (settingsUI.open) renderSettingsTab(true);
-    toast('클라우드 자동 동기화를 껐어요');
+  async function syncNow() {
+    if (!sync.room) { toast('먼저 방 코드를 넣고 연결해 주세요'); return; }
+    toast('☁️ 지금 동기화하는 중…');
+    for (let i = 0; i < 30 && sync.getting; i++) await new Promise(res => setTimeout(res, 100));
+    await syncPull(false);
+    if (sync.pendingRemote) { toast('편집을 마친 뒤 받아올게요'); return; }
+    await syncPush();
+    if (sync.status === 'ok') toast('☁️ 지금 동기화했어요');
   }
-  function updateCloudStatus() {
-    const el = $('#cloudStatus'); if (!el) return;
-    el.classList.remove('on', 'error', 'connecting');
-    if (!state.cloud.on) {
-      el.textContent = '⚪ 꺼짐 · 지금은 공유 코드·QR·JSON 파일로 옮기는 방식이에요';
-      return;
+  async function syncCopyLink() {
+    if (!sync.room) return;
+    const base = location.href.split('#')[0];
+    const link = base + '#room=' + sync.room;
+    const ok = await copyText(link);
+    toast(ok ? '🔗 이 기기의 연결 링크를 복사했어요!' : '연결 링크: ' + link);
+  }
+  function syncAdoptHashRoom() {
+    const m = /[#&]room=([A-Za-z0-9_-]{16,})/.exec(location.hash || '');
+    if (!m) return false;
+    return syncConnectRoom(m[1]);
+  }
+  function syncInit() {
+    sync.room = syncLoadRoom();
+    syncUpdateBadge();
+    if (sync.room) {
+      sync.status = 'syncing';
+      syncUpdateBadge();
+      syncStartPolling();
+      syncPull(true);
     }
-    if (cloud.status === 'on') {
-      const t = new Date(cloud.lastSync || Date.now());
-      el.classList.add('on');
-      el.textContent = '🟢 연결됨 · 방 "' + state.cloud.room + '" · 마지막 동기화 ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds());
-    } else if (cloud.status === 'connecting') {
-      el.classList.add('connecting');
-      el.textContent = '🟡 연결하는 중…';
-    } else {
-      el.classList.add('error');
-      el.textContent = '🔴 연결 오류: ' + (cloud.lastError || '알 수 없는 오류') + ' — databaseURL·apiKey·방 코드·규칙을 확인해 주세요';
-    }
+    syncAdoptHashRoom();
   }
 
   /* ---------------- URL hash import sheet ---------------- */
@@ -2501,7 +2599,7 @@
     if (tk !== lastDayKey) {
       lastDayKey = tk;
       timeupSet.clear();
-      if (syncMomDoneDay(tk)) saveLocal();
+      if (syncMomDoneDay(tk)) { saveLocal(); syncSchedulePush(); }
       rerender = true;
       renderFamilyBar();
     }
@@ -2804,9 +2902,9 @@
       }
       if (d.resetAll !== undefined) {
         if (!window.confirm('모든 내용을 샘플(기본) 데이터로 되돌릴까요? 지금 적은 내용은 사라져요.')) return;
-        const cloudCfg = state.cloud, dev = state.meta.deviceId;
-        state = makeDefaultState(); state.cloud = cloudCfg; state.meta.deviceId = dev; state.meta.updatedAt = Date.now();
-        timeupSet.clear(); saveLocal(); renderAll(); renderSettingsTab(); toast('샘플 데이터로 되돌렸어요'); return;
+        const dev = state.meta.deviceId;
+        state = makeDefaultState(); state.meta.deviceId = dev; state.meta.updatedAt = Date.now();
+        timeupSet.clear(); saveLocal(); syncSchedulePush(); renderAll(); renderSettingsTab(); toast('샘플 데이터로 되돌렸어요'); return;
       }
       if (d.shareCopy !== undefined) {
         const code = await encodeShare();
@@ -2842,13 +2940,15 @@
         return;
       }
       if (d.importFile !== undefined) { const f = $('#importFileInput'); if (f) f.click(); return; }
-      if (d.cloudConnect !== undefined) { await cloudConnect(); return; }
-      if (d.cloudDisconnect !== undefined) { cloudDisconnect(); return; }
-      if (d.cloudRoomGen !== undefined) {
-        const r = 'ourhome-' + Math.random().toString(36).slice(2, 6);
-        const el = $('#cloudRoom'); if (el) el.value = r;
+      if (d.syncConnect !== undefined) {
+        const el = $('#syncRoomInput');
+        const ok = syncConnectRoom(el ? el.value : '');
+        if (ok) toast('☁️ 실시간 동기화를 연결했어요!');
         return;
       }
+      if (d.syncDisconnect !== undefined) { syncDisconnect(); return; }
+      if (d.syncNow !== undefined) { await syncNow(); return; }
+      if (d.syncCopyLink !== undefined) { await syncCopyLink(); return; }
       if (d.nightToggle !== undefined) {
         if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
         else state.ui.nightOverride = 'on';
@@ -2865,9 +2965,18 @@
       if (ok) toast('설정을 불러왔어요! 이제 이 기기에서 써요');
     });
 
-    // wake lock re-acquire
+    // 설정 > 방 코드 입력칸에서 Enter → 연결
+    body.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target && e.target.id === 'syncRoomInput') { e.preventDefault(); syncConnectRoom(e.target.value); }
+    });
+
+    // 입력칸 편집을 마치면 보류해 둔 원격 변경을 반영
+    document.addEventListener('focusout', () => { setTimeout(syncFlushPending, 60); });
+    window.addEventListener('online', () => { if (sync.room) syncPull(false); });
+
+    // wake lock re-acquire + 탭으로 돌아오면 즉시 동기화 확인
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { acquireWakeLock(); tick(true); }
+      if (document.visibilityState === 'visible') { acquireWakeLock(); tick(true); if (sync.room) syncPull(false); }
     });
     window.addEventListener('pointerdown', () => {
       unlockMediaOnce();
@@ -2903,8 +3012,8 @@
     renderWeather();
     renderAll();
     acquireWakeLock();
-    cloudInit();
     checkHashImport();
+    syncInit();
     setInterval(tick, 1000);
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });

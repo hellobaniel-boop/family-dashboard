@@ -84,14 +84,15 @@
 | 👧 아이·루틴 | 아이 선택/추가(최대 4명)·삭제, 이름·나이(표시용)·호명 호칭·아바타·카드 색상(버터·피치·민트·라일락), ⭐ 포인트 0으로, 루틴(시간·이름·분) 추가/삭제, 일정·동선 추가/삭제 |
 | 👩 엄마 | 엄마 일정(시간·제목·카테고리·몇 분 전 알림·메모) 추가/수정/삭제 |
 | 🏠 가족 | 이번 주 메모·준비물, D-day(이모지·이름·날짜), 완료 시 적립 P, 자정 자동 리셋, 오늘 완료만 지우기 |
-| 🔄 동기화 | 공유 코드·링크·QR·JSON 파일 내보내기/불러오기, ☁️ 클라우드 자동 동기화(선택) — `momItems` 포함 |
+| 🔄 동기화 | ☁️ 실시간 자동 동기화(방 코드 입력·연결·지금 동기화·해제), 공유 코드·링크·QR·JSON 파일 내보내기/불러오기 — `momItems` 포함 |
 | 🎨 화면·소리 | 소리·음성 안내, 야간 수면 시계 시간, 화면 켜짐 유지 상태 + 기기별 설정 팁 |
 
 ## 개인 정보
 
 - 기본 샘플은 `첫째` / `둘째` / 범용 활동(`기상 및 세수`, `숙제`, `독서`, `등교`, `하원` …)과 범용 엄마 일정(`등원 준비`, `하원 시간`, `오늘의 집안일`, `저녁 준비`)뿐이에요.
   **실제 이름·학교·학원·집 주소·전화번호는 코드에 하나도 들어 있지 않아요.**
-- 설정 데이터는 이 기기 브라우저의 `localStorage`(`fd_state_v1`)에만 저장돼요(엄마 일정 `momItems` 포함 · 알림 발동 기록은 `fd_mom_alerts_v1`).
+- 설정 데이터는 이 기기 브라우저의 `localStorage`(`fd_state_v1`)에 저장돼요(엄마 일정 `momItems` 포함 · 알림 발동 기록은 `fd_mom_alerts_v1`).
+- 실시간 동기화를 연결한 경우에만 비밀 방 코드를 `localStorage.fd_sync_room_v1` 에 두고 Firebase의 그 방(`rooms/{roomId}/state.json`)과 동기화해요. 방 코드는 코드·README·깃허브에 없어요.
 - 동기화 코드·JSON 파일에는 설정 내용이 들어 있으니, 필요할 때만 쓰고 남에게 공유하지 마세요.
 
 ## 동기화 (폰 ↔ 태블릿)
@@ -107,22 +108,40 @@
 
 > 불러오기는 지금 이 기기의 내용을 입력한 내용으로 **통째로 바꿔요**. 폰에서 고친 뒤 “코드 복사 → 태블릿 동기화 탭에 붙여넣고 불러오기”가 가장 간단해요.
 
-### ☁️ 클라우드 실시간 자동 동기화 (선택 · 연결 전)
+### ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST · 폰 ↔ 아이패드)
 
-폰에서 고치는 순간 태블릿에도 자동으로 뜨게 하려면 **Firebase Realtime Database(무료 Spark 플랜 · 구글 계정)** 를 연결해요.
-앱에는 이미 연결 슬롯과 REST+SSE 동기화가 들어 있어요(로컬 모의 서버로 검증 완료, 실제 프로젝트는 유정 님 동의 후 연결).
+폰에서 고치는 순간 아이패드에도 자동으로 뜨고, 아이패드에서 바꾼 내용도 폰에 자동으로 반영돼요. 최신판 `index.html` 과 iPad 3용 ES5 호환판 `ipad.html` 이 **같은 JSON 페이로드**를 주고받아 기종이 달라도 그대로 동기화돼요.
 
-1. 구글 계정으로 `console.firebase.google.com` → **프로젝트 추가** → **웹 앱 등록**(`</>`) → `apiKey`·`databaseURL` 복사
-2. **빌드 → Realtime Database → 데이터베이스 만들기(서울) → 잠금 모드로 시작**
-3. **규칙(Rules)** 에 붙여넣고 게시:
-   ```json
-   { "rules": { "boards": { "$room": { ".read": "auth != null", ".write": "auth != null" } } } }
-   ```
-4. **빌드 → Authentication → 시작하기 → 로그인 방법 → 익명(Anonymous)** 사용 설정
-5. 앱 설정 → 🔄 동기화 → 클라우드에 `databaseURL`·`apiKey`·**같은 방 코드**를 넣고 `[연결하고 켜기]`
+- **경로**: `https://family-dashboard-af579-default-rtdb.asia-southeast1.firebasedatabase.app/rooms/{roomId}/state.json` (Firebase REST `GET` / `PUT`, iOS 9.3.2 Safari에서도 100% 동작하는 `XMLHttpRequest`)
+- **공통 페이로드**: `{ "v": 1, "rev": <ms>, "by": "<deviceId>", "data": { ...state 전체(kids·momItems·supplies·family·settings 등) } }`
+- **저장 위치**: 방 코드(`roomId`)는 이 브라우저의 `localStorage.fd_sync_room_v1` 에만 저장돼요. **저장소(코드·README·커밋)에는 실제 방 코드가 들어가지 않아요.** 방 코드가 없는 공개 방문자는 클라우드 요청을 전혀 보내지 않고 로컬에서만 동작해요.
+- **첫 연결(1탭)**: `…/#room={roomId}` 링크를 한 번 열면 방 코드가 저장되고 즉시 연결돼요.
+  - 원격에 데이터가 있으면 → 이 기기로 받아요(덮어쓰기)
+  - 원격이 비어 있으면 → 지금 이 기기의 내용을 올려요
+- **변경 → 전송**: 로컬 변경(준비물 칸 수정, 루틴 완료/추가/삭제, 포인트, 엄마 일정, 가족 메모·D-day, 설정 등) → `rev` 갱신 → **0.8초 디바운스 후 `PUT`**
+- **수신**: **6초마다**(+ 탭으로 돌아오면 즉시) `GET` → 원격 `rev` 가 로컬보다 크고 `by` 가 다른 기기일 때만 반영해요(Last-Write-Wins · 내가 올린 것은 다시 덮어쓰지 않는 에코 방지).
+- **편집 중 보호**: 인라인 입력창·설정 입력칸에 포커스가 있으면 원격 변경을 덮어쓰지 않고 보류했다가 blur 후에 반영해요.
+- **상태 표시**: 상단에 작은 배지(`☁️ 동기화 중` / `☁️ 동기화됨 HH:MM` / `오프라인 · 저장됨` / `⚠️ 동기화 오류`). 세로 화면에서는 ☁️ 아이콘만 보이고 `title` 에 전체 상태가 있어요.
+- **설정 → 🔄 동기화(백업)**: 방 코드 직접 입력·`[연결]`·`[지금 동기화]`·`[🔗 연결 링크 복사]`·`[연결 해제]`. 방 코드는 16자 이상 비밀 코드(`secrets.token_urlsafe(18)` 등 24자 이상 권장).
 
-무료 한도(Spark): 저장 1GB · 전송 10GB/월 — 우리 가족 데이터는 몇 KB라 충분해요.
-다른 무료 후보로 **Supabase**(무료 500MB, 1주 미접속 시 일시정지 · 새 계정 필요)가 있는데, 이미 쓰는 구글 계정으로 되는 Firebase가 더 간단해요.
+**Firebase 콘솔 → 빌드 → Realtime Database → 규칙(Rules)** 에 아래를 붙여넣고 게시하면 30일 만료 없이 안전하게 쓸 수 있어요(루트 목록 조회 차단, 16자 이상 방 코드만 읽기/쓰기):
+
+```json
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.length >= 16",
+        ".write": "$room.length >= 16"
+      }
+    }
+  }
+}
+```
+
+무료 Spark 한도(저장 1GB · 전송 10GB/월)로 충분해요(우리 가족 데이터는 몇 KB). 참고로 예전에 있던 `apiKey`·익명 인증·SSE(`boards/…`) 방식의 클라우드 어댑터는 지우고 이 REST 방식으로 통합했어요.
 
 ## 태블릿 거치 · 화면 안 꺼지게 (3줄)
 
@@ -159,7 +178,7 @@ python3 work/family-tablet-dashboard/tools/make_fonts.py   # 브랜드 서체 �
 python3 work/family-tablet-dashboard/tools/make_icons.py   # 아이콘
 python3 work/family-tablet-dashboard/build.py              # src/ → index.html
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
-  python3 work/family-tablet-dashboard/tools/test_dashboard.py     # Playwright 검증 84항목
+  python3 work/family-tablet-dashboard/tools/test_dashboard.py     # Playwright 검증 87항목
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_start_voice.py   # 1단어 음성 클립·TTS 68항목
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
@@ -167,6 +186,8 @@ LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
 python3 work/family-tablet-dashboard/tools/check_ipad_es5.py       # ipad.html iOS 9 ES5 정적 검사
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_ipad.py          # ipad.html 1024×768 · 768×1024 · 리다이렉트 검증
+LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
+  python3 work/family-tablet-dashboard/tools/test_sync_firebase.py # 실서버 Firebase 양방향 동기화 57항목 (임시 방 생성 → DELETE 정리)
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/live_verify.py        # 라이브 실서버 검증
 ```

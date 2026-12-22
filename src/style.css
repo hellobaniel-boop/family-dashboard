@@ -87,6 +87,18 @@ h1,h2,h3,p,ul{margin:0}
 .tbtn.active{background:var(--butter); color:var(--ink); border-color:transparent}
 .tbtn.off{color:var(--ink3)}
 
+/* ☁️ 실시간 동기화 상태 배지 */
+.syncbadge{
+  display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+  padding:6px 10px; border-radius:999px; background:var(--milk); border:1px solid var(--line);
+  font-size:11.5px; font-weight:700; color:var(--ink2); box-shadow:var(--shadow-sm);
+}
+.syncbadge[hidden]{display:none}
+.syncbadge .sb-ico{font-size:13px; line-height:1}
+.syncbadge.syncing{color:var(--ink3)}
+.syncbadge.offline{color:var(--ink3); border-style:dashed}
+.syncbadge.error{color:#9C4733; border-color:#EBC9BE; background:#FBEAE4}
+
 /* ---------- callout banner ---------- */
 .callout{
   flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:8px;
@@ -344,6 +356,8 @@ h1,h2,h3,p,ul{margin:0}
   .topbtns{grid-area:btns; margin-left:0; gap:5px}
   .tbtn{padding:0; width:40px; height:40px; justify-content:center; border-radius:50%}
   .tbtn .tb-txt{display:none}
+  .syncbadge{padding:0; width:40px; height:40px; justify-content:center; font-size:15px}
+  .syncbadge .sb-txt{display:none}
   #btnFull{display:none}
   .callout{min-height:34px; padding:3px 10px; font-size:17px; border-radius:12px}
   .kidtabs{display:flex}

@@ -66,6 +66,17 @@ ul { list-style: none; margin: 0; padding: 0; }
 .tbtn.active { background: #F6DA7F; color: #3B2D1F; border-color: #F6DA7F; }
 .tbtn.off { color: #9C8A73; }
 
+/* ☁️ 실시간 동기화 상태 배지 */
+.syncbadge {
+  display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center;
+  padding: 5px 8px; border-radius: 999px; background: #FFFDF7; border: 1px solid rgba(59,45,31,0.11);
+  font-size: 10.5px; font-weight: 700; color: #6B5A47; margin-right: 5px; white-space: nowrap;
+}
+.syncbadge .sb-ico { font-size: 12px; line-height: 1; margin-right: 3px; }
+.syncbadge.syncing { color: #9C8A73; }
+.syncbadge.offline { color: #9C8A73; border-style: dashed; }
+.syncbadge.error { color: #9C4733; border-color: #EBC9BE; background: #FBEAE4; }
+
 /* ---------- callout banner ---------- */
 .callout {
   -webkit-flex: 0 0 auto; flex: 0 0 auto;
@@ -423,6 +434,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   .topbtns { margin-left: 0; margin-bottom: 4px; }
   .tbtn { padding: 8px 10px; font-size: 13px; }
   .tbtn .tb-txt { display: none; }
+  .syncbadge { padding: 5px 7px; font-size: 13px; }
+  .syncbadge .sb-txt { display: none; }
   .weather { -webkit-flex: 1 1 100%; flex: 1 1 100%; max-width: none; -webkit-order: 3; order: 3; margin-right: 0; padding: 5px 10px; }
   .weather .w-ico { font-size: 26px; }
   .weather .w-temp { font-size: 24px; }
