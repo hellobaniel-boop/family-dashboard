@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.5';
+  const APP_VERSION = '1.5.6';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)

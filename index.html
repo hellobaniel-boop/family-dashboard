@@ -2596,6 +2596,42 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   .fcal-detail{flex:0 0 auto; width:100%; overflow:visible}
   .fcal-addbtn{min-height:40px}
 }
+
+/* ============================================================
+   V1.5.6 (sw v27) · 아이콘-글자 세로 중심(광학) 줄맞춤
+   - 한글 글리프 잉크 중심이 라인박스 중심보다 살짝 위 → 아이콘이 처져 보이므로
+     아이콘·아이콘 버튼을 0.5~2px 위로 보정해 글자 잉크 중심선과 맞춘다 (1024×678 실측)
+   - 아이콘+글자 묶음은 inline-flex + align-items:center (iOS 9 -webkit- 접두어 포함)
+   ============================================================ */
+.wb-label .ti, .cb-label .ti, .rt-lbl .ti { position:relative; top:-1px; }
+.mt-title .ti { position:relative; top:-0.5px; }
+.dt-title .ti { position:relative; top:-2px; }
+.fcal-title .fcal-ico { position:relative; top:0; }
+.ksec-head h3 .ti { position:relative; top:0.75px; }
+.fcal-nav { padding:0 0 6px; }
+/* 엄마 체크리스트 헤더 한 줄 — 제목 글씨·달력 아이콘·오늘 0/4·전체 보기를 같은 중심선에 */
+.mt-cal, .mt-sum { position:relative; top:-0.75px; }
+.mt-all { position:relative; top:-1.5px; }
+/* 복장&준비물 아이 얼굴 */
+.sup-kcard-head .sup-av { position:relative; top:-1.5px; display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; }
+/* 보상상점·성장기록 — inline-block vertical-align:middle 대신 flex 중앙 정렬 */
+.act-open-in { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+.act-open-in .act-txt { line-height:1; }
+.act-open-in .act-ico { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; position:relative; top:-1px; }
+.act-growth .act-open-in .act-ico { top:-1.75px; }
+.act-growth .act-open-in .act-txt { position:relative; top:1px; }
+/* 모달 헤더 제목 — 아이콘+글자 inline-flex 중앙 정렬 (엄마 체크리스트 전체 보기 헤더와 동일 방식) */
+.modal-head h2, .supmodal-head h2 { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; gap:6px; }
+.modal-head h2 .ti, .supmodal-head h2 .ti { position:relative; top:-1px; }
+.momlist-head h2 { gap:5px; }
+.modal-head h2 .ti-mom { top:0; }
+/* 부모 설정 탭 · 모달 제목 아이콘 미세 보정 */
+.settings-tabs button { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; justify-content:center; }
+.settings-tabs button .st-ico { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; position:relative; top:-0.75px; }
+.modal-head h2 .ti-gear { top:-3.25px; }
+.modal-head h2 .ti-sprout { top:-2.5px; }
+.settings-tabs .ti-mom { position:relative; top:2.25px; }
+.sup-kcard-head .sup-av .ti-kid1 { position:relative; top:-0.75px; }
 </style>
 </head>
 <body>
@@ -3974,11 +4010,13 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     mom: '<circle cx="12" cy="4.2" r="2.9" fill="#FCE2EC"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z" fill="#FCE2EC"/>',
     /* 아빠: 안경 없음 — 깔끔한 짧은 머리(소프트 블루 #DCEBFF) + 사람 얼굴 */
     dad: '<circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.1 12.9a7.9 7.9 0 0 1 15.8 0c-1.5-3.1-4.5-4.8-7.9-4.8s-6.4 1.7-7.9 4.8z" fill="#DCEBFF"/>',
-    kid: '<circle cx="3.9" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="20.1" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-1.7-2.3-4.1-3.5-6.4-3.5L12 11.6l-1.4-1.7c-2.3 0-4.7 1.2-6.4 3.5z" fill="#F8CFC2"/><circle cx="5.7" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/><circle cx="18.3" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/>',
-    /* 하율(🐰) — 여자아이 양갈래 머리 + 리본(코랄 피치 #F8CFC2) */
-    kid1: '<circle cx="3.9" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="20.1" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-1.7-2.3-4.1-3.5-6.4-3.5L12 11.6l-1.4-1.7c-2.3 0-4.7 1.2-6.4 3.5z" fill="#F8CFC2"/><circle cx="5.7" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/><circle cx="18.3" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/>',
-    /* 찬율(🐻) — 남자아이 바가지머리 + 꼬마 머리카락(민트 #C9E8DC) */
-    kid2: '<circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.0 13.7c0-4.7 3.3-8 8-8s8 3.3 8 8c-2.3-.8-5-1.2-8-1.2s-5.7.4-8 1.2z" fill="#C9E8DC"/><path d="M12 5.8c.4-.8 1.2-1.2 2.1-1"/>',
+    kid: '<ellipse cx="4.0" cy="17.8" rx="1.9" ry="2.9" transform="rotate(24 4.0 17.8)" fill="#F8CFC2"/><ellipse cx="20.0" cy="17.8" rx="1.9" ry="2.9" transform="rotate(-24 20.0 17.8)" fill="#F8CFC2"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z" fill="#F8CFC2"/><circle cx="5.0" cy="15.3" r="1.1" fill="#F6DA7F" stroke="none"/><circle cx="19.0" cy="15.3" r="1.1" fill="#F6DA7F" stroke="none"/>',
+    /* V1.5.6 (sw v27) 하율(🐰) — 엄마·아빠와 같은 둥근 앞머리 헤어캡(#F8CFC2) + 아래·바깥으로 처지는 물방울 양갈래 + 노란 리본 */
+
+    kid1: '<ellipse cx="4.0" cy="17.8" rx="1.9" ry="2.9" transform="rotate(24 4.0 17.8)" fill="#F8CFC2"/><ellipse cx="20.0" cy="17.8" rx="1.9" ry="2.9" transform="rotate(-24 20.0 17.8)" fill="#F8CFC2"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z" fill="#F8CFC2"/><circle cx="5.0" cy="15.3" r="1.1" fill="#F6DA7F" stroke="none"/><circle cx="19.0" cy="15.3" r="1.1" fill="#F6DA7F" stroke="none"/>',
+    /* V1.5.6 (sw v27) 찬율(🐻) — 남자아이 바가지머리(#C9E8DC) + 꼬마 머리카락 · 앞머리선을 1.5칸 위로 올려 눈과 시원하게 분리 */
+
+    kid2: '<circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.0 12.2c0-4.7 3.3-8 8-8s8 3.3 8 8c-2.3-.9-5-1.5-8-1.5s-5.7.6-8 1.5z" fill="#C9E8DC"/><path d="M12 4.3c.4-.8 1.2-1.2 2.1-1"/>',
     moon: '<path d="M14.2 3.9a8.4 8.4 0 1 0 5.9 14.2A9.3 9.3 0 0 1 14.2 3.9z" fill="#F6DA7F"/><path d="M18.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FCF6E8" stroke-width="1"/>',
     sun: '<circle cx="12" cy="12" r="4.5" fill="#F6DA7F"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/>',
     partly: '<circle cx="8.6" cy="8.8" r="3.4" fill="#F6DA7F"/><path d="M8.6 2.8v1.5M2.6 8.8h1.5M4.3 4.5l1.1 1.1M12.9 4.5l-1.1 1.1"/><path d="M7.4 19.4h9.4a3.5 3.5 0 0 0 .5-7 4.9 4.9 0 0 0-9.4-1.2 3.9 3.9 0 0 0-.5 7.9z" fill="#FCF6E8"/>',
@@ -4194,7 +4232,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.5';
+  const APP_VERSION = '1.5.6';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)

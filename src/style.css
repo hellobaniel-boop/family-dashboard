@@ -2561,3 +2561,39 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   .fcal-detail{flex:0 0 auto; width:100%; overflow:visible}
   .fcal-addbtn{min-height:40px}
 }
+
+/* ============================================================
+   V1.5.6 (sw v27) · 아이콘-글자 세로 중심(광학) 줄맞춤
+   - 한글 글리프 잉크 중심이 라인박스 중심보다 살짝 위 → 아이콘이 처져 보이므로
+     아이콘·아이콘 버튼을 0.5~2px 위로 보정해 글자 잉크 중심선과 맞춘다 (1024×678 실측)
+   - 아이콘+글자 묶음은 inline-flex + align-items:center (iOS 9 -webkit- 접두어 포함)
+   ============================================================ */
+.wb-label .ti, .cb-label .ti, .rt-lbl .ti { position:relative; top:-1px; }
+.mt-title .ti { position:relative; top:-0.5px; }
+.dt-title .ti { position:relative; top:-2px; }
+.fcal-title .fcal-ico { position:relative; top:0; }
+.ksec-head h3 .ti { position:relative; top:0.75px; }
+.fcal-nav { padding:0 0 6px; }
+/* 엄마 체크리스트 헤더 한 줄 — 제목 글씨·달력 아이콘·오늘 0/4·전체 보기를 같은 중심선에 */
+.mt-cal, .mt-sum { position:relative; top:-0.75px; }
+.mt-all { position:relative; top:-1.5px; }
+/* 복장&준비물 아이 얼굴 */
+.sup-kcard-head .sup-av { position:relative; top:-1.5px; display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; }
+/* 보상상점·성장기록 — inline-block vertical-align:middle 대신 flex 중앙 정렬 */
+.act-open-in { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center; }
+.act-open-in .act-txt { line-height:1; }
+.act-open-in .act-ico { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; position:relative; top:-1px; }
+.act-growth .act-open-in .act-ico { top:-1.75px; }
+.act-growth .act-open-in .act-txt { position:relative; top:1px; }
+/* 모달 헤더 제목 — 아이콘+글자 inline-flex 중앙 정렬 (엄마 체크리스트 전체 보기 헤더와 동일 방식) */
+.modal-head h2, .supmodal-head h2 { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; gap:6px; }
+.modal-head h2 .ti, .supmodal-head h2 .ti { position:relative; top:-1px; }
+.momlist-head h2 { gap:5px; }
+.modal-head h2 .ti-mom { top:0; }
+/* 부모 설정 탭 · 모달 제목 아이콘 미세 보정 */
+.settings-tabs button { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; justify-content:center; }
+.settings-tabs button .st-ico { display:-webkit-inline-flex; display:inline-flex; -webkit-box-align:center; -webkit-align-items:center; align-items:center; position:relative; top:-0.75px; }
+.modal-head h2 .ti-gear { top:-3.25px; }
+.modal-head h2 .ti-sprout { top:-2.5px; }
+.settings-tabs .ti-mom { position:relative; top:2.25px; }
+.sup-kcard-head .sup-av .ti-kid1 { position:relative; top:-0.75px; }
