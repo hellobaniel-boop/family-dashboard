@@ -3,7 +3,7 @@
    - index.html(최신 기기)과 ipad.html(iPad 3 · iOS 9.3.2)가 함께 쓰는 순수 로직 모음
    - 루틴 3분류(아침/저녁/요일) + 요일 예외 + 방학 · 임시 일정 합성
    - 날짜별 완료 기록(completionsByDate) · 누적 포인트 유지
-   - 24시간 동그리 교육용 시계 SVG (바깥 5분 숫자 · 1분 점 눈금 · 안쪽 00~23시)
+   - 12시간 동그리 교육용 시계 SVG (바깥 5분 숫자 · 1분 점 눈금 · 안쪽 1~12시)
    - PIN 해시(SHA-256 + 솔트) · 연결 코드 생성 · 항목 단위 LWW 상태 병합
    ============================================================ */
 (function (global) {
@@ -375,19 +375,19 @@
     var cx = 120, cy = 120;
     var R_MIN_NUM = 102.5; /* 바깥 분 숫자 */
     var R_DOT = 89.5;      /* 1분 점 눈금 */
-    var R_OUT = 84, R_IN = 70; /* 활동 링 (24시간 · 카테고리 색) */
-    var R_HR = 57;         /* 안쪽 시 숫자 (00~23) */
+    var R_OUT = 86, R_IN = 65; /* 오전 안쪽 · 오후 바깥쪽 활동 링 */
+    var R_HR = 54;         /* 안쪽 시 숫자 (1~12) */
     var curH = now.getHours(), curM = now.getMinutes();
-    var s = '<svg viewBox="0 0 240 240" role="img" aria-label="24시간 동그리 시계 (바깥 5분 숫자 · 안쪽 시 숫자)">';
+    var s = '<svg viewBox="0 0 240 240" role="img" aria-label="12시간 동그리 시계 (분 숫자 바깥 · 시 숫자 안쪽 · 활동 오전 안쪽 오후 바깥쪽)">';
     s += '<circle cx="120" cy="120" r="117" fill="#FFFDF7" stroke="#F0E2C4" stroke-width="2"/>';
 
-    /* 1) 바깥 링: 5분 숫자 60, 5, 10, …, 55 (굵고 큰 색 리듬) */
+    /* 1) 바깥 링: 00, 05, …, 55 (분 눈금) */
     for (var i = 0; i < 12; i++) {
       var deg = i * 30 - 90;
       var p = polar(cx, cy, R_MIN_NUM, deg);
-      var label = i === 0 ? '60' : String(i * 5);
-      var col = MIN_COLORS[i % MIN_COLORS.length];
-      s += '<text class="dial-minnum" data-minnum="' + (i * 5) + '" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 5.4).toFixed(1) + '" text-anchor="middle" fill="' + col + '" style="font-size:15.5px;font-weight:800">' + label + '</text>';
+      var label = i === 0 ? '00' : pad2(i * 5);
+      var col = '#54665A';
+      s += '<text class="dial-minnum" data-minnum="' + (i * 5) + '" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 5.4).toFixed(1) + '" text-anchor="middle" fill="' + col + '" style="font-size:15px;font-weight:800">' + label + '</text>';
     }
 
     /* 2) 중간 링: 1분 점 60개 (5분마다 큰 점 + 그 색) */
@@ -399,44 +399,50 @@
       s += '<circle class="dial-dot' + (major ? ' major' : '') + '" data-min="' + m + '" cx="' + pp[0].toFixed(2) + '" cy="' + pp[1].toFixed(2) + '" r="' + (major ? 1.9 : 1.0) + '" fill="' + dotCol + '"/>';
     }
 
-    /* 3) 활동 링 (24시간 · 카테고리 색) */
-    s += '<circle cx="120" cy="120" r="' + ((R_OUT + R_IN) / 2) + '" fill="none" stroke="#F4E8CE" stroke-width="' + (R_OUT - R_IN) + '"/>';
+    /* 3) 활동 링: 12시간 눈금에 오전/오후를 분리해 하루 전체 일정을 보존 */
     var rs = (items || []).slice().sort(function (a, b) { return toMin(a.time) - toMin(b.time); });
-    for (var k = 0; k < rs.length; k++) {
-      var r = rs[k];
-      var a0 = toMin(r.time) * 0.25 - 90;
-      var a1 = Math.min(1440, toMin(r.time) + Math.max(1, +r.min || 1)) * 0.25 - 90;
-      if (a1 - a0 < 5) { var mid = (a0 + a1) / 2; a0 = mid - 2.5; a1 = mid + 2.5; }
-      s += '<path class="dial-slice" data-rid="' + esc(r.id) + '" data-cat="' + esc(r.category) + '" d="' + arcPath(cx, cy, R_OUT, R_IN, a0, a1) + '" fill="' + catColor(r.category) + '"><title>' + esc(r.title) + ' · ' + esc(r.time) + ' (' + esc(r.category) + ')</title></path>';
+    for (var half = 0; half < 2; half++) {
+      var outer = half ? R_OUT : 74.5, inner = half ? 76 : R_IN;
+      s += '<circle cx="120" cy="120" r="' + ((outer + inner) / 2) + '" fill="none" stroke="#F4E8CE" stroke-width="' + (outer - inner) + '"/>';
+      var startHalf = half * 720, endHalf = startHalf + 720;
+      for (var k = 0; k < rs.length; k++) {
+        var r = rs[k], begin = toMin(r.time), end = Math.min(1440, begin + Math.max(1, +r.min || 1));
+        var start = Math.max(begin, startHalf), stop = Math.min(end, endHalf);
+        if (stop <= start) continue;
+        var a0 = (start - startHalf) * 0.5 - 90, a1 = (stop - startHalf) * 0.5 - 90;
+        if (a1 - a0 < 5) { var mid = (a0 + a1) / 2; a0 = Math.max(-90, mid - 2.5); a1 = Math.min(270, mid + 2.5); }
+        s += '<path class="dial-slice" data-rid="' + esc(r.id) + '" data-cat="' + esc(r.category) + '" d="' + arcPath(cx, cy, outer, inner, a0, a1) + '" fill="' + catColor(r.category) + '"><title>' + esc(r.title) + ' · ' + esc(r.time) + ' (' + esc(r.category) + ')</title></path>';
+      }
     }
 
-    /* 4) 안쪽 링: 00~23시 숫자 (연한 민트 띠 위 · 균일 딥그린 · 굵게) */
-    s += '<circle cx="120" cy="120" r="' + R_HR + '" fill="none" stroke="#EAF3EE" stroke-width="13.5"/>';
-    for (var h = 0; h < 24; h++) {
-      var hd = h * 15 - 90;
+    /* 4) 안쪽 링: 12, 1~11시 (12시는 맨 위) */
+    s += '<circle cx="120" cy="120" r="' + R_HR + '" fill="none" stroke="#EAF3EE" stroke-width="18"/>';
+    for (var h = 0; h < 12; h++) {
+      var hd = h * 30 - 90;
       var hp = polar(cx, cy, R_HR, hd);
-      s += '<text class="dial-hour' + (h === curH ? ' cur' : '') + '" data-hr="' + h + '" x="' + hp[0].toFixed(1) + '" y="' + (hp[1] + 3.8).toFixed(1) + '" text-anchor="middle">' + pad2(h) + '</text>';
+      s += '<text class="dial-hour' + (h === curH % 12 ? ' cur' : '') + '" data-hr="' + h + '" x="' + hp[0].toFixed(1) + '" y="' + (hp[1] + 5).toFixed(1) + '" text-anchor="middle">' + (h || 12) + '</text>';
     }
 
     /* 5) 중앙 흰 원 + 바늘 (HTML 디지털 시계가 그 위 중앙을 덮음) */
-    s += '<circle cx="120" cy="120" r="45" fill="#FFFDF7" stroke="#E3EADF" stroke-width="1.4"/>';
-    var degNow = ((curH * 60 + curM) * 0.25 - 90).toFixed(2);
+    s += '<circle cx="120" cy="120" r="42" fill="#FFFDF7" stroke="#E3EADF" stroke-width="1.4"/>';
+    var degNow = (((curH % 12) * 60 + curM) * 0.5).toFixed(2);
     s += '<g class="dial-needle" data-needle transform="rotate(' + degNow + ' 120 120)" pointer-events="none">' +
-      '<line x1="120" y1="120" x2="120" y2="12" stroke="#1E3D2E" stroke-width="4.2" stroke-linecap="round"/>' +
-      '<circle cx="120" cy="120" r="5.6" fill="#1E3D2E"/><circle cx="120" cy="120" r="2.2" fill="#F6DA7F"/></g>';
+      '<path d="M120 32 L114 42 L126 42 Z" fill="#1E3D2E"/>' +
+      '<line x1="120" y1="52" x2="120" y2="42" stroke="#1E3D2E" stroke-width="2.8" stroke-linecap="round"/></g>';
     s += '</svg>';
     return s;
   }
 
   /* 시계 중앙 HTML (양쪽 앱 공용) */
   function dialCenterHTML() {
-    return '<div class="dial-center" aria-hidden="true"><span class="dial-time" data-dialtime>--:--</span><span class="dial-sub">시 : 분</span></div>';
+    return '<div class="dial-center" aria-hidden="true"><span class="dial-time" data-dialtime>--:--</span><span class="dial-sub" data-dialperiod>현재 시각</span></div>';
   }
   /* 범례 (역할 구분: 바깥=분 · 안쪽=시 + 카테고리 색) */
   function dialLegendHTML() {
     var h = '<div class="dial-legend" aria-label="시계 범례">' +
-      '<span class="dl-role"><b class="dl-min">분</b> 바깥 5분 숫자</span>' +
-      '<span class="dl-role"><b class="dl-hr">시</b> 안쪽 00~23</span>';
+      '<span class="dl-role"><b class="dl-min">분</b> 바깥 분</span>' +
+      '<span class="dl-role"><b class="dl-hr">시</b> 안쪽 시 (1~12)</span>' +
+      '<span class="dl-role">활동 띠: 오전 안쪽 · 오후 바깥쪽</span>';
     for (var i = 0; i < CATS.length; i++) {
       h += '<span class="dl-cat" data-cat="' + CATS[i] + '"><i style="background:' + CAT_COLORS[CATS[i]] + '"></i>' + CATS[i] + '</span>';
     }
@@ -632,6 +638,13 @@
     /* 포인트는 별도 타임스탬프 */
     if (+kb.pointsU >= +ka.pointsU) out.points = kb.points;
     else out.points = ka.points;
+    if (ka.growth || kb.growth) {
+      var ga=ka.growth||{}, gb=kb.growth||{};
+      out.growth={logs:mergeByKey(ga.logs,gb.logs,merged,'growth:',[]),praise:{}};
+      var gp, gpa=ga.praise||{},gpb=gb.praise||{};
+      for(gp in gpa) if(Object.prototype.hasOwnProperty.call(gpa,gp)) out.growth.praise[gp]=clone(gpa[gp]);
+      for(gp in gpb) if(Object.prototype.hasOwnProperty.call(gpb,gp) && (!out.growth.praise[gp] || (+gpb[gp].u||0)>=(+out.growth.praise[gp].u||0))) out.growth.praise[gp]=clone(gpb[gp]);
+    }
     out.plan = mergePlan(merged, ka.plan, kb.plan);
     out.tempItems = mergeByKey(ka.tempItems, kb.tempItems, merged, 'temp:', []);
     out.schedule = mergeByKey(ka.schedule, kb.schedule, merged, 'sched:', []);
@@ -755,6 +768,118 @@
     out.schemaVersion = 2;
     return out;
   }
+
+  /* V1.4.3: 제한 시간 보상 · 아이별 상점 · 부모 보너스. ES5. */
+  function rewardData(kid) {
+    if (!kid.reward || typeof kid.reward !== 'object') kid.reward = {};
+    var d = kid.reward;
+    if (!d.missions || typeof d.missions !== 'object') d.missions = {};
+    var defaults = [{id:'boardgame',title:'가족 보드게임 고르기',price:100},{id:'play',title:'내가 원하는 놀이 고르기',price:150},{id:'store',title:'편의점 가기',price:200},{id:'gift',title:'특별한 선물',price:500}];
+    if (!Array.isArray(d.catalog)) d.catalog = defaults;
+    else if (!d.catalogVersion && d.catalog.length === 1 && d.catalog[0].id === 'store' && d.catalog[0].price === 200) d.catalog = defaults;
+    else if (!d.catalogVersion) for (var i = 0; i < d.catalog.length; i++) {
+      if (d.catalog[i].price === 200 && d.catalog[i].title === '가족 영화 고르기') d.catalog[i].title = '편의점 가기';
+    }
+    d.catalogVersion = 2;
+    if (!Array.isArray(d.history)) d.history = [];
+    return d;
+  }
+  function mission(kid, day, rid) {
+    var d = rewardData(kid), key = day + '|' + rid;
+    return d.missions[key] || (d.missions[key] = {deadline:0, credited:0, u:0});
+  }
+  function rewardStart(kid, day, rid, minutes, now) {
+    var m = mission(kid, day, rid);
+    if (!m.deadline) { m.deadline = now + Math.max(1, +minutes || 10) * 60000; m.u = now; }
+    return m.deadline;
+  }
+  function rewardDone(kid, day, rid, now) {
+    var m = mission(kid, day, rid);
+    if (m.credited || !m.deadline || now > m.deadline) return 0;
+    m.credited = 10; m.u = now; return 10;
+  }
+  function rewardUndo(kid, day, rid, now) {
+    var m = mission(kid, day, rid), amt = +m.credited || 0;
+    if (amt > (+kid.points || 0)) return -1;
+    m.credited = 0; m.u = now; return amt;
+  }
+  function rewardPending(kid) {
+    var a = rewardData(kid).history;
+    for (var i = a.length - 1; i >= 0; i--) if (a[i].status === 'pending') return a[i];
+    return null;
+  }
+  function rewardId(now) { return 'rw-' + now + '-' + Math.random().toString(36).slice(2,8); }
+  function rewardRequest(kid, id, now) {
+    var d = rewardData(kid);
+    if (rewardPending(kid)) return false;
+    for (var i = 0; i < d.catalog.length; i++) {
+      var item = d.catalog[i], price = +item.price;
+      if (item.id === id && price > 0 && price <= (+kid.points || 0)) {
+        d.history.push({id:rewardId(now),title:item.title,price:price,status:'pending',u:now});
+        kid.u = now; return true;
+      }
+    }
+    return false;
+  }
+  function rewardResolve(kid, approve, now) {
+    var r = rewardPending(kid);
+    if (!r || (approve && (+kid.points || 0) < r.price)) return false;
+    r.status = approve ? 'approved' : 'rejected'; r.u = now; kid.u = now;
+    if (approve) { kid.points -= r.price; kid.pointsU = now; }
+    return true;
+  }
+  function rewardBonus(kid, amount, now) {
+    amount = +amount;
+    if (!isFinite(amount) || amount < 1 || amount > 10000 || Math.floor(amount) !== amount) return false;
+    kid.points = (+kid.points || 0) + amount; kid.pointsU = now; kid.u = now;
+    rewardData(kid).history.push({id:rewardId(now),title:'보너스 포인트',price:amount,status:'bonus',u:now}); return true;
+  }
+  FD.rewardData = rewardData;
+  FD.rewardStart = rewardStart;
+  FD.rewardDone = rewardDone;
+  FD.rewardUndo = rewardUndo;
+  FD.rewardPending = rewardPending;
+  FD.rewardRequest = rewardRequest;
+  FD.rewardResolve = rewardResolve;
+  FD.rewardBonus = rewardBonus;
+
+  /* 성장 기록과 주간 리포트 (월요일~일요일, 실제 완료 기록 기준) */
+  function growthData(kid) {
+    if (!kid.growth || typeof kid.growth !== 'object') kid.growth = {};
+    if (!Array.isArray(kid.growth.logs)) kid.growth.logs = [];
+    if (!kid.growth.praise || typeof kid.growth.praise !== 'object') kid.growth.praise = {};
+    return kid.growth;
+  }
+  function growthAdd(kid, date, type, title, minutes, now) {
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || todayKey(dateFromKey(date)) !== date || date > todayKey(new Date(now))) return false;
+    if (['reading','english','play'].indexOf(type) < 0 || !isFinite(minutes) || minutes < 0 || minutes > 600 || Math.floor(minutes) !== minutes) return false;
+    growthData(kid).logs.push({id:randId('grow-') + '-' + now, date:date, type:type, title:trimStr(title).slice(0,80), minutes:minutes, u:now});
+    kid.u = now; return true;
+  }
+  function growthWeek(kid, offset, now) {
+    now = now || new Date();
+    var start = addDays(now, -(now.getDay()+6)%7 + offset*7), days = [], counts = {reading:0,english:0,play:0}, mins={reading:0,english:0,play:0}, routines=0, habits=0, logs=[], g=growthData(kid);
+    for (var i=0;i<7;i++) {
+      var key=todayKey(addDays(start,i)), completed=kid.completionsByDate && kid.completionsByDate[key] || {};
+      var n=0,h=0,items=synthesize(kid,key,'auto').items, habitsIds={};
+      for(var j=0;j<items.length;j++) if(items[j].category==='생활' || items[j].category==='수면') habitsIds[items[j].sourceId || items[j].id]=true;
+      for(var id in completed) if(Object.prototype.hasOwnProperty.call(completed,id) && isCompleted(kid,id,key)){n++;if(habitsIds[id])h++;}
+      routines+=n;habits+=h;
+      days.push({date:key,routines:n,habits:h,activities:0});
+    }
+    for(var k=0;k<g.logs.length;k++){
+      var r=g.logs[k];
+      if(r.date>=days[0].date && r.date<=days[6].date && Object.prototype.hasOwnProperty.call(counts,r.type) && !r.deleted){
+        logs.push(r); counts[r.type]++; mins[r.type]+=+r.minutes||0;
+        for(var a=0;a<days.length;a++)if(days[a].date===r.date)days[a].activities++;
+      }
+    }
+    logs.sort(function(a,b){return a.date===b.date ? (+b.u||0)-(+a.u||0) : a.date>b.date?-1:1;});
+    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||''};
+  }
+  FD.growthData=growthData;
+  FD.growthAdd=growthAdd;
+  FD.growthWeek=growthWeek;
 
   FD.pad2 = pad2;
   FD.toMin = toMin;

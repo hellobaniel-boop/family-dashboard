@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.4.0 (iPad · iOS 9)';
+  var APP_VERSION = '1.4.5 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
 
@@ -328,6 +328,7 @@
       avatar: String(k.avatar || '🐰').slice(0, 4),
       color: color,
       points: Math.max(0, Math.round(parseInt(k.points, 10) || 0)),
+      reward: k.reward || {}, growth: k.growth || {},
       pointsU: parseInt(k.pointsU, 10) || 0,
       u: parseInt(k.u, 10) || 0,
       plan: plan,
@@ -745,6 +746,7 @@
     var ccol = FD.CAT_COLORS[cat] || FD.CAT_COLORS['생활'];
     return '<li class="rt" data-rid="' + esc(r.id) + '" data-cat="' + esc(cat) + '" data-source="' + esc(r.source || '') + '">' +
       '<span class="rt-time">' + esc(r.time) + '</span>' +
+      '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
       '<span class="rt-title"><i class="rt-cat" style="background-color:' + ccol + '" title="' + esc(cat) + '"></i>' + esc(r.title) +
         (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">🎒</span>' : '') +
         (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">✎</span>' : '') +
@@ -784,7 +786,7 @@
       '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
       '<div class="know">' +
         '<div class="kdial-wrap">' +
-          '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="하루 24시간 동그리 시계 (활동을 누르면 자세히)">' + dialSVG(kid) + FD.dialCenterHTML() + '</div>' +
+          '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (활동을 누르면 자세히)">' + dialSVG(kid) + FD.dialCenterHTML() + '</div>' +
         '</div>' +
         '<div class="ktext">' +
           '<div class="know-eyebrow">지금 할 일 <span class="know-mode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
@@ -796,7 +798,8 @@
       FD.dialLegendHTML() +
       '<div class="klists">' +
         '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-count">' + st.doneCount + '/' + st.total + '</span></div>' +
-        '<ul class="rlist" data-rlist>' + rows + '</ul>' +
+        '<ul class="rlist" data-rlist>' + (rows || '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
+        '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">🎁 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">🌱 성장 기록</button></div>' +
         '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
         '<ul class="slist" data-slist>' + schHtml + '</ul>' +
       '</div>' +
@@ -948,16 +951,21 @@
         for (j = 0; j < syn.items.length; j++) { if (isDone(syn.items[j], dateKey)) doneN++; }
         var sup = [];
         var rows = (state.supplies && state.supplies[kid.id]) || [];
-        for (j = 0; j < rows.length; j++) { var v = trimStr(rows[j][dk] || ''); if (v) sup.push(v); }
+        for (j = 0; j < rows.length; j++) { var v = trimStr(rows[j][dk] || ''); if (v) sup.push((rows[j].label || '준비물') + ': ' + v); }
         kidsHTML += '<span class="ss-kid" data-ss-kid="' + esc(kid.id) + '"><span class="ss-av">' + esc(kid.avatar || '🐰') + '</span><b class="ss-name">' + esc(kid.name) + '</b> ' +
           '<span class="ss-r">루틴 ' + total + ' <small>(남음 ' + (total - doneN) + ')</small></span>' +
-          (sup.length ? '<span class="ss-sup">🎒 ' + esc(sup.join('·')) + '</span>' : '<span class="ss-sup none">🎒 준비물 없음</span>') + '</span>';
+          (sup.length ? '<span class="ss-sup">' + esc(sup.join(' · ')) + '</span>' : '<span class="ss-sup none">등록된 일정·준비물 없음</span>') + '</span>';
       }
       return '<div class="ss-item ' + (isTom ? 'tom' : 'today') + '" data-ss="' + (isTom ? 'tom' : 'today') + '" data-date="' + dateKey + '">' +
         '<span class="ss-date"><b>' + (isTom ? '내일' : '오늘') + '</b> ' + FD.DAY_KO[dk] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>' +
         '<span class="ss-kids">' + kidsHTML + '</span></div>';
     }
     return '<div class="sup-summary" aria-label="오늘·내일 일정 및 준비물 요약">' + block(tk, false) + block(tom, true) + '</div>';
+  }
+
+  function refreshSupSummary() {
+    var el = document.querySelector('#suppliesPanel .sup-summary');
+    if (el) el.outerHTML = supSummaryHTML(supWeek());
   }
 
   function renderSupplies() {
@@ -979,9 +987,8 @@
     var h = '<div class="sup-head">' +
       '<span class="sup-title">🎒 하루일정&amp;준비물</span>' +
       '<span class="mode-badge" data-mode-badge title="오늘의 일정 모드">' + esc(modeInfo.label) + '</span>' +
-      supSummaryHTML(week) +
       '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '하루일정&amp;준비물 펼치기' : '하루일정&amp;준비물 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>' +
-      '</div>';
+      '</div>' + supSummaryHTML(week);
     if (!collapsed) {
       h += '<div class="sup-scroll"><table class="sup-table">' +
         '<colgroup><col class="c-kid"><col class="c-lab">' + '<col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day">' + '</colgroup>' +
@@ -1090,6 +1097,7 @@
       }
       paintSupCell(ctx.el, kidById(ctx.kidId), row, ctx.day);
     }
+    refreshSupSummary();
   }
   function addSupplyRow(kidId) {
     var kid = kidById(kidId);
@@ -1285,6 +1293,7 @@
       var kidId = attr(col, 'data-kid');
       var kid = kidById(kidId);
       if (!kid) continue;
+      if (rewardShopKidId === kid.id) refreshRewardShop();
       var st = routineState(kid, now);
       var run = state.running[kid.id] || null;
       var runRt = run ? findById(kid.routines, run.rid) : null;
@@ -1309,20 +1318,24 @@
         }
       }
 
+      var count = qs('.ksec-count', col);
+      if (count) count.textContent = st.doneCount + '/' + st.total;
       var needle = qs('[data-needle]', col);
       if (needle) {
-        var deg = ((m + now.getSeconds() / 60) * 0.25 - 90).toFixed(2);
+        var deg = (((m % 720) + now.getSeconds() / 60) * 0.5).toFixed(2);
         needle.setAttribute('transform', 'rotate(' + deg + ' 120 120)');
       }
       var dt = qs('[data-dialtime]', col);
-      if (dt) dt.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+      if (dt) dt.textContent = (now.getHours() % 12 || 12) + ':' + pad2(now.getMinutes());
+      var dp = qs('[data-dialperiod]', col);
+      if (dp) dp.textContent = now.getHours() < 12 ? '오전' : '오후';
       var slices = qsa('.dial-slice', col);
       for (var s = 0; s < slices.length; s++) {
         var curSlice = !!st.cur && attr(slices[s], 'data-rid') === st.cur.id;
         if (curSlice) addClass(slices[s], 'cur'); else removeClass(slices[s], 'cur');
       }
       var hrEls = qsa('[data-hr]', col), hhNow = now.getHours(), mmNow = now.getMinutes(), hi;
-      for (hi = 0; hi < hrEls.length; hi++) toggleClass(hrEls[hi], 'cur', parseInt(attr(hrEls[hi], 'data-hr'), 10) === hhNow);
+      for (hi = 0; hi < hrEls.length; hi++) toggleClass(hrEls[hi], 'cur', parseInt(attr(hrEls[hi], 'data-hr'), 10) === hhNow % 12);
       var dotEls = qsa('.dial-dot', col);
       for (hi = 0; hi < dotEls.length; hi++) toggleClass(dotEls[hi], 'curmin', parseInt(attr(dotEls[hi], 'data-min'), 10) === mmNow);
       var modeNow = FD.resolveMode(tk, state.settings.scheduleMode);
@@ -2026,6 +2039,118 @@
   }
 
   /* ---------------- actions ---------------- */
+  /* 아이별 보상 상점 / 부모 설정 */
+  /* 활동 기록 및 주간 성장 리포트 */
+  var growthKidId='', growthOffset=0;
+  var growthLabels={reading:'📚 독서',english:'🔤 영어 노출',play:'🧩 발달놀이'};
+  function growthHTML(kid) {
+    var w=FD.growthWeek(kid,growthOffset,new Date()), h='', day=['월','화','수','목','금','토','일'];
+    h+='<section class="growth-panel"><h3>책육아·엄마표 영어 기록</h3><div class="growth-form"><label>날짜<input id="growDate" type="date" value="'+todayKey()+'" max="'+todayKey()+'"></label><label>활동<select id="growType"><option value="reading">독서</option><option value="english">영어 노출</option><option value="play">발달놀이</option></select></label><label>활동 내용<input id="growNote" type="text" maxlength="80" placeholder="책 제목, 영상, 놀이 (선택)"></label><label>활동 시간 (분)<input id="growMinutes" type="number" min="0" max="600" value="0" placeholder="선택"></label></div><button class="growth-primary" type="button" data-growth-action="add">＋ 활동 기록하기</button></section>';
+    h+='<section class="growth-panel"><h3>주간 성장 리포트</h3><div class="growth-week"><button type="button" data-growth-action="prev">이전 주</button><b>'+w.start.slice(5)+' ~ '+w.end.slice(5)+'</b><button type="button" data-growth-action="next"'+(growthOffset===0?' disabled':'')+'>다음 주</button></div>';
+    h+='<div class="growth-stats"><div><small>루틴 완료</small><strong>'+w.routines+'개</strong></div><div><small>생활습관·수면</small><strong>'+w.habits+'개</strong></div><div><small>독서</small><strong>'+w.counts.reading+'회</strong><span>'+w.minutes.reading+'분</span></div><div><small>영어 노출</small><strong>'+w.counts.english+'회</strong><span>'+w.minutes.english+'분</span></div><div><small>발달놀이</small><strong>'+w.counts.play+'회</strong><span>'+w.minutes.play+'분</span></div></div>';
+    h+='<div class="growth-days">';
+    for(var i=0;i<w.days.length;i++){var d=w.days[i];h+='<div><b>'+day[i]+'</b><small>'+d.date.slice(8)+'일</small><span>'+d.routines+'개</span><small>활동 '+d.activities+'회</small></div>';}
+    h+='</div><p class="growth-hint">루틴 완료 기록과 별도로 입력한 독서·영어·놀이를 집계해요. 생활습관은 현재 루틴 분류 기준이에요.</p>';
+    h+='<label class="growth-praise">이번 주 칭찬 한마디<textarea id="growthPraise" maxlength="240" rows="3" placeholder="스스로 해낸 일을 칭찬해 주세요">'+esc(typeof w.praise==='object'?w.praise.text:w.praise)+'</textarea></label><button class="growth-primary" type="button" data-growth-action="praise">칭찬 저장</button></section>';
+    h+='<section class="growth-panel"><h3>이번 주 활동 기록</h3>';
+    if(!w.logs.length)h+='<p class="growth-hint">아직 기록이 없어요. 작은 활동부터 한 번 기록해 보세요.</p>';
+    for(var j=0;j<w.logs.length;j++){var a=w.logs[j];h+='<div class="growth-log"><span><b>'+esc(growthLabels[a.type])+'</b><small>'+a.date.slice(5)+(a.minutes?' · '+a.minutes+'분':'')+'</small><span>'+esc(a.title||'활동 완료')+'</span></span><button type="button" class="btn btn-sm" data-growth-delete="'+esc(a.id)+'">삭제</button></div>';}
+    return h+'</section>';
+  }
+  function renderGrowth(){var kid=kidById(growthKidId);if(!kid)return;document.getElementById('growthTitle').textContent='🌱 '+kid.name+' 성장 기록';document.getElementById('growthBody').innerHTML=growthHTML(kid);}
+  function openGrowth(kidId){growthKidId=kidId;growthOffset=0;renderGrowth();document.getElementById('growthModal').hidden=false;}
+  function closeGrowth(){growthKidId='';document.getElementById('growthModal').hidden=true;}
+  function bindGrowth(){
+    var modal=document.getElementById('growthModal'); if(!modal)return;
+    document.getElementById('growthClose').addEventListener('click',closeGrowth);
+    modal.addEventListener('click',function(e){
+      if(e.target===modal){closeGrowth();return;}
+      var b=e.target,kid=kidById(growthKidId);if(!kid)return;
+      while(b && b!==modal && !b.hasAttribute('data-growth-action') && !b.hasAttribute('data-growth-delete'))b=b.parentNode;
+      if(!b||b===modal||b.disabled)return;
+      var act=b.getAttribute('data-growth-action'), now=Date.now(), d=FD.growthData(kid), del=b.getAttribute('data-growth-delete');
+      if(act==='prev'){growthOffset--;renderGrowth();return;}
+      if(act==='next'){growthOffset=Math.min(0,growthOffset+1);renderGrowth();return;}
+      if(act==='add'){
+        if(!FD.growthAdd(kid,document.getElementById('growDate').value,document.getElementById('growType').value,document.getElementById('growNote').value,+(document.getElementById('growMinutes').value||0),now)){toast('날짜와 활동 시간을 확인해 주세요');return;}
+        var date=FD.dateFromKey(document.getElementById('growDate').value), today=new Date();
+        var mon=FD.addDays(today,-((today.getDay()+6)%7)); growthOffset=Math.min(0,Math.floor((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-Date.UTC(mon.getFullYear(),mon.getMonth(),mon.getDate()))/604800000));
+      }else if(act==='praise'){
+        var w=FD.growthWeek(kid,growthOffset,new Date());d.praise[w.start]={text:String(document.getElementById('growthPraise').value||'').slice(0,240),u:now};
+      }else if(del){if(!window.confirm('이 활동 기록을 삭제할까요?'))return;for(var i=0;i<d.logs.length;i++)if(d.logs[i].id===del){d.logs[i].deleted=true;d.logs[i].u=now;break;}}
+      else return;
+      kid.u=now;touch();renderGrowth();toast('성장 기록을 저장했어요');
+    });
+    document.addEventListener('keydown',function(e){if(e.keyCode===27&&growthKidId)closeGrowth();});
+  }
+  var rewardShopKidId = '';
+  function refreshRewardShop() {
+    var kid = kidById(rewardShopKidId), body = document.getElementById('rewardBody');
+    if (!kid || !body) return;
+    var html = rewardHTML(kid);
+    if (body._rewardHTML !== html) { body.innerHTML = html; body._rewardHTML = html; }
+    document.getElementById('rewardTitle').textContent = '🎁 ' + kid.name + ' 보상 상점';
+  }
+  function openRewardShop(kidId) {
+    rewardShopKidId = kidId; refreshRewardShop();
+    document.getElementById('rewardModal').hidden = false;
+  }
+  function closeRewardShop() {
+    rewardShopKidId = ''; document.getElementById('rewardModal').hidden = true;
+  }
+  function bindRewardShop() {
+    var modal = document.getElementById('rewardModal');
+    if (!modal) return;
+    document.getElementById('rewardClose').addEventListener('click', closeRewardShop);
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) { closeRewardShop(); return; }
+      var button = e.target;
+      while (button && button !== modal && !button.hasAttribute('data-reward-request')) button = button.parentNode;
+      if (button && button !== modal && !button.disabled) { requestReward(kidById(rewardShopKidId),button.getAttribute('data-reward-request')); refreshRewardShop(); }
+    });
+    document.addEventListener('keydown', function(e) { if (e.keyCode === 27 && rewardShopKidId) closeRewardShop(); });
+  }
+  function rewardHTML(kid) {
+    var d = FD.rewardData(kid), pending = FD.rewardPending(kid), h = '<div class="reward-head"><b>⭐ 보유 ' + (kid.points || 0) + 'P</b><span>시간 안에 완료 +10P</span></div>';
+    for (var i = 0; i < d.catalog.length; i++) {
+      var item = d.catalog[i], remain = Math.max(0, item.price - (+kid.points || 0));
+      h += '<div class="reward-item"><span><b>' + esc(item.title) + '</b><small>' + item.price + 'P · ' + (remain ? remain + 'P 더 모으기' : '교환 가능') + '</small></span><button type="button" class="reward-btn" data-reward-request="' + esc(item.id) + '" data-kid="' + esc(kid.id) + '"' + (remain || pending ? ' disabled' : '') + '>' + (pending && pending.title === item.title ? '승인 대기' : '교환') + '</button></div>';
+    }
+    return h;
+  }
+  function rewardSettingsHTML(kid) {
+    var d = FD.rewardData(kid), pending = FD.rewardPending(kid), h = '<div class="panel"><h3>🎁 보상 상점 · 보너스</h3><p class="note">제한 시간 안에 미션 완료 +10P / 시간 초과 또는 타이머 없이 완료 0P. 부모가 교환을 승인하면 상품의 포인트만큼 차감돼요.</p>';
+    if (pending) h += '<div class="reward-item"><span><b>' + esc(pending.title) + '</b><small>' + pending.price + 'P 교환 신청</small></span><button type="button" class="btn" data-reward-approve>교환 승인</button><button type="button" class="btn" data-reward-reject>거절</button></div>';
+    else h += '<p class="note">대기 중인 교환 신청 없음</p>';
+    h += '<div class="row"><label class="fld inline"><span>보너스 포인트</span><input id="bonusAmount" type="number" min="1" max="10000" step="1" value="10" style="width:80px"></label><button type="button" class="btn btn-soft" data-reward-bonus>⭐ 보너스 지급</button></div>';
+    h += '<div class="row"><label class="fld"><span>보상 이름</span><input id="rewardName" type="text" maxlength="30" placeholder="보상 이름"></label><label class="fld"><span>필요 포인트</span><input id="rewardPrice" type="number" min="1" max="10000" value="200"></label><button type="button" class="btn" data-reward-add>＋ 추가</button></div>';
+    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b>' + esc(d.catalog[i].title) + '</b><span>' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
+    h += '<h3>최근 교환·보너스 기록</h3>';
+    for (var j = d.history.length - 1; j >= 0 && j >= d.history.length - 10; j--) {
+      var r = d.history[j];
+      h += '<div class="reward-item"><span>' + esc(r.title) + '</span><b>' + (r.status === 'bonus' ? '+' + r.price + 'P' : r.status === 'approved' ? '-' + r.price + 'P' : r.status === 'pending' ? '승인 대기' : '거절') + '</b></div>';
+    }
+    return h + '</div>';
+  }
+  function rewardAdmin(kid, action, value) {
+    if (!kid || (pinRec && !pinUI.unlocked)) return;
+    var now = Date.now(), d = FD.rewardData(kid), ok = false;
+    if (action === 'approve' || action === 'reject') ok = FD.rewardResolve(kid, action === 'approve', now);
+    else if (action === 'bonus') ok = FD.rewardBonus(kid, +(document.getElementById('bonusAmount').value), now);
+    else if (action === 'add') {
+      var title = String(document.getElementById('rewardName').value || '').trim(), price = +document.getElementById('rewardPrice').value;
+      if (title && price > 0 && price <= 10000 && Math.floor(price) === price) { d.catalog.push({id:uid('reward'),title:title,price:price}); ok = true; }
+    } else if (action === 'remove') {
+      for (var i = 0; i < d.catalog.length; i++) if (d.catalog[i].id === value) { d.catalog.splice(i,1); ok = true; break; }
+    }
+    if (!ok) { toast('포인트 또는 입력값을 확인해 주세요'); return; }
+    kid.u = now; touch(); softRefresh(); renderSettingsTab(true); toast('저장했어요');
+  }
+  function requestReward(kid, rewardId) {
+    if (!kid || !FD.rewardRequest(kid, rewardId, Date.now())) { toast('포인트 또는 교환 신청을 확인해 주세요'); return; }
+    touch(); softRefresh(); toast('🎁 부모님에게 교환을 신청했어요!');
+  }
+
   function toggleDone(kidId, rid, btnEl) {
     var kid = kidById(kidId);
     if (!kid) return;
@@ -2041,10 +2166,12 @@
     var was = isDone(r, tk);
     var nowTs = Date.now();
     if (was) {
+      var undone = FD.rewardUndo(kid, tk, sid, nowTs);
+      if (undone < 0) { toast("이미 사용한 포인트는 부모님에게 문의해 주세요"); return; }
       r.doneOn = null;
       delete kid.completionsByDate[tk][sid];
       kid.unchecksByDate[tk][sid] = nowTs;
-      kid.points = Math.max(0, (kid.points || 0) - pts());
+      kid.points = Math.max(0, (kid.points || 0) - undone);
       kid.pointsU = nowTs;
       kid.u = nowTs;
       chime('soft');
@@ -2052,7 +2179,7 @@
       r.doneOn = tk;
       kid.completionsByDate[tk][sid] = nowTs;
       delete kid.unchecksByDate[tk][sid];
-      var award = pts();
+      var award = FD.rewardDone(kid, tk, sid, nowTs);
       kid.points = (kid.points || 0) + award;
       kid.pointsU = nowTs;
       kid.u = nowTs;
@@ -2067,7 +2194,7 @@
         var rc = btnEl.getBoundingClientRect();
         starBurst(rc.left + rc.width / 2, rc.top + rc.height / 2);
       }
-      toast('⭐ ' + kid.name + ' ' + r.title + ' 완료! +' + award + ' P');
+      toast(award ? '⭐ ' + kid.name + ' ' + r.title + ' 완료! +10P' : '완료했어! 제한 시간 보상은 0P');
     }
     touch();
     updateDynamic(new Date());
@@ -2075,7 +2202,8 @@
     var hasLink = false, li2;
     for (li2 = 0; li2 < kid.routines.length; li2++) { if (kid.routines[li2].linkedSupplyId) hasLink = true; }
     for (li2 = 0; li2 < (kid.tempItems || []).length; li2++) { if (kid.tempItems[li2].linkedSupplyId) hasLink = true; }
-    if (hasLink) renderSupplies();
+    if (!supEdit && hasLink) renderSupplies();
+    else refreshSupSummary();
     var cols = qsa('#board .kidcol');
     for (var c = 0; c < cols.length; c++) {
       if (attr(cols[c], 'data-kid') === kidId) {
@@ -2101,7 +2229,10 @@
       toast('⏸ ' + r.title + ' 타이머를 멈췄어');
     } else {
       var ms = Math.max(1, parseInt(r.min, 10) || 10) * 60000;
-      state.running[kidId] = { rid: rid, endsAt: Date.now() + ms, totalMs: ms, startedAt: Date.now() };
+      var startNow = Date.now(), deadline = FD.rewardStart(kid, todayKey(), r.sourceId || rid, r.min, startNow);
+      kid.u = startNow;
+      if (deadline <= startNow) { toast('제한 시간이 끝났어! 완료는 할 수 있어'); touch(); return; }
+      state.running[kidId] = { rid: rid, endsAt: deadline, totalMs: ms, startedAt: deadline - ms };
       delete timeupKeys[key];
       chime('start');
       var paused = pausedAt[key];
@@ -2370,6 +2501,7 @@
     h += '</div></div>';
     if (!kid) return h;
 
+    h += rewardSettingsHTML(kid);
     var avatars = AVATARS.indexOf(kid.avatar) >= 0 ? AVATARS : [kid.avatar].concat(AVATARS);
     var avOpts = '';
     for (var a = 0; a < avatars.length; a++) avOpts += '<option value="' + esc(avatars[a]) + '"' + (avatars[a] === kid.avatar ? ' selected' : '') + '>' + esc(avatars[a]) + '</option>';
@@ -2515,7 +2647,7 @@
     }
     h += '<div><button type="button" class="btn btn-soft btn-sm" data-add-dday>＋ D-day 추가</button></div></div>';
     h += '<div class="panel"><h3>⭐ 포인트 · 매일 리셋</h3>' +
-      '<div class="row"><label class="fld inline"><span>완료할 때 적립</span><input type="number" min="1" max="100" value="' + (parseInt(state.settings.pointsPerDone, 10) || 10) + '" data-set="pointsPerDone" style="width:70px"> P</label></div>' +
+      '<p class="note">제한 시간 안에 완료하면 10P 적립 · 시간 초과 0P</p>' +
       '<label class="check"><input type="checkbox" data-set="resetDaily"' + (state.settings.resetDaily ? ' checked' : '') + '><span>다음 날이 되면 완료 표시를 자동으로 새로 시작해요 <small>(⭐ 포인트는 그대로 쌓여요)</small></span></label>' +
       '<div class="panel-foot"><button type="button" class="btn btn-sm btn-soft" data-reset-today>오늘 완료 표시만 모두 지우기</button></div></div>';
     return h;
@@ -2710,7 +2842,7 @@
       var sc = [], rr = [], ss = [];
       for (j = 0; j < (k.schedule || []).length; j++) { sc.push([k.schedule[j].id, k.schedule[j].time, k.schedule[j].text, parseInt(k.schedule[j].u, 10) || 0]); ss.push([k.schedule[j].time, k.schedule[j].text]); }
       for (j = 0; j < k.routines.length; j++) rr.push([k.routines[j].time, k.routines[j].title, parseInt(k.routines[j].min, 10) || 10, k.routines[j].doneOn || '']);
-      kids.push({ n: k.name, c: k.call || '', g: k.age || '', av: k.avatar || '', co: k.color || 'butter', p: k.points || 0, pu: parseInt(k.pointsU, 10) || 0, u: parseInt(k.u, 10) || 0, pl: { mo: mo, ev: ev, va: va, dy: dy, ex: ex }, tp: tp, cb: k.completionsByDate || {}, ub: k.unchecksByDate || {}, sc: sc, r: rr, s: ss });
+      kids.push({ n: k.name, c: k.call || '', g: k.age || '', av: k.avatar || '', co: k.color || 'butter', p: k.points || 0, pu: parseInt(k.pointsU, 10) || 0, u: parseInt(k.u, 10) || 0, pl: { mo: mo, ev: ev, va: va, dy: dy, ex: ex }, tp: tp, cb: k.completionsByDate || {}, ub: k.unchecksByDate || {}, rw: k.reward || {}, gr: k.growth || {}, sc: sc, r: rr, s: ss });
       var rows = (state.supplies && state.supplies[k.id]) || [];
       var spr = [];
       for (var q = 0; q < rows.length; q++) spr.push([rows[q].id, rows[q].label, rows[q].mon || '', rows[q].tue || '', rows[q].wed || '', rows[q].thu || '', rows[q].fri || '', rows[q].sat || '', rows[q].sun || '', parseInt(rows[q].u, 10) || 0, rows[q].du || 0, parseInt(rows[q].labelU, 10) || 0]);
@@ -2790,7 +2922,7 @@
           avatar: String(k.av || '🐰').slice(0, 4), color: KID_COLORS[k.co] ? k.co : KID_COLOR_KEYS[i % 4],
           points: Math.max(0, Math.round(parseInt(k.p, 10) || 0)), pointsU: parseInt(k.pu, 10) || 0, u: parseInt(k.u, 10) || 0,
           plan: FD.normPlan({ morning: unpackSrcList(pl.mo), evening: unpackSrcList(pl.ev), vacation: unpackSrcList(pl.va), days: days, exceptions: ex }),
-          tempItems: temps, completionsByDate: k.cb || {}, unchecksByDate: k.ub || {}, routines: [], schedule: scOut
+          tempItems: temps, completionsByDate: k.cb || {}, unchecksByDate: k.ub || {}, reward: k.rw || {}, growth: k.gr || {}, routines: [], schedule: scOut
         });
       } else {
         var rs = [], ss = [];
@@ -3048,7 +3180,7 @@
     var kids = [], i, d;
     for (i = 0; i < s.kids.length; i++) {
       var k = s.kids[i];
-      kids.push({ id: k.id, name: k.name, call: k.call, age: k.age, avatar: k.avatar, color: k.color, points: k.points, pointsU: k.pointsU, u: k.u, plan: k.plan, tempItems: k.tempItems, completionsByDate: k.completionsByDate, unchecksByDate: k.unchecksByDate, schedule: k.schedule });
+      kids.push({ id: k.id, name: k.name, call: k.call, age: k.age, avatar: k.avatar, color: k.color, points: k.points, pointsU: k.pointsU, reward: k.reward || {}, growth: k.growth || {}, u: k.u, plan: k.plan, tempItems: k.tempItems, completionsByDate: k.completionsByDate, unchecksByDate: k.unchecksByDate, schedule: k.schedule });
     }
     var mom = [];
     for (i = 0; i < (s.momItems || []).length; i++) { var m = s.momItems[i]; mom.push({ id: m.id, time: m.time, title: m.title, category: m.category, remindBefore: m.remindBefore, repeatDays: m.repeatDays, done: m.done, doneOn: m.doneOn, note: m.note, u: m.u }); }
@@ -3390,6 +3522,8 @@
   }
 
   function bindEvents() {
+    bindRewardShop();
+    bindGrowth();
     // 날씨를 밸꾹 누르면 즉시 다시 불러오기 (실패 안내 상태에서도 재시도)
     var wbox = id('weatherBox');
     if (wbox) {
@@ -3529,6 +3663,10 @@
     id('board').addEventListener('click', function (e) {
       var sl = closestEl(e.target, '.dial-slice');
       if (sl) { var colS = closestEl(sl, '.kidcol'); if (colS) openDialDetail(attr(colS, 'data-kid'), attr(sl, 'data-rid')); return; }
+      var growBtn = closestEl(e.target, '[data-growth-open]');
+      if (growBtn) { openGrowth(attr(growBtn,'data-growth-open')); return; }
+      var rewardBtn = closestEl(e.target, '[data-reward-open]');
+      if (rewardBtn) { openRewardShop(attr(rewardBtn,'data-reward-open')); return; }
       var editBtn = closestEl(e.target, '[data-edit-kid]');
       if (editBtn) { openSettings('kids', attr(editBtn, 'data-edit-kid')); return; }
       var btn = closestEl(e.target, 'button[data-act]');
@@ -3633,6 +3771,7 @@
       var btn = closestEl(e.target, 'button');
       if (!btn) return;
       var kidId = attr(btn, 'data-kid') || settingsUI.kidId;
+      if (hasAttr(btn,'data-reward-approve') || hasAttr(btn,'data-reward-reject') || hasAttr(btn,'data-reward-bonus') || hasAttr(btn,'data-reward-add') || hasAttr(btn,'data-reward-remove')) { rewardAdmin(kidById(kidId),hasAttr(btn,'data-reward-approve')?'approve':hasAttr(btn,'data-reward-reject')?'reject':hasAttr(btn,'data-reward-bonus')?'bonus':hasAttr(btn,'data-reward-add')?'add':'remove',attr(btn,'data-reward-remove')); return; }
       var pk = attr(btn, 'data-pin-key');
       if (pk !== null) { handlePinKey(pk); return; }
       if (hasAttr(btn, 'data-pin-help')) { pinUI.help = !pinUI.help; renderSettingsTab(true); return; }
