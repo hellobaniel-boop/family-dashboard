@@ -1,0 +1,75 @@
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🏠</span>
+      <span class="brand-name">우리집 대시보드</span>
+    </div>
+    <div class="clockbox">
+      <div class="clock-line"><span class="clock-hm" id="clockHM">--:--</span><span class="clock-sec" id="clockSec">:--</span></div>
+      <div class="clock-date" id="clockDate">날짜를 불러오는 중…</div>
+    </div>
+    <div class="weather" id="weatherBox" aria-live="off">
+      <span class="w-ico">🌤️</span>
+      <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
+    </div>
+    <div class="topbtns">
+      <button id="btnNight" class="tbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico">🌙</span><span class="tb-txt">야간 모드</span></button>
+      <button id="btnSettings" class="tbtn" type="button" title="부모 설정"><span class="tb-ico">⚙️</span><span class="tb-txt">부모 설정</span></button>
+      <button id="btnFull" class="tbtn" type="button" title="전체화면"><span class="tb-ico">⛶</span><span class="tb-txt">전체화면</span></button>
+      <button id="btnSound" class="tbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico">🔊</span><span class="tb-txt">소리</span></button>
+    </div>
+  </header>
+
+  <div class="callout" id="calloutBar" role="status" aria-live="polite">
+    <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
+  </div>
+
+  <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
+
+  <main class="board" id="board" data-nk="2"></main>
+
+  <section class="familypanel" id="familyPanel"></section>
+
+  <footer class="familybar" id="familyBar"></footer>
+</div>
+
+<!-- night sleep clock -->
+<div class="night" id="nightOverlay" hidden role="dialog" aria-label="야간 수면 시계">
+  <div class="night-inner">
+    <div class="night-clock"><span id="nightHM">--:--</span><span class="night-sec" id="nightSec">:--</span></div>
+    <div class="night-date" id="nightDate"></div>
+  </div>
+  <div class="night-hint">화면을 톡 누르면 30초 동안 밝아져요</div>
+</div>
+
+<!-- parent settings -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="modal-head">
+      <h2 id="settingsTitle">⚙️ 부모 설정</h2>
+      <button class="modal-close" id="settingsClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <nav class="settings-tabs" id="settingsTabs" aria-label="설정 구역">
+      <button type="button" data-stab="kids" class="on">👧 아이·루틴</button>
+      <button type="button" data-stab="family">🏠 가족</button>
+      <button type="button" data-stab="sync">🔄 동기화</button>
+      <button type="button" data-stab="display">🎨 화면·소리</button>
+    </nav>
+    <div class="modal-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- url-hash import confirm -->
+<div class="importsheet" id="importSheet" hidden>
+  <div class="is-card">
+    <p class="is-title">📥 다른 기기의 설정을 불러올까요?</p>
+    <p class="is-sub" id="importPreview">코드를 읽고 있어요…</p>
+    <div class="is-btns">
+      <button type="button" class="btn btn-soft" id="importCancel">취소</button>
+      <button type="button" class="btn btn-primary" id="importApply">이 설정 불러오기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

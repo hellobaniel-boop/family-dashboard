@@ -1,0 +1,1708 @@
+/* ============================================================
+   우리집 가족 대시보드 · @twoai_mom
+   - 아이별 하루 동그리 시계 · 루틴 타이머/완료(⭐ P) · 동선 · 날씨
+   - 가로 태블릿(1280×800 · 1024×768) / 세로 폰(390×844) 반응형
+   - 개인정보는 이 기기(localStorage)에만. 공개 코드에 실제 이름 없음(기본 샘플)
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- helpers ---------------- */
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const STORAGE_KEY = 'fd_state_v1';
+  const WEATHER_KEY = 'fd_weather_v1';
+  const DEVICE_KEY = 'fd_device_v1';
+  const APP_VERSION = '1.0.0';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function uid(p) { return p + Math.random().toString(36).slice(2, 8); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function toMin(t) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+    if (!m) return 0;
+    return Math.min(23, +m[1]) * 60 + Math.min(59, +m[2]);
+  }
+  function normTime(t) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t == null ? '' : t).trim());
+    if (!m) return '09:00';
+    return pad2(Math.min(23, +m[1])) + ':' + pad2(Math.min(59, +m[2]));
+  }
+  function todayKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function fmtDate(d) {
+    const w = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + w + '요일';
+  }
+  function fmtDateShort(d) {
+    const w = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + w + '요일';
+  }
+  function hexToRgba(hex, a) {
+    const h = String(hex || '#F6DA7F').replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const n = parseInt(full, 16) || 0;
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function ddayInfo(dateStr) {
+    if (!dateStr) return { txt: '', cls: '' };
+    const t = new Date(dateStr + 'T00:00:00');
+    if (isNaN(t.getTime())) return { txt: '', cls: '' };
+    const now = new Date();
+    const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((t.getTime() - t0.getTime()) / 86400000);
+    if (diff === 0) return { txt: 'D-DAY', cls: 'today' };
+    if (diff > 0) return { txt: 'D-' + diff, cls: '' };
+    return { txt: 'D+' + (-diff), cls: 'past' };
+  }
+  function josa(name) {
+    const s = String(name || '').trim();
+    if (!s) return '야';
+    const c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return '야';
+    return ((c - 0xAC00) % 28) ? '아' : '야';
+  }
+  function voc(kid) {
+    const n = String((kid.call || kid.name || '얘')).trim();
+    return n + josa(n);
+  }
+  function fmtClockMs(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const mm = Math.floor(s / 60), ss = s % 60;
+    if (mm >= 60) { const h = Math.floor(mm / 60); return h + ':' + pad2(mm % 60) + ':' + pad2(ss); }
+    return pad2(mm) + ':' + pad2(ss);
+  }
+
+  /* ---------------- constants ---------------- */
+  const KID_COLORS = {
+    butter: { main: '#F6DA7F', deep: '#8A6A1F' },
+    peach: { main: '#F4B79F', deep: '#A6553C' },
+    mint: { main: '#A9D6BC', deep: '#3E7A61' },
+    lilac: { main: '#C9BCEB', deep: '#6B58A8' }
+  };
+  const KID_COLOR_KEYS = Object.keys(KID_COLORS);
+  const AVATARS = ['🐰', '🐻', '🦊', '🐱', '🐼', '🐥', '🦁', '🐨'];
+  const SLICE_PALETTE = ['#F6DA7F', '#F3BBA1', '#A9D6BC', '#C9BCEB', '#F4D9A0', '#BFD3E8'];
+
+  /* ---------------- state ---------------- */
+  function makeDefaultState() {
+    return {
+      v: 1,
+      kids: [
+        {
+          id: 'k1', name: '첫째', call: '', age: '8세', avatar: '🐰', color: 'butter', points: 0,
+          routines: [
+            { id: 'k1r1', time: '07:30', title: '기상 및 세수', min: 10, doneOn: null },
+            { id: 'k1r2', time: '16:00', title: '숙제', min: 30, doneOn: null },
+            { id: 'k1r3', time: '18:30', title: '저녁 먹기', min: 30, doneOn: null },
+            { id: 'k1r4', time: '19:30', title: '독서', min: 20, doneOn: null }
+          ],
+          schedule: [
+            { id: 'k1s1', time: '08:30', text: '등교' },
+            { id: 'k1s2', time: '14:00', text: '하교' },
+            { id: 'k1s3', time: '15:00', text: '방과후 수업' },
+            { id: 'k1s4', time: '16:30', text: '귀가' }
+          ]
+        },
+        {
+          id: 'k2', name: '둘째', call: '', age: '29개월', avatar: '🐻', color: 'peach', points: 0,
+          routines: [
+            { id: 'k2r1', time: '07:30', title: '기상 및 세수', min: 10, doneOn: null },
+            { id: 'k2r2', time: '10:30', title: '책 읽어주기', min: 20, doneOn: null },
+            { id: 'k2r3', time: '12:30', title: '점심 먹기', min: 30, doneOn: null },
+            { id: 'k2r4', time: '19:30', title: '그림책 보기', min: 15, doneOn: null }
+          ],
+          schedule: [
+            { id: 'k2s1', time: '09:00', text: '등원' },
+            { id: 'k2s2', time: '15:30', text: '하원' },
+            { id: 'k2s3', time: '16:00', text: '간식' },
+            { id: 'k2s4', time: '17:00', text: '귀가' }
+          ]
+        }
+      ],
+      family: {
+        memo: '이번 주 준비물: 수요일 체육복 · 금요일 도서관 책 반납',
+        ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }]
+      },
+      settings: {
+        pointsPerDone: 10, resetDaily: true, sound: true, tts: true,
+        nightAuto: true, nightStart: '22:00', nightEnd: '07:00'
+      },
+      running: {},
+      ui: { activeTab: 'k1', nightOverride: null },
+      cloud: { on: false, databaseURL: '', apiKey: '', room: '', authBase: '' },
+      meta: { updatedAt: 0, deviceId: '' }
+    };
+  }
+
+  function normKid(k, i) {
+    const color = KID_COLORS[k.color] ? k.color : KID_COLOR_KEYS[i % KID_COLOR_KEYS.length];
+    return {
+      id: k.id || uid('k'),
+      name: String(k.name || '아이').slice(0, 20),
+      call: String(k.call || '').slice(0, 10),
+      age: String(k.age || '').slice(0, 14),
+      avatar: String(k.avatar || '🐰').slice(0, 4),
+      color: color,
+      points: Math.max(0, Math.round(+k.points || 0)),
+      routines: (Array.isArray(k.routines) ? k.routines : []).map(r => ({
+        id: r.id || uid('r'), time: normTime(r.time), title: String(r.title || '루틴').slice(0, 40),
+        min: Math.max(1, Math.min(600, Math.round(+r.min || 10))), doneOn: r.doneOn || null
+      })),
+      schedule: (Array.isArray(k.schedule) ? k.schedule : []).map(x => ({
+        id: x.id || uid('s'), time: normTime(x.time), text: String(x.text || '').slice(0, 40)
+      }))
+    };
+  }
+
+  function normalizeState(s) {
+    const d = makeDefaultState();
+    s = s || {};
+    const out = Object.assign({}, d, s);
+    out.settings = Object.assign({}, d.settings, s.settings || {});
+    out.settings.pointsPerDone = Math.max(1, Math.min(100, Math.round(+out.settings.pointsPerDone || 10)));
+    out.settings.resetDaily = out.settings.resetDaily !== false;
+    out.settings.sound = out.settings.sound !== false;
+    out.settings.tts = out.settings.tts !== false;
+    out.settings.nightAuto = out.settings.nightAuto !== false;
+    out.settings.nightStart = normTime(out.settings.nightStart || '22:00');
+    out.settings.nightEnd = normTime(out.settings.nightEnd || '07:00');
+    out.family = Object.assign({}, d.family, s.family || {});
+    out.family.memo = String(out.family.memo || '').slice(0, 300);
+    out.family.ddays = (Array.isArray(out.family.ddays) ? out.family.ddays : []).map(x => ({
+      id: x.id || uid('d'), emoji: String(x.emoji || '📌').slice(0, 4), label: String(x.label || '기념일').slice(0, 24), date: String(x.date || '')
+    }));
+    out.ui = Object.assign({}, d.ui, s.ui || {});
+    out.cloud = Object.assign({}, d.cloud, s.cloud || {});
+    out.meta = Object.assign({}, d.meta, s.meta || {});
+    out.running = (s.running && typeof s.running === 'object') ? s.running : {};
+    out.kids = (Array.isArray(s.kids) && s.kids.length) ? s.kids.slice(0, 4).map(normKid) : d.kids;
+    if (!out.kids.some(k => k.id === out.ui.activeTab) && out.ui.activeTab !== 'family') out.ui.activeTab = out.kids[0].id;
+    return out;
+  }
+
+  let state = null;
+
+  function getDeviceId() {
+    let id = '';
+    try { id = localStorage.getItem(DEVICE_KEY) || ''; } catch (e) {}
+    if (!id) { id = 'dev-' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(DEVICE_KEY, id); } catch (e) {} }
+    return id;
+  }
+
+  function loadState() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    if (raw) {
+      try { state = normalizeState(JSON.parse(raw)); } catch (e) { state = makeDefaultState(); }
+    } else {
+      state = makeDefaultState();
+      state.meta.updatedAt = Date.now();
+    }
+    state.meta.deviceId = getDeviceId();
+    saveLocal();
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function touch() {
+    state.meta.updatedAt = Date.now();
+    saveLocal();
+    cloudSchedulePush();
+  }
+  function pts() { return Math.max(1, Math.round(+state.settings.pointsPerDone || 10)); }
+  function kidById(id) { return state.kids.find(k => k.id === id) || null; }
+
+  /* ---------------- routine helpers ---------------- */
+  function rStart(r) { return toMin(r.time); }
+  function rEnd(r) { return Math.min(1440, rStart(r) + Math.max(1, +r.min || 1)); }
+  function isDone(r, tk) { return state.settings.resetDaily ? (r.doneOn === tk) : !!r.doneOn; }
+
+  function routineState(kid, now) {
+    const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+    const rs = kid.routines.slice().sort((a, b) => rStart(a) - rStart(b));
+    const run = state.running[kid.id] || null;
+    const running = run ? (rs.find(r => r.id === run.rid) || null) : null;
+    let cur = null;
+    rs.forEach(r => { if (!isDone(r, tk) && m >= rStart(r) && m < rEnd(r)) cur = r; });
+    let next = null;
+    for (let i = 0; i < rs.length; i++) { if (!isDone(rs[i], tk) && rStart(rs[i]) > m) { next = rs[i]; break; } }
+    const doneCount = rs.filter(r => isDone(r, tk)).length;
+    return { sorted: rs, cur: cur, next: next, running: running, doneCount: doneCount, total: rs.length };
+  }
+
+  /* ---------------- sound ---------------- */
+  let ac = null;
+  function ensureAudio() {
+    if (!state.settings.sound) return null;
+    try {
+      if (!ac) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        ac = new Ctx();
+      }
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+    } catch (e) { return null; }
+    return ac;
+  }
+  function aNote(ctx, freq, t0, dur, vol, type) {
+    try {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  function chime(kind) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    if (kind === 'start') { aNote(ctx, 659.25, t, 0.25, 0.10); aNote(ctx, 880, t + 0.12, 0.32, 0.10); }
+    else if (kind === 'done') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => aNote(ctx, f, t + i * 0.085, 0.5, 0.12, 'triangle'));
+      aNote(ctx, 1318.5, t + 0.4, 0.7, 0.07, 'triangle');
+    } else if (kind === 'timer') {
+      [0, 0.55].forEach(k => { aNote(ctx, 880, t + k, 0.9, 0.16); aNote(ctx, 1318.5, t + k, 0.55, 0.07); });
+    } else if (kind === 'soft') { aNote(ctx, 440, t, 0.16, 0.07); }
+  }
+  function speak(text) {
+    if (!state.settings.sound || !state.settings.tts) return;
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = 0.95; u.pitch = 1.08;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  /* ---------------- toast / stars ---------------- */
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+  }
+  function starBurst(x, y) {
+    const emo = ['⭐', '✨', '💛', '🌟'];
+    for (let i = 0; i < 7; i++) {
+      const s = document.createElement('span');
+      s.className = 'star-fly'; s.textContent = emo[i % 4];
+      s.style.left = (x + (Math.random() * 70 - 35)) + 'px';
+      s.style.top = (y + (Math.random() * 14 - 7)) + 'px';
+      s.style.animationDelay = (i * 45) + 'ms';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1500);
+    }
+  }
+
+  /* ---------------- dial SVG ---------------- */
+  function polar(cx, cy, r, deg) { const a = deg * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }
+  function arcPath(cx, cy, R, RIN, a0, a1) {
+    const span = a1 - a0;
+    if (span <= 0.05) return '';
+    if (span >= 359.5) {
+      return 'M ' + cx + ' ' + (cy - R) + ' A ' + R + ' ' + R + ' 0 1 1 ' + (cx - 0.01) + ' ' + (cy - R) +
+        ' L ' + (cx - 0.01) + ' ' + (cy - RIN) + ' A ' + RIN + ' ' + RIN + ' 0 1 0 ' + cx + ' ' + (cy - RIN) + ' Z';
+    }
+    let b0 = a0 + 0.7, b1 = a1 - 0.7;
+    if (b1 <= b0) { b0 = a0; b1 = a1; }
+    const p0 = polar(cx, cy, R, b0), p1 = polar(cx, cy, R, b1), p2 = polar(cx, cy, RIN, b1), p3 = polar(cx, cy, RIN, b0);
+    const large = (b1 - b0) > 180 ? 1 : 0;
+    return 'M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + R + ' ' + R + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2) +
+      ' L ' + p2[0].toFixed(2) + ' ' + p2[1].toFixed(2) + ' A ' + RIN + ' ' + RIN + ' 0 ' + large + ' 0 ' + p3[0].toFixed(2) + ' ' + p3[1].toFixed(2) + ' Z';
+  }
+  function dialSVG(kid) {
+    const cx = 100, cy = 100, R = 86, RIN = 56;
+    const rs = kid.routines.slice().sort((a, b) => rStart(a) - rStart(b));
+    let s = '<svg viewBox="0 0 200 200" role="img" aria-label="하루 동그리 24시간 시계">';
+    s += '<circle cx="100" cy="100" r="' + ((R + RIN) / 2) + '" fill="none" stroke="#F4E6C8" stroke-width="' + (R - RIN) + '"/>';
+    for (let h = 0; h < 24; h++) {
+      const a = h * 15 - 90, big = h % 6 === 0, p1 = polar(cx, cy, R + 3, a), p2 = polar(cx, cy, big ? R + 9 : R + 6, a);
+      s += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + (big ? '#B79E78' : '#DDC9A6') + '" stroke-width="' + (big ? 2 : 1.2) + '" stroke-linecap="round"/>';
+    }
+    s += '<text x="100" y="12" text-anchor="middle" class="dial-hour">0</text>';
+    s += '<text x="194" y="104" text-anchor="middle" class="dial-hour">6</text>';
+    s += '<text x="100" y="199" text-anchor="middle" class="dial-hour">12</text>';
+    s += '<text x="6" y="104" text-anchor="middle" class="dial-hour">18</text>';
+    rs.forEach((r, i) => {
+      let a0 = rStart(r) * 0.25 - 90, a1 = Math.min(1440, rEnd(r)) * 0.25 - 90;
+      if (a1 - a0 < 5) { const mid = (a0 + a1) / 2; a0 = mid - 2.5; a1 = mid + 2.5; }
+      const col = SLICE_PALETTE[i % SLICE_PALETTE.length];
+      s += '<path class="dial-slice" data-rid="' + esc(r.id) + '" d="' + arcPath(cx, cy, R, RIN, a0, a1) + '" fill="' + col + '"><title>' + esc(r.title) + ' · ' + esc(r.time) + '</title></path>';
+    });
+    s += '<circle cx="100" cy="100" r="' + (RIN - 1.5) + '" fill="#FFFDF7" stroke="#F4E6C8" stroke-width="1"/>';
+    s += '<text x="100" y="136" text-anchor="middle" class="dial-time" data-dialtime>--:--</text>';
+    s += '<g class="dial-needle" data-needle transform="rotate(0 100 100)">' +
+      '<line x1="100" y1="100" x2="100" y2="' + (100 - R + 8) + '" stroke="#3B2D1F" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="100" r="5.4" fill="#3B2D1F"/><circle cx="100" cy="100" r="2" fill="#F6DA7F"/></g>';
+    s += '</svg>';
+    return s;
+  }
+
+  /* ---------------- render: tabs / board ---------------- */
+  function renderTabs() {
+    const box = $('#kidTabs'); if (!box) return;
+    if (state.ui.activeTab !== 'family' && !state.kids.some(k => k.id === state.ui.activeTab)) {
+      state.ui.activeTab = state.kids[0] ? state.kids[0].id : 'family';
+    }
+    let h = '';
+    state.kids.forEach(k => {
+      const c = KID_COLORS[k.color] || KID_COLORS.butter;
+      h += '<button type="button" class="tab' + (state.ui.activeTab === k.id ? ' on' : '') + '" data-tab="' + esc(k.id) + '" style="--kc:' + c.main + '"><span class="tab-av">' + esc(k.avatar) + '</span><span>' + esc(k.name) + '</span></button>';
+    });
+    h += '<button type="button" class="tab' + (state.ui.activeTab === 'family' ? ' on' : '') + '" data-tab="family" style="--kc:#F6DA7F"><span class="tab-av">🏠</span><span>가족</span></button>';
+    box.innerHTML = h;
+  }
+
+  function routRowHTML(r) {
+    return '<li class="rt" data-rid="' + esc(r.id) + '">' +
+      '<span class="rt-time">' + esc(r.time) + '</span>' +
+      '<span class="rt-title">' + esc(r.title) + '</span>' +
+      '<span class="rt-min">' + (+r.min || 0) + '분</span>' +
+      '<span class="rt-timer" hidden>00:00</span>' +
+      '<span class="rt-btns">' +
+        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">▶ 시작</button>' +
+        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
+      '</span>' +
+      '<i class="rt-bar"><b></b></i>' +
+      '</li>';
+  }
+
+  function kidCardHTML(kid) {
+    const c = KID_COLORS[kid.color] || KID_COLORS.butter;
+    const st = routineState(kid, new Date());
+    const pct = st.total ? Math.round(st.doneCount / st.total * 100) : 0;
+    const cls = 'kidcol' + (state.ui.activeTab === kid.id ? ' active' : '');
+    return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '" style="--kc:' + c.main + ';--kc-deep:' + c.deep + ';--kc-soft1:' + hexToRgba(c.main, 0.13) + ';--kc-soft2:' + hexToRgba(c.main, 0.34) + ';--kc-line:' + hexToRgba(c.main, 0.7) + '">' +
+      '<header class="khead">' +
+        '<div class="kavatar" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</div>' +
+        '<div class="kmeta">' +
+          '<h2 class="kname">' + esc(kid.name) + (kid.age ? ' <span class="kage">· ' + esc(kid.age) + '</span>' : '') + '</h2>' +
+          '<div class="kstats"><span class="kpoints">⭐ <b>' + (kid.points || 0) + '</b> P</span><span class="kdone" data-kdone>' + st.doneCount + '/' + st.total + ' 완료</span></div>' +
+        '</div>' +
+        '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">✏️</button>' +
+      '</header>' +
+      '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
+      '<div class="know">' +
+        '<div class="kdial" data-kdial>' + dialSVG(kid) + '</div>' +
+        '<div class="ktext">' +
+          '<div class="know-eyebrow">지금 할 일</div>' +
+          '<div class="know-title" data-nowtitle>—</div>' +
+          '<div class="know-sub" data-nowsub></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="klists">' +
+        '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-sub">▶ 시작 · 완료를 누르면 ⭐ 적립!</span></div>' +
+        '<ul class="rlist" data-rlist>' + st.sorted.map(routRowHTML).join('') + '</ul>' +
+        '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
+        '<ul class="slist" data-slist>' + (kid.schedule || []).map(x => '<li class="sl" data-sid="' + esc(x.id) + '"><span class="sl-time">' + esc(x.time) + '</span><span class="sl-text">' + esc(x.text) + '</span></li>').join('') + '</ul>' +
+      '</div>' +
+      '</section>';
+  }
+
+  function renderBoard() {
+    const board = $('#board'); if (!board) return;
+    const nk = Math.min(4, Math.max(1, state.kids.length));
+    board.dataset.nk = String(nk);
+    board.style.setProperty('--nk', String(nk));
+    board.innerHTML = state.kids.map(kidCardHTML).join('');
+  }
+
+  function renderFamilyBar() {
+    const bar = $('#familyBar'); if (!bar) return;
+    const memo = String(state.family.memo || '').trim();
+    const days = state.family.ddays.slice().sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+    bar.innerHTML = '<div class="fb-memo"><span class="pin">📌</span><span class="fb-memo-txt">' + esc(memo || '이번 주 메모를 적어 보세요 (⚙️ 부모 설정 > 가족)') + '</span></div>' +
+      '<div class="fb-days">' + days.map(d => {
+        const info = ddayInfo(d.date);
+        return '<span class="dday ' + info.cls + '"><span>' + esc(d.emoji || '📌') + ' ' + esc(d.label) + '</span><b>' + info.txt + '</b></span>';
+      }).join('') + '</div>';
+  }
+
+  function renderFamilyPanel() {
+    const p = $('#familyPanel'); if (!p) return;
+    const isFam = state.ui.activeTab === 'family';
+    p.classList.toggle('show', isFam);
+    p.hidden = !isFam;
+    const appEl = $('#app'); if (appEl) appEl.classList.toggle('fam-active', isFam);
+    if (!isFam) return;
+    const memo = String(state.family.memo || '').trim();
+    const days = state.family.ddays.slice().sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+    p.innerHTML =
+      '<div class="fp-card"><h3>📌 이번 주 메모 · 준비물</h3><p class="fp-memo">' + esc(memo || '아직 메모가 없어요. ⚙️ 부모 설정 > 가족에서 적어 주세요.') + '</p></div>' +
+      '<div class="fp-card"><h3>⏳ D-day</h3><div class="fp-ddays">' +
+      (days.length ? days.map(d => { const i = ddayInfo(d.date); return '<div class="fp-dday ' + i.cls + '"><span>' + esc(d.emoji || '📌') + ' ' + esc(d.label) + '</span><b>' + i.txt + '</b></div>'; }).join('') : '<p class="fp-memo">아직 D-day가 없어요.</p>') +
+      '</div></div>' +
+      '<button type="button" class="fp-btn" data-open-settings="family">⚙️ 가족 메모 · D-day 편집</button>' +
+      '<p class="fp-tip">이 화면은 거실 태블릿에 띄워 두고 아이가 직접 루틴을 시작·완료해요.</p>';
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderBoard();
+    renderFamilyBar();
+    renderFamilyPanel();
+    updateSoundBtn();
+    tick(true);
+  }
+
+  /* ---------------- dynamic tick ---------------- */
+  let lastMinKey = '';
+  let lastDayKey = '';
+  let bannerFlash = null;
+  let lastBannerText = '';
+  const timeupSet = new Set(); // "kidId|rid" — timer ended, waiting for 완료
+
+  function timerFinish(kidId, rid) {
+    const kid = kidById(kidId); if (!kid) return;
+    const rt = kid.routines.find(r => r.id === rid);
+    delete state.running[kidId];
+    if (rt && !isDone(rt, todayKey())) timeupSet.add(kidId + '|' + rid);
+    chime('timer');
+    if (rt) {
+      speak(kid.name + ', ' + rt.title + ' 끝! 잘했어!');
+      bannerFlash = { text: '⏰ ' + voc(kid) + ', ' + rt.title + ' 시간 끝! 완료를 눌러줘 ⭐', until: Date.now() + 20000 };
+      toast('⏰ ' + rt.title + ' 시간이 끝났어! 완료를 눌러 ⭐');
+    }
+    saveLocal();
+  }
+
+  function updateBanner(now) {
+    const el = $('#calloutText'); if (!el) return;
+    const bar = $('#calloutBar');
+    let text = '';
+    if (bannerFlash && bannerFlash.until > now.getTime()) text = bannerFlash.text;
+    if (!text) {
+      const runs = [];
+      state.kids.forEach(kid => {
+        const run = state.running[kid.id];
+        if (!run) return;
+        const rt = kid.routines.find(x => x.id === run.rid);
+        if (rt && run.endsAt > now.getTime()) runs.push({ kid: kid, rt: rt, rem: run.endsAt - now.getTime() });
+      });
+      if (runs.length) {
+        runs.sort((a, b) => a.rem - b.rem);
+        const pick = runs[Math.floor(now.getTime() / 8000) % runs.length];
+        text = voc(pick.kid) + ', ' + pick.rt.title + ' 할 시간이야! ⏱ ' + fmtClockMs(pick.rem);
+      } else {
+        const curs = [];
+        state.kids.forEach(kid => { const st = routineState(kid, now); if (st.cur) curs.push({ kid: kid, rt: st.cur }); });
+        if (curs.length) {
+          const pick = curs[Math.floor(now.getTime() / 8000) % curs.length];
+          text = voc(pick.kid) + ', ' + pick.rt.title + ' 할 시간이야!';
+        } else {
+          let totalAll = 0, doneAll = 0;
+          state.kids.forEach(k => { const st = routineState(k, now); totalAll += st.total; doneAll += st.doneCount; });
+          if (totalAll > 0 && doneAll === totalAll) {
+            text = '우리 가족, 오늘 루틴 모두 끝! 정말 멋져 ⭐';
+          } else {
+            let nx = null;
+            state.kids.forEach(kid => {
+              const st = routineState(kid, now);
+              if (st.next && (!nx || rStart(st.next) < rStart(nx.rt))) nx = { kid: kid, rt: st.next };
+            });
+            if (nx) {
+              const diff = rStart(nx.rt) - (now.getHours() * 60 + now.getMinutes());
+              text = diff <= 30
+                ? '곧 ' + nx.rt.time + '! ' + voc(nx.kid) + ', ' + nx.rt.title + ' 준비하자!'
+                : '다음은 ' + nx.rt.time + ' · ' + nx.kid.name + ' ' + nx.rt.title;
+            } else {
+              text = '오늘도 우리 가족 좋은 하루 보내자 💛';
+            }
+          }
+        }
+      }
+    }
+    if (text !== lastBannerText) {
+      lastBannerText = text;
+      el.textContent = text;
+      if (bar) { bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash'); }
+    }
+  }
+
+  function updateDynamic(now) {
+    now = now || new Date();
+    const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+
+    // 1) expire running timers
+    const expired = [];
+    Object.keys(state.running || {}).forEach(kidId => {
+      const run = state.running[kidId];
+      if (run && run.endsAt <= now.getTime()) expired.push([kidId, run.rid]);
+    });
+    expired.forEach(pair => timerFinish(pair[0], pair[1]));
+
+    // 2) per-kid DOM
+    const cols = $$('#board .kidcol');
+    state.kids.forEach(kid => {
+      const col = cols.find(c => c.dataset.kid === kid.id);
+      if (!col) return;
+      const st = routineState(kid, now);
+      const run = state.running[kid.id] || null;
+      const runRt = run ? (kid.routines.find(r => r.id === run.rid) || null) : null;
+
+      const needle = col.querySelector('[data-needle]');
+      if (needle) {
+        const deg = ((m + now.getSeconds() / 60) * 0.25 - 90).toFixed(2);
+        needle.setAttribute('transform', 'rotate(' + deg + ' 100 100)');
+      }
+      const dt = col.querySelector('[data-dialtime]');
+      if (dt) dt.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+      col.querySelectorAll('.dial-slice').forEach(p => p.classList.toggle('cur', !!st.cur && p.dataset.rid === st.cur.id));
+
+      let title = '자유 시간', sub = '';
+      if (runRt) {
+        title = runRt.title;
+        sub = '⏱ ' + fmtClockMs(Math.max(0, run.endsAt - now.getTime())) + ' 남았어!';
+      } else if (st.cur) {
+        title = st.cur.title;
+        sub = st.next ? ('다음 · ' + st.next.time + ' ' + st.next.title) : '오늘 남은 루틴 끝!';
+      } else if (st.total > 0 && st.doneCount === st.total) {
+        title = '오늘 루틴 끝! 🎉'; sub = '내일 또 만나';
+      } else if (st.next) {
+        title = '자유 시간'; sub = '다음 · ' + st.next.time + ' ' + st.next.title;
+      } else if (st.total > 0) {
+        title = '자유 시간'; sub = '오늘 일정 끝!';
+      } else {
+        title = '자유 시간'; sub = '⚙️ 부모 설정에서 루틴을 추가해요';
+      }
+      const tEl = col.querySelector('[data-nowtitle]'), sEl = col.querySelector('[data-nowsub]');
+      if (tEl && tEl.textContent !== title) tEl.textContent = title;
+      if (sEl && sEl.textContent !== sub) sEl.textContent = sub;
+
+      const kb = col.querySelector('.kpoints b');
+      if (kb && kb.textContent !== String(kid.points || 0)) kb.textContent = String(kid.points || 0);
+      const doneEl = col.querySelector('[data-kdone]');
+      const dtxt = st.doneCount + '/' + st.total + ' 완료';
+      if (doneEl && doneEl.textContent !== dtxt) doneEl.textContent = dtxt;
+      const pr = col.querySelector('[data-kprog]');
+      if (pr) pr.style.width = (st.total ? Math.round(st.doneCount / st.total * 100) : 0) + '%';
+
+      col.querySelectorAll('.rt').forEach(li => {
+        const r = st.sorted.find(x => x.id === li.dataset.rid); if (!r) return;
+        const done = isDone(r, tk);
+        const isCur = !!st.cur && st.cur.id === r.id;
+        const isRun = !!run && run.rid === r.id;
+        const isNext = !!st.next && st.next.id === r.id;
+        li.classList.toggle('done', done);
+        li.classList.toggle('cur', isCur);
+        li.classList.toggle('running', isRun);
+        li.classList.toggle('next', isNext);
+        li.classList.toggle('timeup', timeupSet.has(kid.id + '|' + r.id));
+        const sb = li.querySelector('.rt-start'), db = li.querySelector('.rt-done');
+        if (sb) {
+          const sbTxt = isRun ? '■ 그만' : '▶ 시작';
+          if (sb.textContent !== sbTxt) sb.textContent = sbTxt;
+          sb.classList.toggle('running', isRun);
+        }
+        if (db) {
+          const dbTxt = done ? '✓ 완료' : '완료';
+          if (db.textContent !== dbTxt) db.textContent = dbTxt;
+        }
+        const tm = li.querySelector('.rt-timer'), bar = li.querySelector('.rt-bar b');
+        if (isRun) {
+          const rem = Math.max(0, run.endsAt - now.getTime());
+          tm.hidden = false; tm.textContent = fmtClockMs(rem);
+          if (bar) bar.style.width = Math.max(0, Math.min(100, rem / (run.totalMs || 1) * 100)).toFixed(1) + '%';
+        } else {
+          if (!tm.hidden) { tm.hidden = true; tm.textContent = ''; }
+          if (bar && bar.style.width !== '0%') bar.style.width = '0%';
+        }
+      });
+
+      // schedule chips: 지금(최근 90분 안에 시작) / 다음 / 지나감
+      const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
+      let pastIdx = -1, nowIdx = -1;
+      sch.forEach((x, i) => { const tm = toMin(x.time); if (tm <= m) { pastIdx = i; if (m - tm <= 90) nowIdx = i; } });
+      col.querySelectorAll('.sl').forEach(li => {
+        const i = sch.findIndex(x => x.id === li.dataset.sid);
+        if (i < 0) return;
+        li.classList.toggle('now', i === nowIdx);
+        li.classList.toggle('next', nowIdx >= 0 ? i === nowIdx + 1 : i === pastIdx + 1);
+        li.classList.toggle('past', i <= pastIdx && i !== nowIdx);
+      });
+    });
+
+    updateBanner(now);
+  }
+
+  /* ---------------- weather (Open-Meteo · 남양주 다산동) ---------------- */
+  const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=37.6249&longitude=127.1520&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  const WMO = {
+    0: ['☀️', '맑음'], 1: ['🌤️', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'],
+    45: ['🌫️', '안개'], 48: ['🌫️', '서리 안개'],
+    51: ['🌦️', '약한 이슬비'], 53: ['🌦️', '이슬비'], 55: ['🌦️', '짙은 이슬비'], 56: ['🌧️', '어는 이슬비'], 57: ['🌧️', '어는 이슬비'],
+    61: ['🌧️', '약한 비'], 63: ['🌧️', '비'], 65: ['🌧️', '강한 비'], 66: ['🌧️', '어는 비'], 67: ['🌧️', '어는 비'],
+    71: ['🌨️', '약한 눈'], 73: ['🌨️', '눈'], 75: ['🌨️', '강한 눈'], 77: ['🌨️', '눈알'],
+    80: ['🌦️', '약한 소나기'], 81: ['🌧️', '소나기'], 82: ['⛈️', '강한 소나기'], 85: ['🌨️', '눈 소나기'], 86: ['🌨️', '강한 눈 소나기'],
+    95: ['⛈️', '뇌우'], 96: ['⛈️', '우박 뇌우'], 99: ['⛈️', '강한 우박 뇌우']
+  };
+  let weather = null;
+  let wFetching = false;
+
+  function loadWeatherCache() {
+    try { const j = JSON.parse(localStorage.getItem(WEATHER_KEY) || 'null'); return (j && typeof j === 'object') ? j : null; } catch (e) { return null; }
+  }
+  function saveWeatherCache() { try { localStorage.setItem(WEATHER_KEY, JSON.stringify(weather)); } catch (e) {} }
+
+  async function fetchWeather() {
+    try {
+      const r = await fetch(WEATHER_URL, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const cur = j.current || {}, daily = j.daily || {};
+      if (cur.temperature_2m === undefined) throw new Error('no data');
+      weather = {
+        ok: true,
+        temp: Math.round(cur.temperature_2m * 10) / 10,
+        feels: cur.apparent_temperature,
+        code: cur.weather_code,
+        hum: cur.relative_humidity_2m,
+        max: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
+        min: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
+        pop: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null,
+        time: String(cur.time || '').slice(11, 16),
+        fetchedAt: Date.now()
+      };
+    } catch (e) {
+      weather = Object.assign({}, weather || {}, { ok: false, errAt: Date.now() });
+    }
+    saveWeatherCache();
+    renderWeather();
+  }
+
+  function weatherMaybeRefresh() {
+    if (wFetching) return;
+    const now = Date.now();
+    const stale = !weather || !weather.fetchedAt || (now - weather.fetchedAt > 30 * 60 * 1000);
+    const errRecent = weather && weather.ok === false && weather.errAt && (now - weather.errAt < 5 * 60 * 1000);
+    if (stale && !errRecent) {
+      wFetching = true;
+      fetchWeather().then(() => { wFetching = false; }).catch(() => { wFetching = false; });
+    }
+  }
+
+  function renderWeather() {
+    const box = $('#weatherBox'); if (!box) return;
+    if (!weather || weather.temp === undefined) {
+      box.innerHTML = '<span class="w-ico">🌤️</span><div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>';
+      box.classList.remove('offline');
+      return;
+    }
+    const info = WMO[weather.code] || ['🌡️', '날씨'];
+    const off = weather.ok === false;
+    box.classList.toggle('offline', off);
+    box.innerHTML = '<span class="w-ico">' + info[0] + '</span>' +
+      '<div class="w-main"><span class="w-temp">' + weather.temp + '°</span><span class="w-desc">' + info[1] + (off ? ' · 오프라인' : '') + '</span></div>' +
+      '<div class="w-sub"><span class="w-range">최고 ' + (weather.max == null ? '-' : weather.max) + '° · 최저 ' + (weather.min == null ? '-' : weather.min) + '°' + (weather.pop ? ' · 강수 ' + weather.pop + '%' : '') + '</span>' +
+      '<span class="w-loc">남양주 다산동 · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
+  }
+
+  /* ---------------- night mode ---------------- */
+  let nightPeekUntil = 0;
+  function inNightWindow(now) {
+    const s = toMin(state.settings.nightStart), e = toMin(state.settings.nightEnd);
+    const m = now.getHours() * 60 + now.getMinutes();
+    if (s === e) return false;
+    return s < e ? (m >= s && m < e) : (m >= s || m < e);
+  }
+  function isNightNow(now) {
+    now = now || new Date();
+    if (state.ui.nightOverride === 'on') return true;
+    if (state.ui.nightOverride === 'off') return false;
+    return !!(state.settings.nightAuto && inNightWindow(now));
+  }
+  function updateNight(now) {
+    now = now || new Date();
+    const on = isNightNow(now);
+    const ov = $('#nightOverlay'); if (!ov) return;
+    const peek = on && nightPeekUntil > now.getTime();
+    if (on) { ov.hidden = false; ov.classList.toggle('peek', peek); }
+    else { ov.hidden = true; ov.classList.remove('peek'); }
+    const b = $('#btnNight');
+    if (b) {
+      const label = on ? '밝게 보기' : '야간 모드';
+      if (b.dataset.label !== label) {
+        b.dataset.label = label;
+        b.innerHTML = '<span class="tb-ico">' + (on ? '☀️' : '🌙') + '</span><span class="tb-txt">' + label + '</span>';
+        b.classList.toggle('active', on);
+        b.title = on ? '밝게 보기 (야간 모드 끄기)' : '야간 수면 시계 모드';
+      }
+    }
+  }
+
+  /* ---------------- wake lock ---------------- */
+  let wakeLock = null;
+  let wakeStatus = 'idle';
+  let lastWakeTry = 0;
+  function acquireWakeLock(force) {
+    const now = Date.now();
+    if (!force && wakeStatus === 'on') return;
+    if (!force && now - lastWakeTry < 4000) return;
+    lastWakeTry = now;
+    if (!('wakeLock' in navigator)) { wakeStatus = 'unsupported'; updateWakeStatus(); return; }
+    try {
+      if (wakeLock && !wakeLock.released) { wakeStatus = 'on'; updateWakeStatus(); return; }
+      navigator.wakeLock.request('screen').then(l => {
+        wakeLock = l; wakeStatus = 'on'; updateWakeStatus();
+        l.addEventListener('release', () => {
+          wakeLock = null;
+          if (document.visibilityState === 'visible') wakeStatus = 'idle';
+          updateWakeStatus();
+        });
+      }).catch(() => { wakeStatus = 'denied'; updateWakeStatus(); });
+    } catch (e) { wakeStatus = 'denied'; updateWakeStatus(); }
+  }
+  function updateWakeStatus() {
+    const el = $('#wakeStatus'); if (!el) return;
+    const map = {
+      on: '🟢 작동 중 — 화면이 저절로 꺼지지 않아요',
+      idle: '⚪ 대기 중 — 화면을 한 번 톡 누르면 켜져요',
+      unsupported: '🟡 이 브라우저는 화면 켜짐 유지를 지원하지 않아요. 아래 기기 설정을 꺼 주세요.',
+      denied: '🔴 화면 켜짐 유지가 거절됐어요. 화면을 톡 누르면 다시 시도해요.'
+    };
+    el.textContent = map[wakeStatus] || map.idle;
+  }
+
+  /* ---------------- actions ---------------- */
+  function toggleDone(kidId, rid, btnEl) {
+    const kid = kidById(kidId); if (!kid) return;
+    const r = kid.routines.find(x => x.id === rid); if (!r) return;
+    const tk = todayKey();
+    ensureAudio();
+    const was = isDone(r, tk);
+    if (was) {
+      r.doneOn = null;
+      kid.points = Math.max(0, (kid.points || 0) - pts());
+      chime('soft');
+    } else {
+      r.doneOn = tk;
+      kid.points = (kid.points || 0) + pts();
+      if (state.running[kidId] && state.running[kidId].rid === rid) delete state.running[kidId];
+      timeupSet.delete(kidId + '|' + rid);
+      chime('done');
+      speak(kid.name + ', ' + r.title + ' 완료! 잘했어!');
+      if (btnEl) { const rc = btnEl.getBoundingClientRect(); starBurst(rc.left + rc.width / 2, rc.top + rc.height / 2); }
+      toast('⭐ ' + kid.name + ' ' + r.title + ' 완료! +' + pts() + ' P');
+    }
+    touch();
+    updateDynamic(new Date());
+    // point bump
+    const col = $$('#board .kidcol').find(c => c.dataset.kid === kidId);
+    if (col) { const kp = col.querySelector('.kpoints'); if (kp) { kp.classList.remove('bump'); void kp.offsetWidth; kp.classList.add('bump'); } }
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+  }
+
+  function toggleStart(kidId, rid) {
+    const kid = kidById(kidId); if (!kid) return;
+    const r = kid.routines.find(x => x.id === rid); if (!r) return;
+    ensureAudio();
+    const cur = state.running[kidId];
+    if (cur && cur.rid === rid) {
+      delete state.running[kidId];
+      chime('soft');
+      toast('⏸ ' + r.title + ' 타이머를 멈췄어');
+    } else {
+      const ms = Math.max(1, +r.min || 10) * 60000;
+      state.running[kidId] = { rid: rid, endsAt: Date.now() + ms, totalMs: ms, startedAt: Date.now() };
+      timeupSet.delete(kidId + '|' + rid);
+      chime('start');
+      toast('▶ ' + kid.name + ' ' + r.title + ' 시작! ' + (+r.min || 10) + '분');
+    }
+    touch();
+    updateDynamic(new Date());
+  }
+
+  function resetTodayDone(kidId) {
+    const kids = kidId ? [kidById(kidId)].filter(Boolean) : state.kids;
+    kids.forEach(k => k.routines.forEach(r => { r.doneOn = null; }));
+    timeupSet.clear();
+    touch(); renderBoard(); updateDynamic(new Date());
+  }
+
+  /* ---------------- settings ---------------- */
+  const settingsUI = { open: false, tab: 'kids', kidId: null };
+  let qrVisible = false;
+  let qrText = '';
+  let softTimer = null;
+
+  function debouncedSoftRefresh() {
+    clearTimeout(softTimer);
+    softTimer = setTimeout(() => { softRefresh(); }, 220);
+  }
+  function softRefresh() {
+    renderTabs(); renderBoard(); renderFamilyBar(); renderFamilyPanel(); updateSoundBtn();
+    updateDynamic(new Date());
+  }
+
+  function openSettings(tab, kidId) {
+    settingsUI.open = true;
+    settingsUI.tab = tab || 'kids';
+    if (kidId) settingsUI.kidId = kidId;
+    $('#settingsModal').hidden = false;
+    renderSettingsTab();
+  }
+  function closeSettings() {
+    settingsUI.open = false;
+    $('#settingsModal').hidden = true;
+  }
+
+  function renderSettingsTab(keepScroll) {
+    const body = $('#settingsBody'); if (!body) return;
+    const top = keepScroll ? body.scrollTop : 0;
+    $$('#settingsTabs button').forEach(b => b.classList.toggle('on', b.dataset.stab === settingsUI.tab));
+    if (settingsUI.tab === 'kids') body.innerHTML = settingsKidsHTML();
+    else if (settingsUI.tab === 'family') body.innerHTML = settingsFamilyHTML();
+    else if (settingsUI.tab === 'sync') body.innerHTML = settingsSyncHTML();
+    else body.innerHTML = settingsDisplayHTML();
+    body.scrollTop = top;
+    updateWakeStatus();
+    updateCloudStatus();
+    if (settingsUI.tab === 'sync' && qrVisible && qrText) drawQR(qrText);
+  }
+
+  function settingsKidsHTML() {
+    if (!settingsUI.kidId || !state.kids.some(k => k.id === settingsUI.kidId)) settingsUI.kidId = state.kids[0] ? state.kids[0].id : null;
+    const kid = kidById(settingsUI.kidId);
+    let h = '<div class="panel"><h3>👧 아이 선택 <small>' + state.kids.length + ' / 4명</small></h3><div class="chip-row">';
+    state.kids.forEach(k => {
+      const c = KID_COLORS[k.color] || KID_COLORS.butter;
+      h += '<button type="button" class="kchip' + (k.id === settingsUI.kidId ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '" style="--kc:' + c.main + '"><span>' + esc(k.avatar) + '</span>' + esc(k.name) + '</button>';
+    });
+    if (state.kids.length < 4) h += '<button type="button" class="kchip add" data-add-kid>＋ 아이 추가</button>';
+    else h += '<span class="hint">최대 4명까지예요</span>';
+    h += '</div></div>';
+    if (!kid) return h;
+
+    const avatars = AVATARS.indexOf(kid.avatar) >= 0 ? AVATARS : [kid.avatar].concat(AVATARS);
+    h += '<div class="panel"><h3>' + esc(kid.avatar) + ' ' + esc(kid.name) + ' 편집</h3>' +
+      '<div class="grid2">' +
+      '<label class="fld"><span>이름</span><input type="text" maxlength="12" value="' + esc(kid.name) + '" data-kf="name" data-kid="' + esc(kid.id) + '"></label>' +
+      '<label class="fld"><span>나이 (표시용)</span><input type="text" maxlength="10" value="' + esc(kid.age) + '" placeholder="예: 8세 · 29개월" data-kf="age" data-kid="' + esc(kid.id) + '"></label>' +
+      '<label class="fld"><span>호명 호칭 <small>배너에 "○○야!"로 불려요 · 비우면 이름</small></span><input type="text" maxlength="8" value="' + esc(kid.call) + '" placeholder="예: 둘째" data-kf="call" data-kid="' + esc(kid.id) + '"></label>' +
+      '<label class="fld"><span>아바타</span><select data-kf="avatar" data-kid="' + esc(kid.id) + '">' + avatars.map(a => '<option value="' + esc(a) + '"' + (a === kid.avatar ? ' selected' : '') + '>' + esc(a) + '</option>').join('') + '</select></label>' +
+      '</div>' +
+      '<div class="row"><span class="lbl">카드 색상</span><span class="swatches">' + KID_COLOR_KEYS.map(key => '<button type="button" class="swatch' + (kid.color === key ? ' on' : '') + '" data-set-color="' + key + '" data-kid="' + esc(kid.id) + '" style="background:' + KID_COLORS[key].main + '" aria-label="' + key + '"></button>').join('') + '</span>' +
+      '<span class="grow"></span><span class="pts-big">⭐ ' + (kid.points || 0) + ' P</span><button type="button" class="btn btn-sm btn-soft" data-reset-points="' + esc(kid.id) + '">포인트 0으로</button></div>' +
+      '</div>';
+
+    h += '<div class="panel"><h3>🎯 오늘의 루틴 <small>' + kid.routines.length + '개</small></h3><div class="ed-list">' +
+      kid.routines.map(r => '<div class="ed-row" data-rid="' + esc(r.id) + '">' +
+        '<input type="time" value="' + esc(r.time) + '" data-rf="time" data-kid="' + esc(kid.id) + '" data-rid="' + esc(r.id) + '" aria-label="시간">' +
+        '<input type="text" maxlength="24" value="' + esc(r.title) + '" data-rf="title" data-kid="' + esc(kid.id) + '" data-rid="' + esc(r.id) + '" placeholder="루틴 이름" aria-label="루틴 이름">' +
+        '<label class="ed-min"><input type="number" min="1" max="240" value="' + (+r.min || 10) + '" data-rf="min" data-kid="' + esc(kid.id) + '" data-rid="' + esc(r.id) + '" aria-label="분">분</label>' +
+        '<button type="button" class="ed-del" data-del-routine="' + esc(r.id) + '" data-kid="' + esc(kid.id) + '" aria-label="루틴 삭제">✕</button>' +
+      '</div>').join('') +
+      '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-routine>＋ 루틴 추가</button></div></div>';
+
+    h += '<div class="panel"><h3>🚌 오늘 일정 · 동선 <small>' + kid.schedule.length + '개</small></h3><div class="ed-list">' +
+      kid.schedule.map(x => '<div class="ed-row" data-sid="' + esc(x.id) + '">' +
+        '<input type="time" value="' + esc(x.time) + '" data-sf="time" data-kid="' + esc(kid.id) + '" data-sid="' + esc(x.id) + '" aria-label="시간">' +
+        '<input type="text" maxlength="30" value="' + esc(x.text) + '" data-sf="text" data-kid="' + esc(kid.id) + '" data-sid="' + esc(x.id) + '" placeholder="예: 하원 · 도서관" aria-label="일정">' +
+        '<button type="button" class="ed-del" data-del-sched="' + esc(x.id) + '" data-kid="' + esc(kid.id) + '" aria-label="일정 삭제">✕</button>' +
+      '</div>').join('') +
+      '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-sched>＋ 일정 추가</button></div>' +
+      '<div class="panel-foot"><button type="button" class="btn btn-sm btn-danger-soft" data-del-kid="' + esc(kid.id) + '"' + (state.kids.length <= 1 ? ' disabled' : '') + '>이 아이 삭제</button></div></div>';
+    return h;
+  }
+
+  function settingsFamilyHTML() {
+    const f = state.family;
+    let h = '<div class="panel"><h3>🧺 이번 주 메모 · 준비물</h3>' +
+      '<textarea rows="2" maxlength="200" data-ff="memo" placeholder="예: 수요일 체육복 · 금요일 도서관 책 반납">' + esc(f.memo || '') + '</textarea>' +
+      '<p class="note">가로 화면 맨 아래 가족 바에, 세로 화면 「가족」 탭에 크게 보여요.</p></div>';
+    h += '<div class="panel"><h3>⏳ D-day <small>' + f.ddays.length + '개</small></h3><div class="ed-list">' +
+      f.ddays.map(d => '<div class="ed-row" data-did="' + esc(d.id) + '">' +
+        '<input type="text" class="ed-emoji" maxlength="4" value="' + esc(d.emoji || '📌') + '" data-df="emoji" data-did="' + esc(d.id) + '" aria-label="아이콘">' +
+        '<input type="text" maxlength="20" value="' + esc(d.label) + '" data-df="label" data-did="' + esc(d.id) + '" placeholder="예: 겨울방학" aria-label="이름">' +
+        '<input type="date" value="' + esc(d.date) + '" data-df="date" data-did="' + esc(d.id) + '" aria-label="날짜">' +
+        '<button type="button" class="ed-del" data-del-dday="' + esc(d.id) + '" aria-label="D-day 삭제">✕</button>' +
+      '</div>').join('') +
+      '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-dday>＋ D-day 추가</button></div></div>';
+    h += '<div class="panel"><h3>⭐ 포인트 · 매일 리셋</h3>' +
+      '<div class="row"><label class="fld inline"><span>완료할 때 적립</span><input type="number" min="1" max="100" value="' + (+state.settings.pointsPerDone || 10) + '" data-set="pointsPerDone" style="width:74px"> P</label></div>' +
+      '<label class="check"><input type="checkbox" data-set="resetDaily"' + (state.settings.resetDaily ? ' checked' : '') + '><span>다음 날이 되면 완료 표시를 자동으로 새로 시작해요 <small>(⭐ 포인트는 그대로 쌓여요)</small></span></label>' +
+      '<div class="panel-foot"><button type="button" class="btn btn-sm btn-soft" data-reset-today>오늘 완료 표시만 모두 지우기</button></div></div>';
+    return h;
+  }
+
+  function settingsSyncHTML() {
+    const c = state.cloud;
+    return '<div class="panel"><h3>🔄 기기끼리 한 번에 옮기기</h3>' +
+      '<p class="note">설정은 이 브라우저에만 저장돼요. 폰에서 고친 내용을 태블릿에 보내려면 아래에서 코드·QR·파일을 만들어 옮겨요. (개인 정보는 공개 주소에 올라가지 않아요)</p>' +
+      '<div class="chip-row">' +
+      '<button type="button" class="btn btn-primary" data-share-copy>📋 공유 코드 복사</button>' +
+      '<button type="button" class="btn btn-soft" data-share-link>🔗 링크 복사</button>' +
+      '<button type="button" class="btn btn-soft" data-share-qr>📱 QR 코드 보기</button>' +
+      '<button type="button" class="btn btn-soft" data-share-file>💾 JSON 파일 저장</button>' +
+      '</div>' +
+      '<textarea id="shareCodeOut" rows="2" readonly placeholder="공유 코드가 여기에 나와요"></textarea>' +
+      '<div id="qrBox" class="qrbox" hidden><canvas id="qrCanvas" width="220" height="220"></canvas><p class="note">다른 기기 카메라로 찍으면 이 설정이 열려요!</p></div>' +
+      '</div>' +
+      '<div class="panel"><h3>📥 다른 기기 설정 불러오기</h3>' +
+      '<textarea id="shareCodeIn" rows="2" placeholder="공유 코드나 링크를 붙여넣어 주세요"></textarea>' +
+      '<div class="chip-row"><button type="button" class="btn btn-primary" data-import-code>불러오기</button>' +
+      '<button type="button" class="btn btn-soft" data-import-file>📂 JSON 파일 선택</button>' +
+      '<input type="file" id="importFileInput" accept=".json,application/json,text/plain" hidden></div>' +
+      '<p class="note">불러오면 이 기기의 지금 루틴·포인트가 입력한 내용으로 바뀌어요.</p></div>' +
+      '<div class="panel" id="cloudPanel"><h3>☁️ 클라우드 자동 동기화 <small>선택 · 지금은 꺼 둔 상태</small></h3>' +
+      '<p class="note">Firebase Realtime Database(무료 Spark · 구글 계정)를 한 번 연결하면, 폰에서 고치는 순간 태블릿에도 자동으로 떠요.</p>' +
+      '<div class="cloud-status" id="cloudStatus">—</div>' +
+      '<div class="grid2">' +
+      '<label class="fld"><span>databaseURL</span><input type="url" id="cloudUrl" value="' + esc(c.databaseURL || '') + '" placeholder="https://나의프로젝트-default-rtdb.firebaseio.com"></label>' +
+      '<label class="fld"><span>apiKey (웹 API 키)</span><input type="text" id="cloudKey" value="' + esc(c.apiKey || '') + '" placeholder="AIza..."></label>' +
+      '<label class="fld"><span>방 코드 <small>폰·태블릿에 같은 값</small></span><input type="text" id="cloudRoom" value="' + esc(c.room || '') + '" placeholder="예: ourhome-7k3p"></label>' +
+      '<label class="fld"><span>인증 서버 주소 <small>고급 · 비워 두세요</small></span><input type="url" id="cloudAuthBase" value="' + esc(c.authBase || '') + '" placeholder="https://identitytoolkit.googleapis.com"></label>' +
+      '</div>' +
+      '<div class="chip-row"><button type="button" class="btn btn-primary" data-cloud-connect>연결하고 켜기</button>' +
+      '<button type="button" class="btn btn-soft" data-cloud-disconnect' + (c.on ? '' : ' disabled') + '>끄기</button>' +
+      '<button type="button" class="btn btn-soft btn-sm" data-cloud-room-gen>방 코드 랜덤 만들기</button></div>' +
+      '<details class="howto"><summary>처음 설정하는 방법 (5분)</summary><ol>' +
+      '<li>구글 계정으로 <b>console.firebase.google.com</b> → <b>프로젝트 추가</b> → 프로젝트 이름을 정해요.</li>' +
+      '<li>프로젝트 안에서 <b>웹 앱 등록</b>(&lt;/&gt; 아이콘) → 앱 닉네임을 정하면 설정값이 나와요. 거기서 <b>apiKey</b>와 <b>databaseURL</b>을 위에 붙여넣어요.</li>' +
+      '<li>왼쪽 <b>빌드 → Realtime Database → 데이터베이스 만들기</b> → 위치(서울) → <b>잠금 모드로 시작</b>.</li>' +
+      '<li><b>규칙(Rules)</b> 탭에 아래를 붙여넣고 <b>게시</b>:<pre>{ "rules": { "boards": { "$room": { ".read": "auth != null", ".write": "auth != null" } } } }</pre></li>' +
+      '<li><b>빌드 → Authentication → 시작하기 → 로그인 방법 → 익명(Anonymous)</b> 사용 설정.</li>' +
+      '<li>폰과 태블릿에 <b>같은 방 코드</b>를 넣고 [연결하고 켜기]를 누르면 끝! (다른 사람이 모를 만한 글자로 정해요)</li>' +
+      '</ol><p class="note">무료 Spark 요금제로 충분해요(우리 가족 데이터는 몇 KB). 유정 님 동의 없이 자동으로 만들지 않았어요.</p></details></div>' +
+      '<div class="panel"><h3>🧹 데이터</h3><div class="chip-row"><button type="button" class="btn btn-sm btn-danger-soft" data-reset-all>샘플(기본) 데이터로 되돌리기</button></div></div>';
+  }
+
+  function settingsDisplayHTML() {
+    const s = state.settings;
+    return '<div class="panel"><h3>🔊 소리 · 음성 안내</h3>' +
+      '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음)</span></label>' +
+      '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>이름을 불러 줘요 (예: "둘째, 독서 끝! 잘했어!")</span></label>' +
+      '<p class="note">브라우저 정책상 화면을 한 번 톡 누른 뒤부터 소리가 나요. 위쪽 🔊 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
+      '<div class="panel"><h3>🌙 야간 수면 시계</h3>' +
+      '<label class="check"><input type="checkbox" data-set="nightAuto"' + (s.nightAuto ? ' checked' : '') + '><span>정해진 시간에 자동으로 어두운 시계로 바뀌어요</span></label>' +
+      '<div class="row"><label class="fld inline"><span>시작</span><input type="time" value="' + esc(s.nightStart) + '" data-set="nightStart"></label>' +
+      '<label class="fld inline"><span>종료</span><input type="time" value="' + esc(s.nightEnd) + '" data-set="nightEnd"></label>' +
+      '<button type="button" class="btn btn-soft btn-sm" data-night-toggle>' + (isNightNow() ? '☀️ 지금 밝게 보기' : '🌙 지금 야간 모드로 보기') + '</button></div>' +
+      '<p class="note">밤에는 은은한 큰 시계만 보여요. 화면을 톡 누르면 30초 동안 밝아져요.</p></div>' +
+      '<div class="panel"><h3>💡 화면이 저절로 꺼지지 않게</h3>' +
+      '<p class="wake-status" id="wakeStatus">—</p>' +
+      '<div><button type="button" class="btn btn-soft btn-sm" data-wake-retry>화면 켜짐 유지 다시 시도</button></div>' +
+      '<ul class="tips wake-tips">' +
+      '<li><b>아이패드</b> · 설정 → 디스플레이 및 밝기 → 자동 잠금 → <b>안 함</b></li>' +
+      '<li><b>갤럭시탭</b> · 설정 → 디스플레이 → 화면 자동 꺼짐 시간 → <b>사용 안 함</b></li>' +
+      '<li><b>공통</b> · 충전기를 꽂고, 브라우저가 아니라 <b>홈 화면에 추가</b>한 앱으로 여세요.</li>' +
+      '</ul></div>' +
+      '<div class="panel"><h3>ℹ️ 앱 정보</h3><p class="note">우리집 가족 대시보드 v' + APP_VERSION + ' · @twoai_mom<br>모든 가족 정보는 이 기기 브라우저(localStorage)에만 저장돼요. 공개 주소에 개인 정보가 담기지 않아요.</p></div>';
+  }
+
+  function handleSettingValue(t) {
+    const d = t.dataset;
+    if (d.kf !== undefined) {
+      const kid = kidById(d.kid); if (kid) { kid[d.kf] = String(t.value || '').slice(0, 20); return true; }
+    } else if (d.rf !== undefined) {
+      const kid = kidById(d.kid); const r = kid && kid.routines.find(x => x.id === d.rid);
+      if (r) {
+        if (d.rf === 'min') r.min = Math.max(1, Math.min(600, parseInt(t.value || '10', 10) || 10));
+        else if (d.rf === 'time') r.time = normTime(t.value);
+        else r[d.rf] = String(t.value || '').slice(0, 24);
+        return true;
+      }
+    } else if (d.sf !== undefined) {
+      const kid = kidById(d.kid); const x = kid && kid.schedule.find(y => y.id === d.sid);
+      if (x) { x[d.sf] = d.sf === 'time' ? normTime(t.value) : String(t.value || '').slice(0, 30); return true; }
+    } else if (d.ff !== undefined) {
+      state.family[d.ff] = String(t.value || '').slice(0, 200); return true;
+    } else if (d.df !== undefined) {
+      const dd = state.family.ddays.find(y => y.id === d.did);
+      if (dd) { dd[d.df] = String(t.value || '').slice(0, 24); return true; }
+    } else if (d.set !== undefined) {
+      const k = d.set;
+      if (t.type === 'checkbox') state.settings[k] = !!t.checked;
+      else if (k === 'pointsPerDone') state.settings[k] = Math.max(1, Math.min(100, parseInt(t.value || '10', 10) || 10));
+      else if (k === 'nightStart' || k === 'nightEnd') state.settings[k] = normTime(t.value);
+      else state.settings[k] = t.value;
+      return true;
+    }
+    return false;
+  }
+
+  function addKid() {
+    if (state.kids.length >= 4) { toast('아이는 최대 4명까지예요'); return; }
+    const used = state.kids.map(k => k.color);
+    const color = KID_COLOR_KEYS.find(c => used.indexOf(c) < 0) || KID_COLOR_KEYS[state.kids.length % 4];
+    const av = AVATARS[state.kids.length % AVATARS.length];
+    const kid = { id: uid('k'), name: '아이 ' + (state.kids.length + 1), call: '', age: '', avatar: av, color: color, points: 0, routines: [], schedule: [] };
+    state.kids.push(kid);
+    settingsUI.kidId = kid.id;
+    touch(); renderAll(); renderSettingsTab();
+  }
+
+  /* ---------------- share code / backup / QR ---------------- */
+  function b64url(bytes) {
+    let bin = ''; const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64url(str) {
+    const pad = (4 - str.length % 4) % 4;
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(pad);
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function packState() {
+    return {
+      v: 1, u: state.meta.updatedAt || Date.now(),
+      kids: state.kids.map(k => ({
+        n: k.name, c: k.call || '', g: k.age || '', av: k.avatar || '', co: k.color || 'butter', p: k.points || 0,
+        r: k.routines.map(r => [r.time, r.title, +r.min || 10, r.doneOn || '']),
+        s: (k.schedule || []).map(x => [x.time, x.text])
+      })),
+      f: { m: state.family.memo || '', d: state.family.ddays.map(x => [x.emoji || '📌', x.label, x.date]) },
+      st: {
+        p: +state.settings.pointsPerDone || 10, r: state.settings.resetDaily ? 1 : 0,
+        so: state.settings.sound ? 1 : 0, tt: state.settings.tts ? 1 : 0,
+        na: state.settings.nightAuto ? 1 : 0, ns: state.settings.nightStart, ne: state.settings.nightEnd
+      }
+    };
+  }
+
+  function unpackState(o) {
+    if (!o || !Array.isArray(o.kids) || !o.kids.length) throw new Error('내용이 비어 있어요');
+    const out = makeDefaultState();
+    out.kids = o.kids.slice(0, 4).map((k, i) => ({
+      id: uid('k'),
+      name: String(k.n || '아이').slice(0, 20),
+      call: String(k.c || '').slice(0, 10),
+      age: String(k.g || '').slice(0, 14),
+      avatar: String(k.av || '🐰').slice(0, 4),
+      color: KID_COLORS[k.co] ? k.co : KID_COLOR_KEYS[i % 4],
+      points: Math.max(0, Math.round(+k.p || 0)),
+      routines: (Array.isArray(k.r) ? k.r : []).map(r => ({
+        id: uid('r'), time: normTime(r[0]), title: String(r[1] || '루틴').slice(0, 40),
+        min: Math.max(1, Math.min(600, Math.round(+r[2] || 10))), doneOn: r[3] || null
+      })),
+      schedule: (Array.isArray(k.s) ? k.s : []).map(x => ({ id: uid('s'), time: normTime(x[0]), text: String(x[1] || '').slice(0, 40) }))
+    }));
+    out.family.memo = String((o.f && o.f.m) || '').slice(0, 300);
+    out.family.ddays = ((o.f && o.f.d) || []).map(x => ({ id: uid('d'), emoji: String(x[0] || '📌').slice(0, 4), label: String(x[1] || '기념일').slice(0, 24), date: String(x[2] || '') }));
+    const st = o.st || {};
+    out.settings = Object.assign(out.settings, {
+      pointsPerDone: Math.max(1, +st.p || 10), resetDaily: st.r !== 0, sound: st.so !== 0, tts: st.tt !== 0,
+      nightAuto: st.na !== 0, nightStart: normTime(st.ns || '22:00'), nightEnd: normTime(st.ne || '07:00')
+    });
+    out.meta.updatedAt = +o.u || Date.now();
+    out.ui.activeTab = out.kids[0].id;
+    return out;
+  }
+
+  async function encodeShare() {
+    const json = JSON.stringify(packState());
+    const bytes = new TextEncoder().encode(json);
+    if (typeof CompressionStream === 'function') {
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const buf = await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer();
+        return 'FD1.z.' + b64url(new Uint8Array(buf));
+      } catch (e) {}
+    }
+    return 'FD1.r.' + b64url(bytes);
+  }
+
+  async function decodeShare(code) {
+    const parts = String(code || '').trim().split('.');
+    if (parts.length !== 3 || parts[0] !== 'FD1') throw new Error('공유 코드 형식이 아니에요');
+    const bytes = unb64url(parts[2]);
+    let json;
+    if (parts[1] === 'z') {
+      if (typeof DecompressionStream !== 'function') throw new Error('이 브라우저는 압축 해제를 지원하지 않아요');
+      const ds = new DecompressionStream('deflate-raw');
+      const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+      json = new TextDecoder().decode(buf);
+    } else if (parts[1] === 'r') {
+      json = new TextDecoder().decode(bytes);
+    } else throw new Error('공유 코드 형식이 아니에요');
+    return unpackState(JSON.parse(json));
+  }
+
+  async function decodeIncoming(text) {
+    let s = String(text || '').trim();
+    if (!s) throw new Error('빈 코드예요');
+    if (s.charAt(0) === '{') return unpackState(JSON.parse(s));
+    const m = /[#&?]s=([^&\s]+)/.exec(s);
+    if (m && /https?:\/\//i.test(s)) s = m[1];
+    try { s = decodeURIComponent(s); } catch (e) {}
+    return await decodeShare(s);
+  }
+
+  function applyIncomingState(ns) {
+    const cloudCfg = state.cloud, dev = state.meta.deviceId;
+    ns.cloud = cloudCfg;
+    ns.meta.deviceId = dev;
+    ns.running = {};
+    ns.ui.nightOverride = state.ui.nightOverride;
+    state = ns;
+    timeupSet.clear();
+    saveLocal();
+    renderAll();
+    if (settingsUI.open) renderSettingsTab(true);
+  }
+
+  async function applyIncomingText(text, askFirst) {
+    let ns;
+    try { ns = await decodeIncoming(text); }
+    catch (e) { toast('앗, 코드를 읽지 못했어요 (' + (e.message || '오류') + ')'); return false; }
+    if (askFirst) {
+      const ok = window.confirm('이 기기의 설정을 붙여넣은 내용으로 바꿀까요?\n(아이 ' + ns.kids.length + '명 · 루틴 ' + ns.kids.reduce((a, k) => a + k.routines.length, 0) + '개)');
+      if (!ok) return false;
+    }
+    applyIncomingState(ns);
+    toast('설정을 불러왔어요!');
+    return true;
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function drawQR(text) {
+    const box = $('#qrBox'), cv = $('#qrCanvas'); if (!box || !cv) return;
+    box.hidden = false;
+    try {
+      const qr = qrcode(0, 'L');
+      qr.addData(text);
+      qr.make();
+      const n = qr.getModuleCount(), quiet = 4, total = n + quiet * 2;
+      const px = Math.max(2, Math.floor(220 / total));
+      cv.width = total * px; cv.height = total * px;
+      cv.style.display = 'block'; cv.style.width = '220px'; cv.style.height = '220px';
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#FFFDF7'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#3B2D1F';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * px, (r + quiet) * px, px, px);
+      box.querySelector('p').textContent = '다른 기기 카메라로 찍으면 이 설정이 열려요!';
+    } catch (e) {
+      cv.style.display = 'none';
+      box.querySelector('p').textContent = '코드가 너무 길어 QR로는 안 돼요. "링크 복사"나 "JSON 파일 저장"을 써 주세요.';
+    }
+  }
+
+  function downloadJSON() {
+    const blob = new Blob([JSON.stringify(packState(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = 'family-dashboard-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('💾 JSON 파일로 저장했어요');
+  }
+
+  /* ---------------- cloud sync (Firebase RTDB · optional) ---------------- */
+  const cloud = { es: null, token: '', tokenExp: 0, status: 'off', lastSync: 0, lastError: '', pushTimer: null, reauthTimer: null };
+
+  function cloudSchedulePush() {
+    if (!state.cloud.on) return;
+    clearTimeout(cloud.pushTimer);
+    cloud.pushTimer = setTimeout(() => { cloudPush(); }, 1200);
+  }
+  async function cloudAuth() {
+    const cfg = state.cloud;
+    const base = String(cfg.authBase || 'https://identitytoolkit.googleapis.com').replace(/\/+$/, '');
+    const r = await fetch(base + '/v1/accounts:signUp?key=' + encodeURIComponent(cfg.apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true })
+    });
+    if (!r.ok) throw new Error('인증 실패 (' + r.status + ')');
+    const j = await r.json();
+    if (!j || !j.idToken) throw new Error('토큰을 받지 못했어요');
+    cloud.token = j.idToken;
+    cloud.tokenExp = Date.now() + Math.max(60, (parseInt(j.expiresIn || '3600', 10) - 300)) * 1000;
+    return cloud.token;
+  }
+  function cloudStateUrl() {
+    const cfg = state.cloud;
+    return String(cfg.databaseURL || '').replace(/\/+$/, '') + '/boards/' + encodeURIComponent(cfg.room) + '/state.json';
+  }
+  async function cloudPush() {
+    if (!state.cloud.on) return;
+    clearTimeout(cloud.pushTimer);
+    try {
+      if (!cloud.token || Date.now() > cloud.tokenExp) await cloudAuth();
+      const payload = packState();
+      payload.dev = state.meta.deviceId;
+      const r = await fetch(cloudStateUrl() + '?auth=' + encodeURIComponent(cloud.token), {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      if (!r.ok) throw new Error('저장 실패 (' + r.status + ')');
+      cloud.status = 'on'; cloud.lastSync = Date.now(); cloud.lastError = '';
+    } catch (e) {
+      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+    }
+    updateCloudStatus();
+  }
+  async function cloudPull() {
+    if (!state.cloud.on) return;
+    try {
+      if (!cloud.token || Date.now() > cloud.tokenExp) await cloudAuth();
+      const r = await fetch(cloudStateUrl() + '?auth=' + encodeURIComponent(cloud.token));
+      if (r.status === 404) return;
+      if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
+      const j = await r.json();
+      if (j && typeof j === 'object' && j.kids && j.u > (state.meta.updatedAt || 0) && j.dev !== state.meta.deviceId) cloudApply(j);
+    } catch (e) {
+      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+    }
+  }
+  function cloudApply(j) {
+    try {
+      const ns = unpackState(j);
+      const cloudCfg = state.cloud, dev = state.meta.deviceId, ov = state.ui.nightOverride;
+      ns.cloud = cloudCfg; ns.meta.deviceId = dev; ns.ui.nightOverride = ov;
+      state = ns;
+      timeupSet.clear();
+      saveLocal();
+      renderAll();
+      if (settingsUI.open) renderSettingsTab(true);
+      cloud.status = 'on'; cloud.lastSync = Date.now(); cloud.lastError = '';
+      updateCloudStatus();
+      toast('☁️ 다른 기기에서 바뀐 내용을 받았어요!');
+    } catch (e) {
+      cloud.status = 'error'; cloud.lastError = '받은 데이터 오류: ' + (e.message || e);
+      updateCloudStatus();
+    }
+  }
+  function cloudCloseES() {
+    if (cloud.es) { try { cloud.es.close(); } catch (e) {} cloud.es = null; }
+    clearTimeout(cloud.reauthTimer);
+  }
+  function cloudListen() {
+    cloudCloseES();
+    if (!state.cloud.on || !cloud.token) return;
+    try {
+      const es = new EventSource(cloudStateUrl() + '?auth=' + encodeURIComponent(cloud.token));
+      cloud.es = es;
+      es.addEventListener('put', ev => {
+        try {
+          const msg = JSON.parse(ev.data);
+          const data = msg && msg.data;
+          if (data && data.kids && data.u > (state.meta.updatedAt || 0) && data.dev !== state.meta.deviceId) cloudApply(data);
+        } catch (e) {}
+      });
+      es.onerror = function () { /* EventSource auto-reconnect */ };
+    } catch (e) {
+      cloud.lastError = '실시간 연결 실패: ' + (e.message || e); cloud.status = 'error'; updateCloudStatus();
+    }
+    clearTimeout(cloud.reauthTimer);
+    const wait = Math.max(30000, cloud.tokenExp - Date.now());
+    cloud.reauthTimer = setTimeout(async () => {
+      try { await cloudAuth(); cloudListen(); } catch (e) {}
+    }, wait);
+  }
+  async function cloudInit() {
+    if (!state.cloud.on) return;
+    cloud.status = 'connecting'; cloud.token = ''; cloud.tokenExp = 0;
+    updateCloudStatus();
+    try {
+      await cloudAuth();
+      await cloudPull();
+      await cloudPush();
+      cloudListen();
+      cloud.status = 'on'; cloud.lastSync = Date.now();
+    } catch (e) {
+      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+    }
+    updateCloudStatus();
+  }
+  async function cloudConnect() {
+    const url = (($('#cloudUrl') || {}).value || '').trim();
+    const key = (($('#cloudKey') || {}).value || '').trim();
+    const room = (($('#cloudRoom') || {}).value || '').trim().replace(/[^\w-]/g, '');
+    const authBase = (($('#cloudAuthBase') || {}).value || '').trim();
+    if (!/^https?:\/\//.test(url) || !key || !room) { toast('databaseURL · apiKey · 방 코드를 모두 넣어 주세요'); return; }
+    state.cloud = { on: true, databaseURL: url.replace(/\/+$/, ''), apiKey: key, room: room, authBase: authBase };
+    saveLocal();
+    cloud.status = 'connecting'; cloud.token = ''; cloud.tokenExp = 0; cloud.lastError = '';
+    updateCloudStatus();
+    try {
+      await cloudAuth();
+      await cloudPull();
+      await cloudPush();
+      cloudListen();
+      cloud.status = 'on'; cloud.lastSync = Date.now();
+      toast('☁️ 클라우드 자동 동기화를 켰어요!');
+    } catch (e) {
+      cloud.status = 'error'; cloud.lastError = String(e.message || e);
+    }
+    updateCloudStatus();
+    if (settingsUI.open) renderSettingsTab(true);
+  }
+  function cloudDisconnect() {
+    state.cloud.on = false;
+    saveLocal();
+    cloudCloseES();
+    cloud.status = 'off'; cloud.token = '';
+    updateCloudStatus();
+    if (settingsUI.open) renderSettingsTab(true);
+    toast('클라우드 자동 동기화를 껐어요');
+  }
+  function updateCloudStatus() {
+    const el = $('#cloudStatus'); if (!el) return;
+    el.classList.remove('on', 'error', 'connecting');
+    if (!state.cloud.on) {
+      el.textContent = '⚪ 꺼짐 · 지금은 공유 코드·QR·JSON 파일로 옮기는 방식이에요';
+      return;
+    }
+    if (cloud.status === 'on') {
+      const t = new Date(cloud.lastSync || Date.now());
+      el.classList.add('on');
+      el.textContent = '🟢 연결됨 · 방 "' + state.cloud.room + '" · 마지막 동기화 ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds());
+    } else if (cloud.status === 'connecting') {
+      el.classList.add('connecting');
+      el.textContent = '🟡 연결하는 중…';
+    } else {
+      el.classList.add('error');
+      el.textContent = '🔴 연결 오류: ' + (cloud.lastError || '알 수 없는 오류') + ' — databaseURL·apiKey·방 코드·규칙을 확인해 주세요';
+    }
+  }
+
+  /* ---------------- URL hash import sheet ---------------- */
+  let pendingHashCode = '';
+  function clearHash() {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+  }
+  async function checkHashImport() {
+    const m = /[#&]s=([^&\s]+)/.exec(location.hash || '');
+    if (!m) return;
+    pendingHashCode = m[1];
+    const sheet = $('#importSheet'); const pv = $('#importPreview');
+    sheet.hidden = false;
+    pv.textContent = '코드를 읽고 있어요…';
+    try {
+      const ns = await decodeIncoming(pendingHashCode);
+      const rcount = ns.kids.reduce((a, k) => a + k.routines.length, 0);
+      pv.textContent = '아이 ' + ns.kids.map(k => k.name).join(' · ') + ' / 루틴 ' + rcount + '개가 들어 있어요. 지금 이 기기 설정은 이 내용으로 바뀌어요.';
+    } catch (e) {
+      pv.textContent = '앗, 이 링크의 코드를 읽지 못했어요. (' + (e.message || '형식 오류') + ')';
+      $('#importApply').disabled = true;
+    }
+  }
+
+  /* ---------------- fullscreen ---------------- */
+  function updateFullBtn() {
+    const b = $('#btnFull'); if (!b) return;
+    const on = !!document.fullscreenElement;
+    b.innerHTML = '<span class="tb-ico">' + (on ? '⛶' : '⛶') + '</span><span class="tb-txt">' + (on ? '나가기' : '전체화면') + '</span>';
+    b.title = on ? '전체화면 나가기' : '전체화면';
+  }
+  function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement;
+        const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (fn) { const p = fn.call(el); if (p && p.catch) p.catch(() => {}); }
+      } else {
+        const fn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (fn) document.exitFullscreen ? document.exitFullscreen().catch(() => {}) : fn.call(document);
+      }
+    } catch (e) {}
+  }
+
+  /* ---------------- tick ---------------- */
+  function tick(force) {
+    const now = new Date();
+    const tk = todayKey(now);
+    let rerender = !!force;
+    if (tk !== lastDayKey) {
+      lastDayKey = tk;
+      timeupSet.clear();
+      rerender = true;
+      renderFamilyBar();
+    }
+    const minKey = tk + ' ' + now.getHours() + ':' + now.getMinutes();
+    if (minKey !== lastMinKey) { lastMinKey = minKey; rerender = true; }
+    if (rerender) { renderBoard(); renderFamilyPanel(); }
+
+    // clocks
+    const hm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    const sc = ':' + pad2(now.getSeconds());
+    const ehm = $('#clockHM'), esc2 = $('#clockSec'), edt = $('#clockDate');
+    if (ehm && ehm.textContent !== hm) ehm.textContent = hm;
+    if (esc2 && esc2.textContent !== sc) esc2.textContent = sc;
+    const dstr = fmtDate(now);
+    if (edt && edt.textContent !== dstr) edt.textContent = dstr;
+    const nhm = $('#nightHM'), nsc = $('#nightSec'), ndt = $('#nightDate');
+    if (nhm && nhm.textContent !== hm) nhm.textContent = hm;
+    if (nsc && nsc.textContent !== sc) nsc.textContent = sc;
+    if (ndt && ndt.textContent !== fmtDateShort(now)) ndt.textContent = fmtDateShort(now);
+
+    updateDynamic(now);
+    updateNight(now);
+    weatherMaybeRefresh();
+  }
+
+  /* ---------------- events ---------------- */
+  function bindEvents() {
+    // header buttons
+    $('#btnNight').addEventListener('click', () => {
+      if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
+      else { state.ui.nightOverride = 'on'; }
+      saveLocal();
+      updateNight(new Date());
+      if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
+    });
+    $('#btnSettings').addEventListener('click', () => openSettings('kids'));
+    $('#btnFull').addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFullBtn);
+    $('#btnSound').addEventListener('click', () => {
+      state.settings.sound = !state.settings.sound;
+      saveLocal();
+      updateSoundBtn();
+      if (state.settings.sound) { ensureAudio(); chime('start'); }
+      if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
+    });
+
+    // night overlay tap → peek 30s
+    $('#nightOverlay').addEventListener('click', () => { nightPeekUntil = Date.now() + 30000; updateNight(new Date()); });
+
+    // tabs
+    $('#kidTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-tab]'); if (!b) return;
+      state.ui.activeTab = b.dataset.tab;
+      saveLocal();
+      renderTabs(); renderBoard(); renderFamilyPanel(); updateDynamic(new Date());
+    });
+
+    // board actions (delegation)
+    $('#board').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-kid]');
+      if (editBtn) { openSettings('kids', editBtn.dataset.editKid); return; }
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const col = btn.closest('.kidcol'), li = btn.closest('.rt');
+      if (!col || !li) return;
+      if (btn.dataset.act === 'done') toggleDone(col.dataset.kid, li.dataset.rid, btn);
+      else if (btn.dataset.act === 'start') toggleStart(col.dataset.kid, li.dataset.rid);
+    });
+
+    // family panel → settings
+    $('#familyPanel').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-open-settings]'); if (!b) return;
+      openSettings(b.dataset.openSettings);
+    });
+
+    // settings modal
+    $('#settingsClose').addEventListener('click', closeSettings);
+    $('#settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('#settingsModal').hidden) closeSettings();
+        if (!$('#importSheet').hidden) { $('#importSheet').hidden = true; clearHash(); }
+      }
+    });
+    $('#settingsTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-stab]'); if (!b) return;
+      settingsUI.tab = b.dataset.stab;
+      qrVisible = false;
+      renderSettingsTab();
+    });
+
+    const body = $('#settingsBody');
+    body.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.type === 'checkbox') return; // handled on change
+      if (handleSettingValue(t)) { saveLocal(); debouncedSoftRefresh(); }
+    });
+    body.addEventListener('change', async (e) => {
+      const t = e.target;
+      if (t.id === 'importFileInput') {
+        const f = t.files && t.files[0];
+        if (f) { const txt = await f.text(); await applyIncomingText(txt, true); }
+        t.value = '';
+        return;
+      }
+      if (!handleSettingValue(t)) return;
+      touch();
+      softRefresh();
+      if (t.tagName === 'SELECT' || t.type === 'checkbox') renderSettingsTab(true);
+    });
+
+    body.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      const d = btn.dataset;
+      const kidId = d.kid || settingsUI.kidId;
+
+      if (d.selKid) { settingsUI.kidId = d.selKid; qrVisible = false; renderSettingsTab(); return; }
+      if (d.addKid !== undefined) { addKid(); return; }
+      if (d.setColor) { const k = kidById(d.kid); if (k) { k.color = d.setColor; touch(); softRefresh(); renderSettingsTab(true); } return; }
+      if (d.resetPoints) { const k = kidById(d.resetPoints); if (k) { k.points = 0; touch(); softRefresh(); renderSettingsTab(true); } return; }
+      if (d.addRoutine !== undefined) {
+        const k = kidById(kidId); if (!k) return;
+        k.routines.push({ id: uid('r'), time: '09:00', title: '새 루틴', min: 10, doneOn: null });
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.delRoutine) {
+        const k = kidById(d.kid); if (!k) return;
+        k.routines = k.routines.filter(r => r.id !== d.delRoutine);
+        if (state.running[k.id] && state.running[k.id].rid === d.delRoutine) delete state.running[k.id];
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.addSched !== undefined) {
+        const k = kidById(kidId); if (!k) return;
+        k.schedule.push({ id: uid('s'), time: '09:00', text: '' });
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.delSched) {
+        const k = kidById(d.kid); if (!k) return;
+        k.schedule = k.schedule.filter(x => x.id !== d.delSched);
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.delKid) {
+        if (state.kids.length <= 1) return;
+        const k = kidById(d.delKid); if (!k) return;
+        if (!window.confirm('"' + k.name + '"을(를) 삭제할까요? 이 아이의 루틴과 포인트가 함께 지워져요.')) return;
+        state.kids = state.kids.filter(x => x.id !== d.delKid);
+        delete state.running[d.delKid];
+        if (state.ui.activeTab === d.delKid) state.ui.activeTab = state.kids[0].id;
+        settingsUI.kidId = state.kids[0].id;
+        touch(); renderAll(); renderSettingsTab(); return;
+      }
+      if (d.addDday !== undefined) {
+        state.family.ddays.push({ id: uid('d'), emoji: '📌', label: '새 기념일', date: '' });
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.delDday) {
+        state.family.ddays = state.family.ddays.filter(x => x.id !== d.delDday);
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.resetToday !== undefined) {
+        if (!window.confirm('오늘의 완료 표시를 모두 지울까요? (⭐ 포인트는 그대로 남아요)')) return;
+        resetTodayDone();
+        renderSettingsTab(true); toast('오늘 완료 표시를 지웠어요'); return;
+      }
+      if (d.resetAll !== undefined) {
+        if (!window.confirm('모든 내용을 샘플(기본) 데이터로 되돌릴까요? 지금 적은 내용은 사라져요.')) return;
+        const cloudCfg = state.cloud, dev = state.meta.deviceId;
+        state = makeDefaultState(); state.cloud = cloudCfg; state.meta.deviceId = dev; state.meta.updatedAt = Date.now();
+        timeupSet.clear(); saveLocal(); renderAll(); renderSettingsTab(); toast('샘플 데이터로 되돌렸어요'); return;
+      }
+      if (d.shareCopy !== undefined) {
+        const code = await encodeShare();
+        qrText = code; qrVisible = false;
+        const out = $('#shareCodeOut'); if (out) out.value = code;
+        const ok = await copyText(code);
+        toast(ok ? '📋 공유 코드를 복사했어요! 다른 기기 「동기화」에 붙여넣어 주세요' : '공유 코드를 만들었어요. 아래 칸의 코드를 복사해 주세요');
+        return;
+      }
+      if (d.shareLink !== undefined) {
+        const code = await encodeShare();
+        qrText = code;
+        const link = location.href.split('#')[0] + '#s=' + code;
+        const out = $('#shareCodeOut'); if (out) out.value = link;
+        const ok = await copyText(link);
+        toast(ok ? '🔗 링크를 복사했어요! 다른 기기에서 열면 설정을 불러올 수 있어요' : '링크를 만들었어요(아래 칸)');
+        return;
+      }
+      if (d.shareQr !== undefined) {
+        const code = await encodeShare();
+        qrText = code;
+        const out = $('#shareCodeOut'); if (out) out.value = code;
+        qrVisible = !qrVisible;
+        const box = $('#qrBox');
+        if (qrVisible) drawQR(location.href.split('#')[0] + '#s=' + code);
+        else if (box) box.hidden = true;
+        return;
+      }
+      if (d.shareFile !== undefined) { downloadJSON(); return; }
+      if (d.importCode !== undefined) {
+        const inp = $('#shareCodeIn');
+        await applyIncomingText(inp ? inp.value : '', true);
+        return;
+      }
+      if (d.importFile !== undefined) { const f = $('#importFileInput'); if (f) f.click(); return; }
+      if (d.cloudConnect !== undefined) { await cloudConnect(); return; }
+      if (d.cloudDisconnect !== undefined) { cloudDisconnect(); return; }
+      if (d.cloudRoomGen !== undefined) {
+        const r = 'ourhome-' + Math.random().toString(36).slice(2, 6);
+        const el = $('#cloudRoom'); if (el) el.value = r;
+        return;
+      }
+      if (d.nightToggle !== undefined) {
+        if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
+        else state.ui.nightOverride = 'on';
+        saveLocal(); updateNight(new Date()); renderSettingsTab(true); return;
+      }
+      if (d.wakeRetry !== undefined) { acquireWakeLock(true); return; }
+    });
+
+    // import sheet
+    $('#importCancel').addEventListener('click', () => { $('#importSheet').hidden = true; clearHash(); pendingHashCode = ''; });
+    $('#importApply').addEventListener('click', async () => {
+      const ok = await applyIncomingText(pendingHashCode, false);
+      $('#importSheet').hidden = true; clearHash(); pendingHashCode = '';
+      if (ok) toast('설정을 불러왔어요! 이제 이 기기에서 써요');
+    });
+
+    // wake lock re-acquire
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { acquireWakeLock(); tick(true); }
+    });
+    window.addEventListener('pointerdown', () => {
+      ensureAudio();
+      if (wakeStatus !== 'on') acquireWakeLock();
+    }, true);
+
+    // other tabs on the same device keep in sync
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try { state = normalizeState(JSON.parse(e.newValue)); renderAll(); } catch (err) {}
+      }
+    });
+  }
+
+  function updateSoundBtn() {
+    const b = $('#btnSound'); if (!b) return;
+    const on = !!state.settings.sound;
+    b.innerHTML = '<span class="tb-ico">' + (on ? '🔊' : '🔇') + '</span><span class="tb-txt">' + (on ? '소리' : '소리 꺼짐') + '</span>';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+    b.title = on ? '소리 끄기' : '소리 켜기';
+    b.classList.toggle('off', !on);
+  }
+
+  /* ---------------- init ---------------- */
+  function init() {
+    loadState();
+    weather = loadWeatherCache();
+    bindEvents();
+    updateFullBtn();
+    renderWeather();
+    renderAll();
+    acquireWakeLock();
+    cloudInit();
+    checkHashImport();
+    setInterval(tick, 1000);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
