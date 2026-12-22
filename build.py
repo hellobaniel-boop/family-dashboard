@@ -67,6 +67,42 @@ END = """</script>
 
 # ---------------------------------------------------------------- ipad.html (iPad 3 · iOS 9.3.2 호환)
 # - 시스템 폰트(웹폰트 woff2 미사용) · CSS 변수/그리드/gap 없음 · ES5 + XMLHttpRequest + Audio
+# - <head> 첫 스크립트: 메인 스크립트가 SyntaxError/런타임 오류로 멈춰도 흰 화면 대신 상단 오류 배너를 띄우는 ES5 안전망
+IPAD_ERROR_GUARD = r"""<script>
+/* iPad 3 · iOS 9.3.2 안전망 (ES5 전용 · 메인 스크립트보다 먼저 실행)
+   메인 스크립트가 문법(SyntaxError)이나 초기 실행 오류로 멈춰도 흰 화면 대신
+   상단 고정 배너에 오류 메시지와 줄 번호를 보여준다. */
+(function () {
+  function show(msg, src, line, col) {
+    try {
+      var el = document.getElementById('bootErrorBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'bootErrorBanner';
+        el.setAttribute('role', 'alert');
+        el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;display:block;background:#B3261E;color:#ffffff;padding:10px 14px;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:13px;font-weight:700;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left;box-shadow:0 2px 12px rgba(0,0,0,0.35);';
+        var host = document.body || document.documentElement;
+        if (host) host.appendChild(el);
+        el.onclick = function () { el.style.display = 'none'; };
+      }
+      var text = '⚠️ 스크립트 오류: ' + (msg || '알 수 없는 오류');
+      if (line) text += '\n줄 ' + line + (col ? ':' + col : '');
+      if (src) text += ' · ' + String(src).split('/').pop();
+      text += '\n(탭하면 이 안내를 숨겨요)';
+      el.textContent = text;
+      el.style.display = 'block';
+    } catch (e) {}
+  }
+  window.onerror = function (msg, src, line, col) { show(msg, src, line, col); return false; };
+  try {
+    window.addEventListener('error', function (ev) {
+      if (ev && (ev.message || ev.lineno)) show(ev.message, ev.filename, ev.lineno, ev.colno);
+    }, false);
+  } catch (e2) {}
+})();
+</script>
+"""
+
 IPAD_HEAD = """<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -80,7 +116,7 @@ IPAD_HEAD = """<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+""" + IPAD_ERROR_GUARD + """<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <style>
 """

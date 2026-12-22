@@ -3308,7 +3308,8 @@
       if (body !== null) xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.timeout = 12000;
       var fin = false;
-      function end(st, txt) { if (fin) return; fin = true; cb(st, txt || ''); }
+      /* iOS 9.3.2 JavaScriptCore(strict)는 블록(try) 안 function 선언을 SyntaxError로 거부하므로 함수식으로 선언 */
+      var end = function (st, txt) { if (fin) return; fin = true; cb(st, txt || ''); };
       xhr.onreadystatechange = function () { if (xhr.readyState !== 4) return; end(xhr.status, xhr.responseText || ''); };
       xhr.onerror = function () { end(0, ''); };
       xhr.ontimeout = function () { end(0, ''); };

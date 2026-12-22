@@ -23,11 +23,142 @@ index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 css = open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read()
 js = open(os.path.join(ROOT, 'src', 'ipad.app.js'), encoding='utf-8').read()
 
-# ---- inline <script> of ipad.html (only one, no src) ----
+# ---- inline <script> of ipad.html: 1) <head> 오류 안전망(ES5) + 2) 메인 스크립트 ----
 scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', ipad, re.S)
-check(len(scripts) == 1, 'ipad.html 인라인 script 1개', len(scripts))
-script = scripts[0] if scripts else ''
+check(len(scripts) == 2, 'ipad.html 인라인 script 2개 (head 오류 안전망 + 메인)', len(scripts))
+guard = scripts[0] if len(scripts) >= 1 else ''
+script = scripts[-1] if scripts else ''
+check('window.onerror' in guard and 'bootErrorBanner' in guard, 'head window.onerror 안전망 스크립트 존재', len(guard))
+guard_pos = ipad.find(guard) if guard else -1
+head_end = ipad.find('</head>')
+main_pos = ipad.find(script) if script else -1
+check(0 <= guard_pos < head_end and 0 <= main_pos and guard_pos < main_pos, '오류 안전망이 <head>에서 메인 스크립트보다 먼저 실행', guard_pos)
 check(script == js.strip() or len(script) > 1000, 'ipad.html 인라인 script 추출', len(script))
+
+# 0) strict 모드 'lexically nested statement 안 function 선언' 검사
+#    iOS 9.3.2 Safari 의 JavaScriptCore (WebKit 601.1.46 Parser.cpp)는 strict 코드에서
+#    try/if/for 같은 블록 안의 function NAME(){} 선언을 통째로 SyntaxError로 거부한다.
+#    (Safari 10 / WebKit 602 부터 허용) — v1.4.0에서 syncXhr() 안에 function end() 가 들어가
+#    ipad.html 전체 스크립트가 파싱 실패하고 '--:--:--' 에서 멈췄다.
+REGEX_PREV = set('''( , = : [ ! & | ? { } ; + - * % < > ~ ^'''.split()) | {
+    'return', 'typeof', 'case', 'in', 'instanceof', 'delete', 'void', 'throw', 'new', 'do', 'else'}
+
+
+def _js_tokens(src):
+    toks = []
+    i, n, prev = 0, len(src), None
+    while i < n:
+        ch = src[i]
+        if ch in ' \t\r\n\f\v':
+            i += 1
+            continue
+        if ch == '/' and i + 1 < n and src[i + 1] == '/':
+            j = src.find('\n', i)
+            i = n if j < 0 else j + 1
+            continue
+        if ch == '/' and i + 1 < n and src[i + 1] == '*':
+            j = src.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        if ch in "'\"":
+            q, j = ch, i + 1
+            while j < n:
+                if src[j] == '\\':
+                    j += 2
+                    continue
+                if src[j] == q:
+                    j += 1
+                    break
+                j += 1
+            toks.append(('str', 's'))
+            prev, i = 'str', j
+            continue
+        if ch == '/' and (prev is None or prev in REGEX_PREV):
+            j, in_cls = i + 1, False
+            while j < n:
+                c = src[j]
+                if c == '\\':
+                    j += 2
+                    continue
+                if c == '[':
+                    in_cls = True
+                elif c == ']':
+                    in_cls = False
+                elif c == '/' and not in_cls:
+                    j += 1
+                    break
+                elif c == '\n':
+                    break
+                j += 1
+            while j < n and src[j].isalpha():
+                j += 1
+            toks.append(('regex', 'r'))
+            prev, i = 'regex', j
+            continue
+        if ch.isalpha() or ch in '_$':
+            j = i + 1
+            while j < n and (src[j].isalnum() or src[j] in '_$'):
+                j += 1
+            word = src[i:j]
+            toks.append(('id', word))
+            prev, i = word, j
+            continue
+        if ch.isdigit():
+            j = i + 1
+            while j < n and (src[j].isalnum() or src[j] in '._'):
+                j += 1
+            toks.append(('num', src[i:j]))
+            prev, i = 'num', j
+            continue
+        toks.append(('p', ch))
+        prev, i = ch, i + 1
+    return toks
+
+
+def strict_nested_function_decls(src):
+    toks = _js_tokens(src)
+    out, blocks = [], []
+    prev, i, n = None, 0, len(toks)
+    while i < n:
+        typ, val = toks[i]
+        if typ == 'id' and val == 'function':
+            j = i + 1
+            name = '(anon)'
+            if j < n and toks[j][0] == 'id':
+                name = toks[j][1]
+                j += 1
+            if j < n and toks[j] == ('p', '('):
+                is_stmt = prev is None or prev in (';', '{', '}', ')', 'else')
+                if is_stmt and blocks and blocks[-1] != 'func':
+                    out.append(name)
+                depth, k = 0, j
+                while k < n:
+                    if toks[k] == ('p', '('):
+                        depth += 1
+                    elif toks[k] == ('p', ')'):
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    k += 1
+                if k + 1 < n and toks[k + 1] == ('p', '{'):
+                    blocks.append('func')
+                    prev, i = '{', k + 2
+                    continue
+                prev, i = ')', k + 1
+                continue
+        if toks[i] == ('p', '{'):
+            blocks.append('block')
+        elif toks[i] == ('p', '}'):
+            if blocks:
+                blocks.pop()
+        prev, i = (val if typ in ('p', 'id') else typ), i + 1
+    return out
+
+
+nested_decls = strict_nested_function_decls(script)
+check(len(nested_decls) == 0, 'strict 모드 블록 안 function 선언 0건 (iOS 9.3.2 SyntaxError 방지)', nested_decls[:5])
+nested_guard = strict_nested_function_decls(guard)
+check(len(nested_guard) == 0, 'head 오류 안전망도 strict 블록 안 function 선언 0건', nested_guard[:5])
 
 # 1) 금지 문법/API 토큰 (ES6+ · iOS 9.3.2 미지원)
 banned = [
@@ -72,7 +203,7 @@ banned = [
 ]
 bad_found = []
 for pat, name in banned:
-    ms = [m for m in re.finditer(pat, script)]
+    ms = [m for m in re.finditer(pat, guard + '\n' + script)]
     if ms:
         snip = script[max(0, ms[0].start() - 30):ms[0].start() + 40].replace('\n', ' ')
         bad_found.append('%s x%d (%s)' % (name, len(ms), snip))
@@ -137,7 +268,7 @@ if red:
 
 # 8) sw.js v6 · ipad.html 캐시 목록 포함
 sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-check("const VERSION = 'v13'" in sw and "'./ipad.html'" in sw, 'sw.js VERSION v13 · ipad.html CORE 포함', '')
+check("const VERSION = 'v14'" in sw and "'./ipad.html'" in sw, 'sw.js VERSION v14 · ipad.html CORE 포함', '')
 
 # 9) 준비물 구분선 (index + ipad)
 check('sup-row.kid-sep' in css and 'kid-sep' in script, 'ipad 준비물표 아이 블록 구분선(kid-sep · 3px #B58B4F)', '')
@@ -148,10 +279,11 @@ check("const kidSep = ki > 0 && ri === 0;" in open(os.path.join(ROOT, 'src', 'ap
 # 10) ipad.html JS 문법 확인 (node --check 가능하면)
 try:
     import subprocess
-    tmp = '/tmp/ipad_check.js'
-    open(tmp, 'w', encoding='utf-8').write(script)
-    p = subprocess.run(['node', '--check', tmp], capture_output=True, text=True)
-    check(p.returncode == 0, 'node --check 문법 통과', (p.stderr or '').strip()[:200])
+    for label, code in (('guard', guard), ('main', script)):
+        tmp = '/tmp/ipad_check_%s.js' % label
+        open(tmp, 'w', encoding='utf-8').write(code)
+        p = subprocess.run(['node', '--check', tmp], capture_output=True, text=True)
+        check(p.returncode == 0, 'node --check 문법 통과 (%s)' % label, (p.stderr or '').strip()[:200])
 except Exception as e:
     print('SKIP node --check:', e)
 

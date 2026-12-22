@@ -6,6 +6,7 @@
 - 제한 시간 내 완료 시 10P, 초과 또는 타이머 미시작 완료 시 0P. 부모 보너스 및 보상 교환 시 해당 포인트 차감. 200P 편의점 가기.
 - 아이별 독서·영어 노출·발달놀이 기록, 주간 성장 리포트, 칭찬 기록.
 - 기존 데이터 스키마와 Firebase 방 연결 유지. 서비스 워커 v13. iPad ES5 정적 검사 23/23 및 Node 회귀 검사 통과. 실제 구형 기기 및 운영 방 양방향 동기화는 미검증.
+- 2026-12-22 iPad 3(iOS 9.3.2) 멈춤 수정: strict 모드 `try` 블록 안 `function end()` 선언을 iOS 9.3.2 JavaScriptCore(WebKit 601.1.46)가 SyntaxError로 거부해 스크립트 전체가 실행되지 않던 문제(v1.4.0부터). `var end = function (...)` 함수식으로 변경하고, `<head>`에 ES5 `window.onerror` 오류 배너 안전망(별도 스크립트) 추가. 서비스 워커 v14, `check_ipad_es5.py`에 strict 블록 안 function 선언 검사 추가(26/26).
 
 
 
