@@ -636,8 +636,8 @@
     for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = clone(base[k]);
     for (k in other) if (Object.prototype.hasOwnProperty.call(other, k)) { if (!(k in out)) out[k] = clone(other[k]); }
     /* 포인트는 별도 타임스탬프 */
-    if (+kb.pointsU >= +ka.pointsU) out.points = kb.points;
-    else out.points = ka.points;
+    var ptsBase = (+kb.pointsU >= +ka.pointsU) ? kb : ka;
+    var ptsMerged = Math.max(0, Math.round(+ptsBase.points || 0));
     if (ka.growth || kb.growth) {
       var ga=ka.growth||{}, gb=kb.growth||{};
       out.growth={logs:mergeByKey(ga.logs,gb.logs,merged,'growth:',[]),praise:{}};
@@ -645,6 +645,12 @@
       for(gp in gpa) if(Object.prototype.hasOwnProperty.call(gpa,gp)) out.growth.praise[gp]=clone(gpa[gp]);
       for(gp in gpb) if(Object.prototype.hasOwnProperty.call(gpb,gp) && (!out.growth.praise[gp] || (+gpb[gp].u||0)>=(+out.growth.praise[gp].u||0))) out.growth.praise[gp]=clone(gpb[gp]);
     }
+    /* 아이가 누른 책(+1P) 로그는 항목 단위로 합쳐진다. 기준 기기의 책 권수와 합친 권수 차이만큼 포인트를 맞춰
+       두 기기에서 동시에 누른 책도 중복 없이·유실 없이 반영한다. */
+    var mergedBookN = countBookLogs(out.growth ? out.growth.logs : []);
+    var baseBookN = countBookLogs((ptsBase.growth && ptsBase.growth.logs) || []);
+    if (mergedBookN !== baseBookN) ptsMerged = Math.max(0, ptsMerged + (mergedBookN - baseBookN));
+    out.points = ptsMerged;
     out.plan = mergePlan(merged, ka.plan, kb.plan);
     out.tempItems = mergeByKey(ka.tempItems, kb.tempItems, merged, 'temp:', []);
     out.schedule = mergeByKey(ka.schedule, kb.schedule, merged, 'sched:', []);
@@ -843,6 +849,64 @@
   FD.rewardResolve = rewardResolve;
   FD.rewardBonus = rewardBonus;
 
+  /* 아이가 직접 누르는 책 한 권 기록 (+1P) — 한글책/영어책 */
+  var BOOK_TITLE_KO = '한글책 1권', BOOK_TITLE_EN = '영어책 1권';
+  function isBookLog(r) {
+    return !!(r && !r.deleted && r.type === 'reading' && (r.subType === 'ko' || r.subType === 'en') && +r.books >= 1);
+  }
+  function countBookLogs(logs) {
+    var n = 0;
+    if (!logs || !logs.length) return 0;
+    for (var i = 0; i < logs.length; i++) if (isBookLog(logs[i])) n += Math.max(1, Math.floor(+logs[i].books || 1));
+    return n;
+  }
+  function bookCounts(kid, dateKey) {
+    var g = growthData(kid), out = { ko: 0, en: 0 };
+    for (var i = 0; i < g.logs.length; i++) {
+      var r = g.logs[i];
+      if (!isBookLog(r) || r.date !== dateKey) continue;
+      var n = Math.max(1, Math.floor(+r.books || 1));
+      if (r.subType === 'en') out.en += n; else out.ko += n;
+    }
+    return out;
+  }
+  function bookAdd(kid, sub, now) {
+    if (sub !== 'ko' && sub !== 'en') return null;
+    now = +now || Date.now();
+    var tk = todayKey(new Date(now));
+    var logs = growthData(kid).logs;
+    var logId = randId('book-') + '-' + now;
+    var rwId = 'rw-' + logId;
+    var log = { id: logId, date: tk, type: 'reading', subType: sub, title: (sub === 'en' ? BOOK_TITLE_EN : BOOK_TITLE_KO), minutes: 0, books: 1, rewardId: rwId, u: now };
+    logs.push(log);
+    rewardData(kid).history.push({ id: rwId, title: log.title, price: 1, status: 'bonus', u: now, logId: logId, kind: 'reading' });
+    kid.points = (+kid.points || 0) + 1;
+    kid.pointsU = now;
+    kid.u = now;
+    return log;
+  }
+  /* 책 기록 1건 취소 + 포인트 -1P. 성공 1 / 기록 없음·이미 취소 -1 / 이미 사용한 포인트라 취소 불가 -2 */
+  function bookUndo(kid, logId, now) {
+    now = +now || Date.now();
+    var logs = growthData(kid).logs, target = null, i;
+    if (logId) {
+      for (i = logs.length - 1; i >= 0; i--) { if (logs[i] && logs[i].id === logId) { target = logs[i]; break; } }
+    } else {
+      for (i = logs.length - 1; i >= 0; i--) { if (isBookLog(logs[i])) { target = logs[i]; break; } }
+    }
+    if (!target || !isBookLog(target)) return -1;
+    if ((+kid.points || 0) < 1) return -2;
+    target.deleted = true; target.u = now;
+    var d = rewardData(kid);
+    for (i = d.history.length - 1; i >= 0; i--) {
+      if (d.history[i] && d.history[i].id === target.rewardId) { d.history[i].status = 'undone'; d.history[i].u = now; break; }
+    }
+    kid.points = Math.max(0, (+kid.points || 0) - 1);
+    kid.pointsU = now;
+    kid.u = now;
+    return 1;
+  }
+
   /* 성장 기록과 주간 리포트 (월요일~일요일, 실제 완료 기록 기준) */
   function growthData(kid) {
     if (!kid.growth || typeof kid.growth !== 'object') kid.growth = {};
@@ -858,7 +922,7 @@
   }
   function growthWeek(kid, offset, now) {
     now = now || new Date();
-    var start = addDays(now, -(now.getDay()+6)%7 + offset*7), days = [], counts = {reading:0,english:0,play:0}, mins={reading:0,english:0,play:0}, routines=0, habits=0, logs=[], g=growthData(kid);
+    var start = addDays(now, -(now.getDay()+6)%7 + offset*7), days = [], counts = {reading:0,english:0,play:0}, mins={reading:0,english:0,play:0}, books={ko:0,en:0}, routines=0, habits=0, logs=[], g=growthData(kid);
     for (var i=0;i<7;i++) {
       var key=todayKey(addDays(start,i)), completed=kid.completionsByDate && kid.completionsByDate[key] || {};
       var n=0,h=0,items=synthesize(kid,key,'auto').items, habitsIds={};
@@ -871,15 +935,23 @@
       var r=g.logs[k];
       if(r.date>=days[0].date && r.date<=days[6].date && Object.prototype.hasOwnProperty.call(counts,r.type) && !r.deleted){
         logs.push(r); counts[r.type]++; mins[r.type]+=+r.minutes||0;
+        if (r.type === 'reading' && +r.books >= 1) {
+          var bn = Math.max(1, Math.floor(+r.books || 1));
+          if (r.subType === 'en') books.en += bn; else if (r.subType === 'ko') books.ko += bn;
+        }
         for(var a=0;a<days.length;a++)if(days[a].date===r.date)days[a].activities++;
       }
     }
     logs.sort(function(a,b){return a.date===b.date ? (+b.u||0)-(+a.u||0) : a.date>b.date?-1:1;});
-    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||''};
+    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,books:books,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||''};
   }
   FD.growthData=growthData;
   FD.growthAdd=growthAdd;
   FD.growthWeek=growthWeek;
+  FD.bookAdd=bookAdd;
+  FD.bookUndo=bookUndo;
+  FD.bookCounts=bookCounts;
+  FD.isBookLog=isBookLog;
 
   FD.pad2 = pad2;
   FD.toMin = toMin;

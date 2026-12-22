@@ -1,5 +1,13 @@
 # 우리집 가족 대시보드 · @twoai_mom
 
+## V1.4.6 (2026-12-22)
+
+- **보기 토글 `[둘 다 | 첫째 | 둘째]`** — 아이들 보드 상단(`하루일정&준비물` 아래)에 아이 이름 동적 3단 토글. **기기별 `localStorage`(`fd_view_mode_v1`)에만 저장**해 Firebase·백업에 올리지 않으므로 아이패드는 `둘 다`, 다른 기기는 `첫째`만 크게 보기처럼 기기마다 따로 쓸 수 있어요. 한 아이를 고르면 그 카드만 **전체 가로 폭**으로 표시하고 시계·지금 할 일·루틴 행·버튼·글씨를 확대(반대 아이 카드 숨김). 세로 화면(폰)에서는 기존 아이 탭이 단독 보기와 연동(탭을 누르면 그 아이만 크게, `둘 다`를 누르면 2컬럼)되고, 엄마·가족 탭에서는 토글이 숨겨져요. iPad iOS 9.3.2용도 `-webkit-flex` 포함·`gap` 없이 동일 동작.
+- **아이가 직접 누르는 `📕 한글책 +1권` · `📘 영어책 +1권` 버튼** — 각 아이 카드의 `오늘의 루틴` 바로 위에 큰 터치 영역(54~70px, 폰 2컬럼 50px)으로 배치. 누르면 그 아이의 `growth.logs`에 오늘 날짜로 `type:'reading' · subType:'ko'|'en' · title:'한글책 1권'|'영어책 1권' · minutes:0 · books:1 · id · rewardId` 기록 1건이 추가되고 **포인트 +1P**가 자동 적립(`reward.history`에 `bonus +1P` 기록)돼요. 버튼 옆에 `+1P · 오늘 N권` 배지가 바로 갱신되고, **토스트 `📕 한글책 오늘 N권째! +1P` + `↩ 취소` 버튼(6초)**으로 1탭 원복(기록 삭제 · 포인트 -1P · 보상 이력 `undone`)이 가능하며 차임벨 `chime('done')` + `done_good.mp3`(iPad는 Web Audio `BufferSource`) + 별 날림 효과가 나와요. 포인트를 이미 다 쓴 상태에서는 취소를 거부해요.
+- **주간 성장 리포트 확장** — `FD.growthWeek`가 `books:{ko,en}`을 함께 집계하고, 리포트 상단에 `📕/📘 오늘 한글책·영어책 N권`과 `이번 주 한글책·영어책 N권`을 추가(기존 루틴 완료·생활습관·수면·독서·영어 노출·발달놀이 집계 유지). 활동 기록 목록에는 `📕 한글책`/`📘 영어책 · 1권`으로 표시되고, 리포트에서 책 기록을 삭제하면 권수와 포인트가 함께 줄어요. 버튼 이름을 **`🌱 독서·영어·놀이`**로 바꿔 한눈에 알 수 있게 했어요.
+- **다기기 동기화 안전** — 책 로그는 항목 단위 LWW로 합쳐지고, `FD.mergeStates`가 합친 활성 책 권수와 기준 기기의 책 권수 차이만큼 포인트를 맞춰 **두 기기에서 동시에 누른 책도 중복·유실 없이** 반영(idempotent). `sw.js` v17. `check_ipad_es5.py` 26/26 PASS, `test_start_voice.py` 93/93 PASS, `test_v17_features.py` 106/106 PASS.
+
+
 ## V1.4.5 (2026-12-22)
 
 - 1~12시 숫자와 분 눈금, 하루일정&준비물 상단 배치, 아이별 2열 보드.
@@ -223,6 +231,8 @@ LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_ipad.py          # ipad.html 1024×768 · 768×1024 · 리다이렉트 검증
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_sync_firebase.py # 실서버 Firebase 양방향 동기화 57항목 (임시 방 생성 → DELETE 정리)
+LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
+  python3 work/family-tablet-dashboard/tools/test_v17_features.py   # 보기 토글 · 한글책/영어책 +1P 버튼 106항목
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/live_verify.py        # 라이브 실서버 검증
 ```

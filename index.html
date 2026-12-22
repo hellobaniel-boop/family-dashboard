@@ -1214,6 +1214,119 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .growth-log{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:10px 0;border-top:1px solid #E7DCC2;font-size:14px}
 .growth-log small,.growth-log span span{display:block;color:#54665A;font-size:12px}
 @media (max-width:599px){#app .board[data-nk="2"] .kid-actions button{width:100%;margin:5px 0 0}}
+
+/* ============================================================
+   V1.4.6 · 보기 토글 [둘 다 | 첫째 | 둘째] (기기별 저장) + 📕 한글책 / 📘 영어책 +1P 버튼
+   ============================================================ */
+.viewbar{flex:0 0 auto; display:flex; align-items:center; gap:6px; min-height:32px; padding:0 2px}
+#app.mom-active .viewbar{display:none}
+.vb-lbl{font-size:12px; font-weight:800; color:var(--ink2); white-space:nowrap}
+.vb-seg{display:inline-flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:rgba(30,61,46,.07)}
+.vbbtn{display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:30px; padding:4px 14px; border-radius:999px; font-size:13.5px; font-weight:800; color:var(--ink2); white-space:nowrap; transition:background .15s, color .15s}
+.vbbtn:hover{color:var(--ink)}
+.vbbtn.on{background:var(--ink); color:#FFF4D6; box-shadow:var(--shadow-sm)}
+.vbbtn .vb-av{font-size:15px; line-height:1}
+
+/* 📕 한글책 +1권 · 📘 영어책 +1권 (아이 손가락용 큰 버튼) */
+.bookbar{display:flex; gap:8px; margin:6px 0 2px; flex:0 0 auto}
+.bookbtn{flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:8px; min-height:54px; padding:6px 10px; border-radius:14px; border:1.5px solid transparent; text-align:left; box-shadow:var(--shadow-sm); transition:transform .08s, filter .15s}
+.bookbtn:active{transform:scale(.965)}
+.bookbtn-ko{background:#FBE3DA; border-color:#EFB59F; color:#7A3A22}
+.bookbtn-en{background:#DFECF8; border-color:#A6C4E3; color:#23496E}
+.bookbtn .bb-ico{font-size:24px; line-height:1; flex:0 0 auto}
+.bookbtn .bb-txt{display:flex; flex-direction:column; min-width:0; line-height:1.15}
+.bookbtn .bb-title{display:block; font-size:17px; font-weight:800; white-space:nowrap}
+.bookbtn .bb-sub{display:block; font-size:12px; font-weight:700; opacity:.86; white-space:nowrap}
+.bookbtn .bb-sub b{font-weight:800}
+
+/* 보기 토글: 한 아이만 골라 전체 가로 폭으로 크게 */
+.board.view-single{grid-template-columns:minmax(0,1fr)}
+.board.view-single .kidcol{display:none}
+.board.view-single .kidcol.view-on{display:flex}
+#app .board.view-single[data-nk="2"], #app .board.view-single[data-nk="3"], #app .board.view-single[data-nk="4"]{grid-template-columns:minmax(0,1fr)}
+#app .board.view-single .kidcol{padding:14px 20px 12px; border-radius:22px}
+#app .board.view-single .kavatar{width:54px; height:54px; font-size:30px}
+#app .board.view-single .kname{font-size:30px}
+#app .board.view-single .kname .kage{font-size:15px}
+#app .board.view-single .kstats{font-size:15px; gap:10px; margin-top:3px}
+#app .board.view-single .kprog{height:6px; margin-top:7px}
+#app .board.view-single .know{gap:20px; margin-top:10px; min-height:0}
+#app .board.view-single .kdial{width:250px; height:250px}
+#app .board.view-single .know-eyebrow{font-size:13px}
+#app .board.view-single .know-title{font-size:38px}
+#app .board.view-single .know-sub, #app .board.view-single .know-next{font-size:15px}
+#app .board.view-single .dial-legend{font-size:12px}
+#app .board.view-single .bookbar{gap:12px; margin:10px 0 4px}
+#app .board.view-single .bookbtn{min-height:70px; padding:8px 16px; border-radius:18px}
+#app .board.view-single .bookbtn .bb-ico{font-size:32px}
+#app .board.view-single .bookbtn .bb-title{font-size:22px}
+#app .board.view-single .bookbtn .bb-sub{font-size:14px}
+#app .board.view-single .klists{margin-top:6px}
+#app .board.view-single .ksec-head h3{font-size:23px}
+#app .board.view-single .ksec-count{font-size:13px}
+#app .board.view-single .rt{min-height:52px; height:auto; padding:0 6px 0 14px}
+#app .board.view-single .rt-time{font-size:19px; flex:0 0 64px; width:64px}
+#app .board.view-single .rt-phase{font-size:13px; flex:0 0 44px; margin-right:6px; padding:4px 1px}
+#app .board.view-single .rt-title{font-size:22px; margin-right:8px}
+#app .board.view-single .rt-meta{flex:0 0 64px; width:64px; margin-right:10px}
+#app .board.view-single .rt-min{font-size:13px}
+#app .board.view-single .rt-timer{font-size:16px}
+#app .board.view-single .rt-start{width:96px; flex:0 0 96px; height:42px; font-size:15px; border-radius:11px}
+#app .board.view-single .rt-done{width:84px; flex:0 0 84px; height:42px; font-size:15px; border-radius:11px}
+#app .board.view-single .sl{font-size:14px; height:32px; padding:0 12px}
+#app .board.view-single .reward-open, #app .board.view-single .growth-open{min-height:42px; font-size:15px; padding:9px 16px}
+@media (orientation: landscape) and (min-width: 1200px){
+  #app .board.view-single .kdial{width:250px; height:250px}
+  #app .board.view-single .know-title{font-size:42px}
+  #app .board.view-single .rt{min-height:56px}
+  #app .board.view-single .rt-title{font-size:24px}
+}
+@media (orientation: portrait) and (min-width: 600px){
+  #app .board.view-single .kdial{width:270px; height:270px}
+}
+@media (orientation: portrait), (max-width: 899px){
+  #app .board.view-single .kidcol{display:none !important}
+  #app .board.view-single .kidcol.view-on{display:flex !important}
+  #app.fam-active .viewbar{display:none}
+}
+@media (max-width: 599px){
+  #app .board.view-single .kidcol{padding:10px 12px 8px}
+  #app .board.view-single .kavatar{width:44px; height:44px; font-size:24px}
+  #app .board.view-single .kname{font-size:24px}
+  #app .board.view-single .kstats{font-size:13px; gap:6px}
+  #app .board.view-single .kdial{width:196px; height:196px}
+  #app .board.view-single .know{gap:10px; margin-top:6px}
+  #app .board.view-single .know-title{font-size:28px}
+  #app .board.view-single .bookbar{gap:8px; margin:8px 0 2px}
+  #app .board.view-single .bookbtn{min-height:60px; padding:6px 8px; gap:5px; border-radius:14px}
+  #app .board.view-single .bookbtn .bb-ico{font-size:22px}
+  #app .board.view-single .bookbtn .bb-title{font-size:15px}
+  #app .board.view-single .bookbtn .bb-sub{font-size:11px}
+  #app .board.view-single .rt-btns{flex:0 0 100%; display:flex; gap:6px; margin-top:4px}
+  #app .board.view-single .rt-start, #app .board.view-single .rt-done{flex:1 1 0; width:auto; height:40px; font-size:14px}
+  /* 폰 2컬럼(둘 다)에서는 책 버튼을 위아래로 차곡차곡 */
+  #app .board:not(.view-single) .bookbar{flex-direction:column; gap:5px; margin:4px 0 2px}
+  #app .board:not(.view-single) .bookbtn{min-height:50px; padding:4px 6px; gap:4px; border-radius:11px}
+  #app .board:not(.view-single) .bookbtn .bb-ico{font-size:18px}
+  #app .board:not(.view-single) .bookbtn .bb-title{font-size:12.5px}
+  #app .board:not(.view-single) .bookbtn .bb-sub{font-size:10px}
+  .viewbar{min-height:36px}
+  .vb-lbl{display:none}
+  .vbbtn{min-height:34px; padding:5px 16px; font-size:14px}
+}
+
+/* ↩ 취소 토스트 버튼 */
+.toast.has-action{pointer-events:auto}
+.toast .toast-msg{vertical-align:middle}
+.toast .toast-act{display:inline-flex; align-items:center; justify-content:center; min-height:32px; margin-left:8px; padding:4px 12px; border-radius:999px; background:#FFF4D6; color:var(--ink); font-size:12.5px; font-weight:800; white-space:nowrap; vertical-align:middle}
+
+/* 주간 성장 리포트 · 한글책/영어책 권수 */
+.growth-books{display:flex; flex-wrap:wrap; margin:6px -3px 2px}
+.growth-books .gb{flex:1 1 40%; min-width:120px; margin:3px; padding:8px 10px; border-radius:10px; border:1px solid transparent}
+.growth-books .gb small{display:block; font-size:11.5px; font-weight:700; opacity:.82}
+.growth-books .gb strong{display:block; font-size:21px; line-height:1.2}
+.growth-books .gb-ko{background:#FBE9E2; border-color:#F0C4B3; color:#7A3A22}
+.growth-books .gb-en{background:#E3EEF9; border-color:#B7CFE8; color:#23496E}
 </style>
 </head>
 <body>
@@ -1255,6 +1368,8 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 
   <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
 
+  <nav class="viewbar" id="viewBar" aria-label="아이 보기 선택 (기기별 저장)"></nav>
+
   <main class="board" id="board" data-nk="2"></main>
 
   <section class="familypanel" id="familyPanel"></section>
@@ -1276,7 +1391,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 <!-- 아이별 활동기록 · 성장 리포트 -->
 <div class="modal" id="growthModal" hidden>
   <div class="modal-card growth-modal-card" role="dialog" aria-modal="true" aria-labelledby="growthTitle">
-    <header class="modal-head"><h2 id="growthTitle">🌱 성장 기록</h2><button class="modal-close" id="growthClose" type="button" aria-label="닫기">✕</button></header>
+    <header class="modal-head"><h2 id="growthTitle">🌱 독서·영어·놀이</h2><button class="modal-close" id="growthClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="growthBody"></div>
   </div>
 </div>
@@ -1993,8 +2108,8 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = clone(base[k]);
     for (k in other) if (Object.prototype.hasOwnProperty.call(other, k)) { if (!(k in out)) out[k] = clone(other[k]); }
     /* 포인트는 별도 타임스탬프 */
-    if (+kb.pointsU >= +ka.pointsU) out.points = kb.points;
-    else out.points = ka.points;
+    var ptsBase = (+kb.pointsU >= +ka.pointsU) ? kb : ka;
+    var ptsMerged = Math.max(0, Math.round(+ptsBase.points || 0));
     if (ka.growth || kb.growth) {
       var ga=ka.growth||{}, gb=kb.growth||{};
       out.growth={logs:mergeByKey(ga.logs,gb.logs,merged,'growth:',[]),praise:{}};
@@ -2002,6 +2117,12 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       for(gp in gpa) if(Object.prototype.hasOwnProperty.call(gpa,gp)) out.growth.praise[gp]=clone(gpa[gp]);
       for(gp in gpb) if(Object.prototype.hasOwnProperty.call(gpb,gp) && (!out.growth.praise[gp] || (+gpb[gp].u||0)>=(+out.growth.praise[gp].u||0))) out.growth.praise[gp]=clone(gpb[gp]);
     }
+    /* 아이가 누른 책(+1P) 로그는 항목 단위로 합쳐진다. 기준 기기의 책 권수와 합친 권수 차이만큼 포인트를 맞춰
+       두 기기에서 동시에 누른 책도 중복 없이·유실 없이 반영한다. */
+    var mergedBookN = countBookLogs(out.growth ? out.growth.logs : []);
+    var baseBookN = countBookLogs((ptsBase.growth && ptsBase.growth.logs) || []);
+    if (mergedBookN !== baseBookN) ptsMerged = Math.max(0, ptsMerged + (mergedBookN - baseBookN));
+    out.points = ptsMerged;
     out.plan = mergePlan(merged, ka.plan, kb.plan);
     out.tempItems = mergeByKey(ka.tempItems, kb.tempItems, merged, 'temp:', []);
     out.schedule = mergeByKey(ka.schedule, kb.schedule, merged, 'sched:', []);
@@ -2200,6 +2321,64 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   FD.rewardResolve = rewardResolve;
   FD.rewardBonus = rewardBonus;
 
+  /* 아이가 직접 누르는 책 한 권 기록 (+1P) — 한글책/영어책 */
+  var BOOK_TITLE_KO = '한글책 1권', BOOK_TITLE_EN = '영어책 1권';
+  function isBookLog(r) {
+    return !!(r && !r.deleted && r.type === 'reading' && (r.subType === 'ko' || r.subType === 'en') && +r.books >= 1);
+  }
+  function countBookLogs(logs) {
+    var n = 0;
+    if (!logs || !logs.length) return 0;
+    for (var i = 0; i < logs.length; i++) if (isBookLog(logs[i])) n += Math.max(1, Math.floor(+logs[i].books || 1));
+    return n;
+  }
+  function bookCounts(kid, dateKey) {
+    var g = growthData(kid), out = { ko: 0, en: 0 };
+    for (var i = 0; i < g.logs.length; i++) {
+      var r = g.logs[i];
+      if (!isBookLog(r) || r.date !== dateKey) continue;
+      var n = Math.max(1, Math.floor(+r.books || 1));
+      if (r.subType === 'en') out.en += n; else out.ko += n;
+    }
+    return out;
+  }
+  function bookAdd(kid, sub, now) {
+    if (sub !== 'ko' && sub !== 'en') return null;
+    now = +now || Date.now();
+    var tk = todayKey(new Date(now));
+    var logs = growthData(kid).logs;
+    var logId = randId('book-') + '-' + now;
+    var rwId = 'rw-' + logId;
+    var log = { id: logId, date: tk, type: 'reading', subType: sub, title: (sub === 'en' ? BOOK_TITLE_EN : BOOK_TITLE_KO), minutes: 0, books: 1, rewardId: rwId, u: now };
+    logs.push(log);
+    rewardData(kid).history.push({ id: rwId, title: log.title, price: 1, status: 'bonus', u: now, logId: logId, kind: 'reading' });
+    kid.points = (+kid.points || 0) + 1;
+    kid.pointsU = now;
+    kid.u = now;
+    return log;
+  }
+  /* 책 기록 1건 취소 + 포인트 -1P. 성공 1 / 기록 없음·이미 취소 -1 / 이미 사용한 포인트라 취소 불가 -2 */
+  function bookUndo(kid, logId, now) {
+    now = +now || Date.now();
+    var logs = growthData(kid).logs, target = null, i;
+    if (logId) {
+      for (i = logs.length - 1; i >= 0; i--) { if (logs[i] && logs[i].id === logId) { target = logs[i]; break; } }
+    } else {
+      for (i = logs.length - 1; i >= 0; i--) { if (isBookLog(logs[i])) { target = logs[i]; break; } }
+    }
+    if (!target || !isBookLog(target)) return -1;
+    if ((+kid.points || 0) < 1) return -2;
+    target.deleted = true; target.u = now;
+    var d = rewardData(kid);
+    for (i = d.history.length - 1; i >= 0; i--) {
+      if (d.history[i] && d.history[i].id === target.rewardId) { d.history[i].status = 'undone'; d.history[i].u = now; break; }
+    }
+    kid.points = Math.max(0, (+kid.points || 0) - 1);
+    kid.pointsU = now;
+    kid.u = now;
+    return 1;
+  }
+
   /* 성장 기록과 주간 리포트 (월요일~일요일, 실제 완료 기록 기준) */
   function growthData(kid) {
     if (!kid.growth || typeof kid.growth !== 'object') kid.growth = {};
@@ -2215,7 +2394,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   }
   function growthWeek(kid, offset, now) {
     now = now || new Date();
-    var start = addDays(now, -(now.getDay()+6)%7 + offset*7), days = [], counts = {reading:0,english:0,play:0}, mins={reading:0,english:0,play:0}, routines=0, habits=0, logs=[], g=growthData(kid);
+    var start = addDays(now, -(now.getDay()+6)%7 + offset*7), days = [], counts = {reading:0,english:0,play:0}, mins={reading:0,english:0,play:0}, books={ko:0,en:0}, routines=0, habits=0, logs=[], g=growthData(kid);
     for (var i=0;i<7;i++) {
       var key=todayKey(addDays(start,i)), completed=kid.completionsByDate && kid.completionsByDate[key] || {};
       var n=0,h=0,items=synthesize(kid,key,'auto').items, habitsIds={};
@@ -2228,15 +2407,23 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       var r=g.logs[k];
       if(r.date>=days[0].date && r.date<=days[6].date && Object.prototype.hasOwnProperty.call(counts,r.type) && !r.deleted){
         logs.push(r); counts[r.type]++; mins[r.type]+=+r.minutes||0;
+        if (r.type === 'reading' && +r.books >= 1) {
+          var bn = Math.max(1, Math.floor(+r.books || 1));
+          if (r.subType === 'en') books.en += bn; else if (r.subType === 'ko') books.ko += bn;
+        }
         for(var a=0;a<days.length;a++)if(days[a].date===r.date)days[a].activities++;
       }
     }
     logs.sort(function(a,b){return a.date===b.date ? (+b.u||0)-(+a.u||0) : a.date>b.date?-1:1;});
-    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||''};
+    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,books:books,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||''};
   }
   FD.growthData=growthData;
   FD.growthAdd=growthAdd;
   FD.growthWeek=growthWeek;
+  FD.bookAdd=bookAdd;
+  FD.bookUndo=bookUndo;
+  FD.bookCounts=bookCounts;
+  FD.isBookLog=isBookLog;
 
   FD.pad2 = pad2;
   FD.toMin = toMin;
@@ -2293,6 +2480,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   const DEVICE_KEY = 'fd_device_v1';
   const MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   const PIN_KEY = 'fd_pin_v1';
+  const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
   const APP_VERSION = '1.4.5';
@@ -2672,6 +2860,12 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   }
 
   let state = null;
+  let viewMode = 'all';   // 이 기기에서만 쓰는 보기 모드 (localStorage.fd_view_mode_v1)
+  function loadViewMode() {
+    try { const v = localStorage.getItem(VIEW_KEY) || ''; viewMode = (v && v !== 'all') ? v : 'all'; } catch (e) { viewMode = 'all'; }
+  }
+  function saveViewMode() { try { localStorage.setItem(VIEW_KEY, viewMode || 'all'); } catch (e) {} }
+  function viewModeValid(m) { return m === 'all' || state.kids.some(k => k.id === m); }
 
   function getDeviceId() {
     let id = '';
@@ -2895,11 +3089,22 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 
   /* ---------------- toast / stars ---------------- */
   let toastTimer = null;
-  function toast(msg) {
+  let toastActionFn = null;
+  function toast(msg, opts) {
     const t = $('#toast'); if (!t) return;
-    t.textContent = msg; t.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+    opts = opts || {};
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      toastActionFn = opts.onAction;
+      t.innerHTML = '<span class="toast-msg">' + esc(msg) + '</span><button type="button" class="toast-act" id="toastAct">' + esc(opts.actionLabel) + '</button>';
+      t.classList.add('on', 'has-action');
+      toastTimer = setTimeout(() => { t.classList.remove('on', 'has-action'); toastActionFn = null; }, opts.duration || 6000);
+    } else {
+      toastActionFn = null;
+      t.innerHTML = '<span class="toast-msg">' + esc(msg) + '</span>';
+      t.classList.add('on'); t.classList.remove('has-action');
+      toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+    }
   }
   function starBurst(x, y) {
     const emo = ['⭐', '✨', '💛', '🌟'];
@@ -2935,6 +3140,41 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   }
 
   /* ---------------- render: tabs / board ---------------- */
+  /* 보기 토글 [둘 다 | 첫째 | 둘째] — 기기별 저장 · 한 아이만 골라 크게 보기 */
+  function renderViewBar() {
+    const bar = $('#viewBar'); if (!bar) return;
+    if (!viewModeValid(viewMode)) { viewMode = 'all'; saveViewMode(); }
+    if (state.kids.length < 2) { bar.innerHTML = ''; bar.hidden = true; return; }
+    bar.hidden = false;
+    const allOn = viewMode === 'all';
+    let h = '<span class="vb-lbl">👀 보기</span><div class="vb-seg" role="tablist" aria-label="아이 보기 선택">';
+    h += '<button type="button" class="vbbtn' + (allOn ? ' on' : '') + '" data-view="all" role="tab" aria-selected="' + (allOn ? 'true' : 'false') + '">' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
+    state.kids.forEach(k => {
+      const on = viewMode === k.id;
+      h += '<button type="button" class="vbbtn' + (on ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + esc(k.avatar || '') + '</span>' + esc(k.name) + '</button>';
+    });
+    h += '</div>';
+    bar.innerHTML = h;
+  }
+  function applyViewMode() {
+    const board = $('#board'); if (!board) return;
+    const single = viewMode !== 'all' && viewModeValid(viewMode);
+    board.classList.toggle('view-single', single);
+    board.dataset.view = single ? viewMode : 'all';
+    $$('#board .kidcol').forEach(col => col.classList.toggle('view-on', single && col.dataset.kid === viewMode));
+  }
+  function setViewMode(mode) {
+    if (!viewModeValid(mode)) mode = 'all';
+    viewMode = mode;
+    saveViewMode();
+    if (mode !== 'all') {
+      state.ui.activeTab = mode;
+      state.ui.lastTab = mode;
+    }
+    saveLocal();
+    renderTabs(); renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
+  }
+
   function renderTabs() {
     const box = $('#kidTabs'); if (!box) return;
     if (state.ui.activeTab !== 'family' && state.ui.activeTab !== 'mom' && !state.kids.some(k => k.id === state.ui.activeTab)) {
@@ -2948,6 +3188,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     h += '<button type="button" class="tab' + (state.ui.activeTab === 'mom' ? ' on' : '') + '" data-tab="mom" style="--kc:#F4B79F"><span class="tab-av">👩</span><span>엄마</span></button>';
     h += '<button type="button" class="tab' + (state.ui.activeTab === 'family' ? ' on' : '') + '" data-tab="family" style="--kc:#F6DA7F"><span class="tab-av">🏠</span><span>가족</span></button>';
     box.innerHTML = h;
+    renderViewBar();
   }
 
   function routRowHTML(r) {
@@ -2998,10 +3239,23 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         '</div>' +
       '</div>' +
       FD.dialLegendHTML() +
+      (function () {
+        const tb = FD.bookCounts(kid, todayKey());
+        return '<div class="bookbar" role="group" aria-label="' + esc(kid.name) + ' 책 읽기 기록">' +
+          '<button type="button" class="bookbtn bookbtn-ko" data-book-add="ko" aria-label="' + esc(kid.name) + ' 한글책 1권 추가 (+1P)">' +
+            '<span class="bb-ico" aria-hidden="true">📕</span>' +
+            '<span class="bb-txt"><b class="bb-title">한글책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="ko">' + tb.ko + '</b>권</span></span>' +
+          '</button>' +
+          '<button type="button" class="bookbtn bookbtn-en" data-book-add="en" aria-label="' + esc(kid.name) + ' 영어책 1권 추가 (+1P)">' +
+            '<span class="bb-ico" aria-hidden="true">📘</span>' +
+            '<span class="bb-txt"><b class="bb-title">영어책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="en">' + tb.en + '</b>권</span></span>' +
+          '</button>' +
+        '</div>';
+      })() +
       '<div class="klists">' +
         '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-count">' + st.doneCount + '/' + st.total + '</span></div>' +
         '<ul class="rlist" data-rlist>' + (st.sorted.length ? st.sorted.map(routRowHTML).join('') : '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
-        '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">🎁 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">🌱 성장 기록</button></div>' +
+        '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">🎁 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">🌱 독서·영어·놀이</button></div>' +
         '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
         '<ul class="slist" data-slist>' + (kid.schedule || []).map(x => '<li class="sl" data-sid="' + esc(x.id) + '"><span class="sl-time">' + esc(x.time) + '</span><span class="sl-text">' + esc(x.text) + '</span></li>').join('') + '</ul>' +
       '</div>' +
@@ -3014,6 +3268,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     board.dataset.nk = String(nk);
     board.style.setProperty('--nk', String(nk));
     board.innerHTML = state.kids.map(kidCardHTML).join('');
+    applyViewMode();
   }
 
   function renderFamilyBar() {
@@ -4211,21 +4466,33 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   /* 활동 기록 및 주간 성장 리포트 */
   var growthKidId='', growthOffset=0;
   var growthLabels={reading:'📚 독서',english:'🔤 영어 노출',play:'🧩 발달놀이'};
+  function growthLogLabel(a) {
+    if (a && a.type === 'reading' && a.subType === 'en') return '📘 영어책';
+    if (a && a.type === 'reading' && a.subType === 'ko') return '📕 한글책';
+    return growthLabels[a && a.type] || '활동';
+  }
   function growthHTML(kid) {
     var w=FD.growthWeek(kid,growthOffset,new Date()), h='', day=['월','화','수','목','금','토','일'];
+    var tb=FD.bookCounts(kid,todayKey()), wkLbl=(growthOffset===0?'이번 주':'그 주');
     h+='<section class="growth-panel"><h3>책육아·엄마표 영어 기록</h3><div class="growth-form"><label>날짜<input id="growDate" type="date" value="'+todayKey()+'" max="'+todayKey()+'"></label><label>활동<select id="growType"><option value="reading">독서</option><option value="english">영어 노출</option><option value="play">발달놀이</option></select></label><label>활동 내용<input id="growNote" type="text" maxlength="80" placeholder="책 제목, 영상, 놀이 (선택)"></label><label>활동 시간 (분)<input id="growMinutes" type="number" min="0" max="600" value="0" placeholder="선택"></label></div><button class="growth-primary" type="button" data-growth-action="add">＋ 활동 기록하기</button></section>';
     h+='<section class="growth-panel"><h3>주간 성장 리포트</h3><div class="growth-week"><button type="button" data-growth-action="prev">이전 주</button><b>'+w.start.slice(5)+' ~ '+w.end.slice(5)+'</b><button type="button" data-growth-action="next"'+(growthOffset===0?' disabled':'')+'>다음 주</button></div>';
+    h+='<div class="growth-books" aria-label="책 읽은 권수">'+
+      '<div class="gb gb-ko"><small>📕 오늘 한글책</small><strong>'+tb.ko+'권</strong></div>'+
+      '<div class="gb gb-en"><small>📘 오늘 영어책</small><strong>'+tb.en+'권</strong></div>'+
+      '<div class="gb gb-ko"><small>📕 '+wkLbl+' 한글책</small><strong>'+w.books.ko+'권</strong></div>'+
+      '<div class="gb gb-en"><small>📘 '+wkLbl+' 영어책</small><strong>'+w.books.en+'권</strong></div>'+
+      '</div>';
     h+='<div class="growth-stats"><div><small>루틴 완료</small><strong>'+w.routines+'개</strong></div><div><small>생활습관·수면</small><strong>'+w.habits+'개</strong></div><div><small>독서</small><strong>'+w.counts.reading+'회</strong><span>'+w.minutes.reading+'분</span></div><div><small>영어 노출</small><strong>'+w.counts.english+'회</strong><span>'+w.minutes.english+'분</span></div><div><small>발달놀이</small><strong>'+w.counts.play+'회</strong><span>'+w.minutes.play+'분</span></div></div>';
     h+='<div class="growth-days">';
     for(var i=0;i<w.days.length;i++){var d=w.days[i];h+='<div><b>'+day[i]+'</b><small>'+d.date.slice(8)+'일</small><span>'+d.routines+'개</span><small>활동 '+d.activities+'회</small></div>';}
-    h+='</div><p class="growth-hint">루틴 완료 기록과 별도로 입력한 독서·영어·놀이를 집계해요. 생활습관은 현재 루틴 분류 기준이에요.</p>';
+    h+='</div><p class="growth-hint">루틴 완료 기록과 별도로 입력한 독서·영어·놀이를 집계해요. 생활습관은 현재 루틴 분류 기준이에요. 한글책·영어책 버튼으로 누른 책도 독서와 책 권수에 함께 들어가요.</p>';
     h+='<label class="growth-praise">이번 주 칭찬 한마디<textarea id="growthPraise" maxlength="240" rows="3" placeholder="스스로 해낸 일을 칭찬해 주세요">'+esc(typeof w.praise==='object'?w.praise.text:w.praise)+'</textarea></label><button class="growth-primary" type="button" data-growth-action="praise">칭찬 저장</button></section>';
     h+='<section class="growth-panel"><h3>이번 주 활동 기록</h3>';
     if(!w.logs.length)h+='<p class="growth-hint">아직 기록이 없어요. 작은 활동부터 한 번 기록해 보세요.</p>';
-    for(var j=0;j<w.logs.length;j++){var a=w.logs[j];h+='<div class="growth-log"><span><b>'+esc(growthLabels[a.type])+'</b><small>'+a.date.slice(5)+(a.minutes?' · '+a.minutes+'분':'')+'</small><span>'+esc(a.title||'활동 완료')+'</span></span><button type="button" class="btn btn-sm" data-growth-delete="'+esc(a.id)+'">삭제</button></div>';}
+    for(var j=0;j<w.logs.length;j++){var a=w.logs[j];h+='<div class="growth-log"><span><b>'+esc(growthLogLabel(a))+'</b><small>'+a.date.slice(5)+(a.books?' · '+a.books+'권':(a.minutes?' · '+a.minutes+'분':''))+'</small><span>'+esc(a.title||'활동 완료')+'</span></span><button type="button" class="btn btn-sm" data-growth-delete="'+esc(a.id)+'">삭제</button></div>';}
     return h+'</section>';
   }
-  function renderGrowth(){var kid=kidById(growthKidId);if(!kid)return;document.getElementById('growthTitle').textContent='🌱 '+kid.name+' 성장 기록';document.getElementById('growthBody').innerHTML=growthHTML(kid);}
+  function renderGrowth(){var kid=kidById(growthKidId);if(!kid)return;document.getElementById('growthTitle').textContent='🌱 '+kid.name+' 독서·영어·놀이';document.getElementById('growthBody').innerHTML=growthHTML(kid);}
   function openGrowth(kidId){growthKidId=kidId;growthOffset=0;renderGrowth();document.getElementById('growthModal').hidden=false;}
   function closeGrowth(){growthKidId='';document.getElementById('growthModal').hidden=true;}
   function bindGrowth(){
@@ -4245,9 +4512,9 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         var mon=FD.addDays(today,-((today.getDay()+6)%7)); growthOffset=Math.min(0,Math.floor((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-Date.UTC(mon.getFullYear(),mon.getMonth(),mon.getDate()))/604800000));
       }else if(act==='praise'){
         var w=FD.growthWeek(kid,growthOffset,new Date());d.praise[w.start]={text:String(document.getElementById('growthPraise').value||'').slice(0,240),u:now};
-      }else if(del){if(!window.confirm('이 활동 기록을 삭제할까요?'))return;for(var i=0;i<d.logs.length;i++)if(d.logs[i].id===del){d.logs[i].deleted=true;d.logs[i].u=now;break;}}
+      }else if(del){if(!window.confirm('이 활동 기록을 삭제할까요?'))return;for(var i=0;i<d.logs.length;i++)if(d.logs[i].id===del){if(FD.isBookLog(d.logs[i])){if(FD.bookUndo(kid,del,now)<0){toast('이미 사용한 포인트는 부모님에게 문의해 주세요');return;}}else{d.logs[i].deleted=true;d.logs[i].u=now;}break;}}
       else return;
-      kid.u=now;touch();renderGrowth();toast('성장 기록을 저장했어요');
+      kid.u=now;touch();renderGrowth();renderBoard();updateDynamic(new Date());toast('성장 기록을 저장했어요');
     });
     document.addEventListener('keydown',function(e){if(e.keyCode===27&&growthKidId)closeGrowth();});
   }
@@ -4296,7 +4563,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     h += '<h3>최근 교환·보너스 기록</h3>';
     for (var j = d.history.length - 1; j >= 0 && j >= d.history.length - 10; j--) {
       var r = d.history[j];
-      h += '<div class="reward-item"><span>' + esc(r.title) + '</span><b>' + (r.status === 'bonus' ? '+' + r.price + 'P' : r.status === 'approved' ? '-' + r.price + 'P' : r.status === 'pending' ? '승인 대기' : '거절') + '</b></div>';
+      h += '<div class="reward-item"><span>' + esc(r.title) + '</span><b>' + (r.status === 'bonus' ? '+' + r.price + 'P' : r.status === 'approved' ? '-' + r.price + 'P' : r.status === 'pending' ? '승인 대기' : r.status === 'undone' ? '취소' : '거절') + '</b></div>';
     }
     return h + '</div>';
   }
@@ -4317,6 +4584,36 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   function requestReward(kid, rewardId) {
     if (!kid || !FD.rewardRequest(kid, rewardId, Date.now())) { toast('포인트 또는 교환 신청을 확인해 주세요'); return; }
     touch(); softRefresh(); toast('🎁 부모님에게 교환을 신청했어요!');
+  }
+
+  /* 아이가 직접 누르는 📕 한글책 +1권 / 📘 영어책 +1권 — 기록 1건 + 포인트 +1P + ↩ 취소 토스트 */
+  function addBookReading(kidId, sub, btnEl) {
+    const kid = kidById(kidId); if (!kid) return;
+    if (sub !== 'ko' && sub !== 'en') return;
+    ensureAudio();
+    const log = FD.bookAdd(kid, sub, Date.now());
+    if (!log) { toast('책 기록을 저장하지 못했어요'); return; }
+    const counts = FD.bookCounts(kid, todayKey());
+    const n = sub === 'en' ? counts.en : counts.ko;
+    const label = sub === 'en' ? '📘 영어책' : '📕 한글책';
+    chime('done');
+    try { playClip('done_good'); } catch (e) {}
+    if (btnEl) { const rc = btnEl.getBoundingClientRect(); starBurst(rc.left + rc.width / 2, rc.top + Math.min(rc.height / 2, 28)); }
+    touch();
+    renderBoard();
+    updateDynamic(new Date());
+    const logId = log.id;
+    toast(label + ' 오늘 ' + n + '권째! +1P', {
+      actionLabel: '↩ 취소', duration: 6000,
+      onAction: () => {
+        const k = kidById(kidId); if (!k) return;
+        const r = FD.bookUndo(k, logId, Date.now());
+        if (r < 0) { toast(r === -2 ? '이미 사용한 포인트는 부모님에게 문의해 주세요' : '이미 취소된 기록이에요'); return; }
+        chime('soft');
+        touch(); renderBoard(); updateDynamic(new Date());
+        toast('↩ ' + label + ' 기록을 취소했어요 (-1P)');
+      }
+    });
   }
 
   function toggleDone(kidId, rid, btnEl) {
@@ -5638,8 +5935,24 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       if (b.dataset.tab === 'mom') { setMode('mom'); return; }
       if (state.ui.activeTab !== 'mom' && state.ui.activeTab !== 'family') state.ui.lastTab = state.ui.activeTab;
       state.ui.activeTab = b.dataset.tab;
+      if (b.dataset.tab !== 'family' && b.dataset.tab !== 'mom') { viewMode = b.dataset.tab; saveViewMode(); }   // 세로 탭 = 그 아이만 크게
       saveLocal();
       renderTabs(); renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
+    });
+
+    // 보기 토글 [둘 다 | 첫째 | 둘째] — 기기별 저장
+    const vb = $('#viewBar');
+    if (vb) vb.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-view]'); if (!b) return;
+      setViewMode(b.dataset.view);
+    });
+
+    // 토스트의 ↩ 취소 버튼
+    const toastEl = $('#toast');
+    if (toastEl) toastEl.addEventListener('click', (e) => {
+      if (!e.target.closest('#toastAct') || !toastActionFn) return;
+      const fn = toastActionFn; toastActionFn = null;
+      fn();
     });
 
     // landscape mode bar (아이들 보드 ↔ 엄마 일정)
@@ -5736,6 +6049,8 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     $('#board').addEventListener('click', (e) => {
       const sl = e.target.closest('.dial-slice');
       if (sl) { const col = sl.closest('.kidcol'); if (col) openDialDetail(col.dataset.kid, sl.getAttribute('data-rid')); return; }
+      const bookBtn = e.target.closest('[data-book-add]');
+      if (bookBtn) { const col = bookBtn.closest('.kidcol'); if (col) addBookReading(col.dataset.kid, bookBtn.dataset.bookAdd, bookBtn); return; }
       const growBtn = e.target.closest('[data-growth-open]');
       if (growBtn) { openGrowth(growBtn.dataset.growthOpen); return; }
       const rewardBtn = e.target.closest('[data-reward-open]');
@@ -6079,6 +6394,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   function init() {
     loadPin();
     loadState();
+    loadViewMode();
     weather = loadWeatherCache();
     preloadVoiceClips();
     bindEvents();

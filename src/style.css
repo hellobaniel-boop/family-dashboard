@@ -1179,3 +1179,116 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .growth-log{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:10px 0;border-top:1px solid #E7DCC2;font-size:14px}
 .growth-log small,.growth-log span span{display:block;color:#54665A;font-size:12px}
 @media (max-width:599px){#app .board[data-nk="2"] .kid-actions button{width:100%;margin:5px 0 0}}
+
+/* ============================================================
+   V1.4.6 · 보기 토글 [둘 다 | 첫째 | 둘째] (기기별 저장) + 📕 한글책 / 📘 영어책 +1P 버튼
+   ============================================================ */
+.viewbar{flex:0 0 auto; display:flex; align-items:center; gap:6px; min-height:32px; padding:0 2px}
+#app.mom-active .viewbar{display:none}
+.vb-lbl{font-size:12px; font-weight:800; color:var(--ink2); white-space:nowrap}
+.vb-seg{display:inline-flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:rgba(30,61,46,.07)}
+.vbbtn{display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:30px; padding:4px 14px; border-radius:999px; font-size:13.5px; font-weight:800; color:var(--ink2); white-space:nowrap; transition:background .15s, color .15s}
+.vbbtn:hover{color:var(--ink)}
+.vbbtn.on{background:var(--ink); color:#FFF4D6; box-shadow:var(--shadow-sm)}
+.vbbtn .vb-av{font-size:15px; line-height:1}
+
+/* 📕 한글책 +1권 · 📘 영어책 +1권 (아이 손가락용 큰 버튼) */
+.bookbar{display:flex; gap:8px; margin:6px 0 2px; flex:0 0 auto}
+.bookbtn{flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:8px; min-height:54px; padding:6px 10px; border-radius:14px; border:1.5px solid transparent; text-align:left; box-shadow:var(--shadow-sm); transition:transform .08s, filter .15s}
+.bookbtn:active{transform:scale(.965)}
+.bookbtn-ko{background:#FBE3DA; border-color:#EFB59F; color:#7A3A22}
+.bookbtn-en{background:#DFECF8; border-color:#A6C4E3; color:#23496E}
+.bookbtn .bb-ico{font-size:24px; line-height:1; flex:0 0 auto}
+.bookbtn .bb-txt{display:flex; flex-direction:column; min-width:0; line-height:1.15}
+.bookbtn .bb-title{display:block; font-size:17px; font-weight:800; white-space:nowrap}
+.bookbtn .bb-sub{display:block; font-size:12px; font-weight:700; opacity:.86; white-space:nowrap}
+.bookbtn .bb-sub b{font-weight:800}
+
+/* 보기 토글: 한 아이만 골라 전체 가로 폭으로 크게 */
+.board.view-single{grid-template-columns:minmax(0,1fr)}
+.board.view-single .kidcol{display:none}
+.board.view-single .kidcol.view-on{display:flex}
+#app .board.view-single[data-nk="2"], #app .board.view-single[data-nk="3"], #app .board.view-single[data-nk="4"]{grid-template-columns:minmax(0,1fr)}
+#app .board.view-single .kidcol{padding:14px 20px 12px; border-radius:22px}
+#app .board.view-single .kavatar{width:54px; height:54px; font-size:30px}
+#app .board.view-single .kname{font-size:30px}
+#app .board.view-single .kname .kage{font-size:15px}
+#app .board.view-single .kstats{font-size:15px; gap:10px; margin-top:3px}
+#app .board.view-single .kprog{height:6px; margin-top:7px}
+#app .board.view-single .know{gap:20px; margin-top:10px; min-height:0}
+#app .board.view-single .kdial{width:250px; height:250px}
+#app .board.view-single .know-eyebrow{font-size:13px}
+#app .board.view-single .know-title{font-size:38px}
+#app .board.view-single .know-sub, #app .board.view-single .know-next{font-size:15px}
+#app .board.view-single .dial-legend{font-size:12px}
+#app .board.view-single .bookbar{gap:12px; margin:10px 0 4px}
+#app .board.view-single .bookbtn{min-height:70px; padding:8px 16px; border-radius:18px}
+#app .board.view-single .bookbtn .bb-ico{font-size:32px}
+#app .board.view-single .bookbtn .bb-title{font-size:22px}
+#app .board.view-single .bookbtn .bb-sub{font-size:14px}
+#app .board.view-single .klists{margin-top:6px}
+#app .board.view-single .ksec-head h3{font-size:23px}
+#app .board.view-single .ksec-count{font-size:13px}
+#app .board.view-single .rt{min-height:52px; height:auto; padding:0 6px 0 14px}
+#app .board.view-single .rt-time{font-size:19px; flex:0 0 64px; width:64px}
+#app .board.view-single .rt-phase{font-size:13px; flex:0 0 44px; margin-right:6px; padding:4px 1px}
+#app .board.view-single .rt-title{font-size:22px; margin-right:8px}
+#app .board.view-single .rt-meta{flex:0 0 64px; width:64px; margin-right:10px}
+#app .board.view-single .rt-min{font-size:13px}
+#app .board.view-single .rt-timer{font-size:16px}
+#app .board.view-single .rt-start{width:96px; flex:0 0 96px; height:42px; font-size:15px; border-radius:11px}
+#app .board.view-single .rt-done{width:84px; flex:0 0 84px; height:42px; font-size:15px; border-radius:11px}
+#app .board.view-single .sl{font-size:14px; height:32px; padding:0 12px}
+#app .board.view-single .reward-open, #app .board.view-single .growth-open{min-height:42px; font-size:15px; padding:9px 16px}
+@media (orientation: landscape) and (min-width: 1200px){
+  #app .board.view-single .kdial{width:250px; height:250px}
+  #app .board.view-single .know-title{font-size:42px}
+  #app .board.view-single .rt{min-height:56px}
+  #app .board.view-single .rt-title{font-size:24px}
+}
+@media (orientation: portrait) and (min-width: 600px){
+  #app .board.view-single .kdial{width:270px; height:270px}
+}
+@media (orientation: portrait), (max-width: 899px){
+  #app .board.view-single .kidcol{display:none !important}
+  #app .board.view-single .kidcol.view-on{display:flex !important}
+  #app.fam-active .viewbar{display:none}
+}
+@media (max-width: 599px){
+  #app .board.view-single .kidcol{padding:10px 12px 8px}
+  #app .board.view-single .kavatar{width:44px; height:44px; font-size:24px}
+  #app .board.view-single .kname{font-size:24px}
+  #app .board.view-single .kstats{font-size:13px; gap:6px}
+  #app .board.view-single .kdial{width:196px; height:196px}
+  #app .board.view-single .know{gap:10px; margin-top:6px}
+  #app .board.view-single .know-title{font-size:28px}
+  #app .board.view-single .bookbar{gap:8px; margin:8px 0 2px}
+  #app .board.view-single .bookbtn{min-height:60px; padding:6px 8px; gap:5px; border-radius:14px}
+  #app .board.view-single .bookbtn .bb-ico{font-size:22px}
+  #app .board.view-single .bookbtn .bb-title{font-size:15px}
+  #app .board.view-single .bookbtn .bb-sub{font-size:11px}
+  #app .board.view-single .rt-btns{flex:0 0 100%; display:flex; gap:6px; margin-top:4px}
+  #app .board.view-single .rt-start, #app .board.view-single .rt-done{flex:1 1 0; width:auto; height:40px; font-size:14px}
+  /* 폰 2컬럼(둘 다)에서는 책 버튼을 위아래로 차곡차곡 */
+  #app .board:not(.view-single) .bookbar{flex-direction:column; gap:5px; margin:4px 0 2px}
+  #app .board:not(.view-single) .bookbtn{min-height:50px; padding:4px 6px; gap:4px; border-radius:11px}
+  #app .board:not(.view-single) .bookbtn .bb-ico{font-size:18px}
+  #app .board:not(.view-single) .bookbtn .bb-title{font-size:12.5px}
+  #app .board:not(.view-single) .bookbtn .bb-sub{font-size:10px}
+  .viewbar{min-height:36px}
+  .vb-lbl{display:none}
+  .vbbtn{min-height:34px; padding:5px 16px; font-size:14px}
+}
+
+/* ↩ 취소 토스트 버튼 */
+.toast.has-action{pointer-events:auto}
+.toast .toast-msg{vertical-align:middle}
+.toast .toast-act{display:inline-flex; align-items:center; justify-content:center; min-height:32px; margin-left:8px; padding:4px 12px; border-radius:999px; background:#FFF4D6; color:var(--ink); font-size:12.5px; font-weight:800; white-space:nowrap; vertical-align:middle}
+
+/* 주간 성장 리포트 · 한글책/영어책 권수 */
+.growth-books{display:flex; flex-wrap:wrap; margin:6px -3px 2px}
+.growth-books .gb{flex:1 1 40%; min-width:120px; margin:3px; padding:8px 10px; border-radius:10px; border:1px solid transparent}
+.growth-books .gb small{display:block; font-size:11.5px; font-weight:700; opacity:.82}
+.growth-books .gb strong{display:block; font-size:21px; line-height:1.2}
+.growth-books .gb-ko{background:#FBE9E2; border-color:#F0C4B3; color:#7A3A22}
+.growth-books .gb-en{background:#E3EEF9; border-color:#B7CFE8; color:#23496E}

@@ -820,3 +820,99 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .growth-log{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:10px 0;border-top:1px solid #E7DCC2;font-size:14px}
 .growth-log small,.growth-log span span{display:block;color:#54665A;font-size:12px}
 @media (max-width:599px){#app .board[data-nk="2"] .kid-actions button{width:100%;margin:5px 0 0}}
+
+/* ============================================================
+   V1.4.6 · 보기 토글 [둘 다 | 첫째 | 둘째] (기기별 저장) + 📕 한글책 / 📘 영어책 +1P 버튼
+   iOS 9.3.2: -webkit-flex 동반 · gap 없음 · CSS 변수 없음
+   ============================================================ */
+.viewbar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 30px; padding: 0 2px; }
+#app.mom-active .viewbar, #app.mom-active .viewbar * { display: none !important; }
+.vb-lbl { font-size: 12px; font-weight: 800; color: #4C5C52; white-space: nowrap; margin-right: 6px; }
+.vb-seg { display: inline-block; padding: 3px; border-radius: 999px; background: rgba(30,61,46,0.07); }
+.vbbtn { display: inline-block; min-height: 28px; padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #4C5C52; white-space: nowrap; background: transparent; }
+.vbbtn.on { background: #1E3D2E; color: #FFF4D6; }
+.vbbtn .vb-av { font-size: 14px; margin-right: 3px; }
+
+.bookbar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; margin: 5px 0 2px; }
+.bookbtn { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; min-height: 54px; padding: 6px 8px; border-radius: 13px; border: 1.5px solid transparent; text-align: left; margin-right: 8px; }
+.bookbtn:last-child { margin-right: 0; }
+.bookbtn-ko { background: #FBE3DA; border-color: #EFB59F; color: #7A3A22; }
+.bookbtn-en { background: #DFECF8; border-color: #A6C4E3; color: #23496E; }
+.bookbtn .bb-ico { font-size: 24px; line-height: 1; margin-right: 7px; }
+.bookbtn .bb-txt { display: block; min-width: 0; line-height: 1.15; }
+.bookbtn .bb-title { display: block; font-size: 17px; font-weight: 800; white-space: nowrap; }
+.bookbtn .bb-sub { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* 보기 토글: 한 아이만 골라 전체 가로 폭으로 크게 */
+.board.view-single .kidcol { display: none; }
+.board.view-single .kidcol.view-on { display: -webkit-flex; display: flex; -webkit-flex: 1 1 100%; flex: 1 1 100%; width: 100%; margin-right: 0; }
+#app .board.view-single .kidcol { padding: 8px 16px 8px; border-radius: 20px; }
+#app .board.view-single .kavatar { width: 46px; height: 46px; font-size: 25px; margin-right: 10px; }
+#app .board.view-single .kname { font-size: 27px; }
+#app .board.view-single .kname .kage { font-size: 14px; }
+#app .board.view-single .kstats { font-size: 14px; margin-top: 2px; }
+#app .board.view-single .kdial { width: 204px; height: 204px; }
+#app .board.view-single .know { min-height: 0; height: auto; margin-top: 4px; padding: 2px 8px; }
+#app .board.view-single .know-eyebrow { font-size: 13px; }
+#app .board.view-single .know-title { font-size: 36px; max-height: none; }
+#app .board.view-single .know-sub, #app .board.view-single .know-next { font-size: 14px; }
+#app .board.view-single .dial-legend { font-size: 11px; }
+#app .board.view-single .bookbar { margin: 6px 0 4px; }
+#app .board.view-single .bookbtn { min-height: 68px; padding: 8px 14px; border-radius: 17px; }
+#app .board.view-single .bookbtn .bb-ico { font-size: 30px; margin-right: 10px; }
+#app .board.view-single .bookbtn .bb-title { font-size: 21px; }
+#app .board.view-single .bookbtn .bb-sub { font-size: 14px; }
+#app .board.view-single .ksec-head h3 { font-size: 21px; }
+#app .board.view-single .rt { height: auto; min-height: 48px; padding: 0 4px 0 12px; }
+#app .board.view-single .rt-time { font-size: 17px; -webkit-flex-basis: 58px; flex-basis: 58px; width: 58px; }
+#app .board.view-single .rt-phase { -webkit-flex-basis: 42px; flex-basis: 42px; font-size: 12px; margin-right: 6px; }
+#app .board.view-single .rt-title { font-size: 20px; }
+#app .board.view-single .rt-meta { -webkit-flex-basis: 58px; flex-basis: 58px; width: 58px; margin-right: 8px; }
+#app .board.view-single .rt-min { font-size: 12px; }
+#app .board.view-single .rt-start { width: 84px; -webkit-flex-basis: 84px; flex-basis: 84px; height: 38px; font-size: 14px; }
+#app .board.view-single .rt-done { width: 74px; -webkit-flex-basis: 74px; flex-basis: 74px; height: 38px; font-size: 14px; }
+#app .board.view-single .reward-open, #app .board.view-single .growth-open { min-height: 40px; font-size: 14px; padding: 8px 15px; }
+
+@media (orientation: portrait) {
+  #app .board.view-single .kdial { width: 260px; height: 260px; }
+  #app .board.view-single .know-title { font-size: 38px; }
+  #app .board.view-single .kidcol { display: none; }
+  #app .board.view-single .kidcol.view-on { display: -webkit-flex; display: flex; }
+}
+@media (orientation: portrait), (max-width: 899px) {
+  #app .board.view-single .kidcol { display: none !important; }
+  #app .board.view-single .kidcol.view-on { display: -webkit-flex !important; display: flex !important; width: 100%; -webkit-flex: 1 1 100%; flex: 1 1 100%; margin-right: 0; }
+  #app.fam-active .viewbar { display: none !important; }
+}
+@media (max-width: 599px) {
+  #app .board.view-single .kidcol { padding: 8px 10px 8px; }
+  #app .board.view-single .kdial { width: 190px; height: 190px; }
+  #app .board.view-single .know-title { font-size: 27px; }
+  #app .board.view-single .kname { font-size: 22px; }
+  #app .board.view-single .bookbtn { min-height: 58px; padding: 6px 6px; }
+  #app .board.view-single .bookbtn .bb-ico { font-size: 21px; margin-right: 5px; }
+  #app .board.view-single .bookbtn .bb-title { font-size: 14px; }
+  #app .board.view-single .bookbtn .bb-sub { font-size: 10.5px; }
+  #app .board:not(.view-single) .bookbar { -webkit-flex-direction: column; flex-direction: column; }
+  #app .board:not(.view-single) .bookbtn { min-height: 50px; margin-right: 0; margin-bottom: 5px; padding: 4px 5px; }
+  #app .board:not(.view-single) .bookbtn:last-child { margin-bottom: 0; }
+  #app .board:not(.view-single) .bookbtn .bb-ico { font-size: 17px; margin-right: 4px; }
+  #app .board:not(.view-single) .bookbtn .bb-title { font-size: 12px; }
+  #app .board:not(.view-single) .bookbtn .bb-sub { font-size: 9.5px; }
+  .viewbar { min-height: 34px; }
+  .vb-lbl { display: none; }
+  .vbbtn { min-height: 32px; padding: 5px 14px; font-size: 13.5px; }
+}
+
+/* ↩ 취소 토스트 버튼 */
+.toast.has-action .toast-in { pointer-events: auto; }
+.toast .toast-msg { vertical-align: middle; }
+.toast .toast-act { display: inline-block; min-height: 30px; margin-left: 8px; padding: 4px 11px; border-radius: 99px; background: #FFF4D6; color: #1E3D2E; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+
+/* 주간 성장 리포트 · 한글책/영어책 권수 */
+.growth-books { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 6px -3px 2px; }
+.growth-books .gb { -webkit-flex: 1 1 40%; flex: 1 1 40%; min-width: 120px; margin: 3px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; }
+.growth-books .gb small { display: block; font-size: 11.5px; font-weight: 700; opacity: 0.82; }
+.growth-books .gb strong { display: block; font-size: 21px; line-height: 1.2; }
+.growth-books .gb-ko { background: #FBE9E2; border-color: #F0C4B3; color: #7A3A22; }
+.growth-books .gb-en { background: #E3EEF9; border-color: #B7CFE8; color: #23496E; }
