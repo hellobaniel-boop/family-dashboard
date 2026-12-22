@@ -757,11 +757,13 @@ with sync_playwright() as p:
     check('RRULE:FREQ=DAILY' in ics and 'CATEGORIES:하원' in ics, '매일 반복 RRULE:FREQ:DAILY · CATEGORIES')
     ctx.close()
 
-    # ================================================================ 9b) 음성 MP3 13종 HTTP 200 · SW 프리캐시
-    print('\n=== 9b) 음성 MP3 13종 HTTP 200 · sw.js 프리캐시 ===')
+    # ================================================================ 9b) 음성 MP3 18종 HTTP 200 · SW 프리캐시
+    print('\n=== 9b) 음성 MP3 18종 HTTP 200 · sw.js 프리캐시 ===')
     import urllib.request as _url
-    AUDIO13 = ['start_letsgo.mp3', 'start_start.mp3', 'start_go.mp3', 'cheer_hurry.mp3', 'cheer_fight.mp3', 'cheer_spurt.mp3',
-               'end_timeup.mp3', 'done_clear.mp3', 'done_good.mp3', 'done_perfect.mp3',
+    AUDIO13 = ['start_letsgo.mp3', 'start_start.mp3', 'start_go.mp3', 'start_go2.mp3', 'start_restart.mp3',
+               'cheer_hurry.mp3', 'cheer_fight.mp3', 'cheer_spurt.mp3',
+               'end_timeup.mp3', 'end_finish.mp3',
+               'done_clear.mp3', 'done_good.mp3', 'done_best.mp3', 'done_perfect.mp3', 'done_allclear.mp3',
                'mom_pickup_30.mp3', 'mom_drop_10.mp3', 'mom_alert.mp3']
     audio_status = []
     for f in AUDIO13:
@@ -771,10 +773,10 @@ with sync_playwright() as p:
             audio_status.append((f, r.status, len(data)))
         except Exception as e:
             audio_status.append((f, 0, str(e)))
-    check(len(audio_status) == 13 and all(s[1] == 200 and isinstance(s[2], int) and s[2] > 800 for s in audio_status),
-          'audio/*.mp3 13종 HTTP 200', [s for s in audio_status if s[1] != 200] or '%d개 · 총 %dKB' % (len(audio_status), sum(s[2] for s in audio_status) // 1024))
+    check(len(audio_status) == 18 and all(s[1] == 200 and isinstance(s[2], int) and s[2] > 800 for s in audio_status),
+          'audio/*.mp3 18종 HTTP 200', [s for s in audio_status if s[1] != 200] or '%d개 · 총 %dKB' % (len(audio_status), sum(s[2] for s in audio_status) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check(all(('./audio/' + f) in sw_txt for f in AUDIO13), 'sw.js 오프라인 프리캐시 목록에 audio 13종 포함')
+    check(all(('./audio/' + f) in sw_txt for f in AUDIO13), 'sw.js 오프라인 프리캐시 목록에 audio 18종 포함')
 
     browser.close()
 
@@ -819,7 +821,7 @@ sample_txt = sample.group(1) if sample else ''
 want_titles = ['등원 준비', '하원 시간', '오늘의 집안일', '저녁 준비']
 check(all(("'" + t + "'") in sample_txt for t in want_titles), '기본 샘플 제목 4개 모두 범용 문구', want_titles)
 check(not re.search(r'[가-힣]*어린이집|[가-힣]*유치원|[가-힣]*초등학교|[가-힣]*학원', sample_txt), '기본 샘플에 실제 기관명 없음')
-check("const VERSION = 'v6'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v6')
+check("const VERSION = 'v7'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v7')
 
 # ---------------------------------------------------------------- summary
 print('\n=== 콘솔 에러 ===')

@@ -221,7 +221,7 @@ with sync_playwright() as p:
     rowtxt = k1.locator('.rt').first.inner_text().replace('\n', ' ')
     check(all(x in rowtxt for x in need), '루틴 행 구성 [시간][루틴명][분][시작][완료]', rowtxt)
     check('지금' in k1.locator('.slist .sl.now').count().__str__() or k1.locator('.slist .sl').count() >= 3, '일정·동선 리스트', k1.locator('.slist').inner_text().replace('\n', ' '))
-    check('수요일 체육복' in page.inner_text('#familyBar'), '하단 가족 바 메모', page.inner_text('#familyBar').replace('\n', ' ')[:60])
+    check('다음 일정' in page.inner_text('#familyBar') and '수요일 체육복' not in page.inner_text('#familyBar') and page.locator('#familyBar .fb-memo').count() == 0, '하단 가족 바: 중복 메모 제거 · 엄마 다음 일정만', page.inner_text('#familyBar').replace('\n', ' ')[:60])
     check('D-3' in page.inner_text('#familyBar') and '크리스마스' in page.inner_text('#familyBar'), '하단 D-day 카운트다운', page.inner_text('#familyBar').replace('\n', ' ')[-30:])
     check(page.evaluate('document.documentElement.scrollHeight <= innerHeight + 1'), '1280×800 세로 넘침 없음')
     check(page.evaluate("document.fonts.check('16px Pretendard') && document.fonts.check('16px OwnglyphBerry')"), '브랜드 서체 로드(프리텐다드·온글잎 베리려원)')
@@ -585,7 +585,7 @@ with sync_playwright() as p:
     pd.locator('textarea[data-ff="memo"]').fill('이번 주 준비물: 체육복')
     pd.locator('textarea[data-ff="memo"]').dispatch_event('change')
     pd.wait_for_timeout(250)
-    check('체육복' in pd.inner_text('#familyBar') and pd.locator('.dday').count() == 2, '가족 메모·D-day 편집 반영', pd.inner_text('#familyBar').replace('\n', ' ')[:50])
+    check('체육복' not in pd.inner_text('#familyBar') and pd.locator('.dday').count() == 2 and '새 기념일' in pd.inner_text('#familyBar'), '가족 메모는 하단 바에서 빠지고 D-day 편집만 반영', pd.inner_text('#familyBar').replace('\n', ' ')[:50])
     # 화면·소리 탭
     pd.click('#settingsTabs button[data-stab="display"]'); pd.wait_for_timeout(300)
     ws = pd.inner_text('#wakeStatus'); check(any(k in ws for k in ['작동 중', '대기 중', '지원하지 않아요', '거절됐어요']), 'Wake Lock 상태 표시', ws)

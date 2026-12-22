@@ -497,22 +497,30 @@
     start_letsgo: './audio/start_letsgo.mp3',
     start_start: './audio/start_start.mp3',
     start_go: './audio/start_go.mp3',
+    start_go2: './audio/start_go2.mp3',
+    start_restart: './audio/start_restart.mp3',
     cheer_hurry: './audio/cheer_hurry.mp3',
     cheer_fight: './audio/cheer_fight.mp3',
     cheer_spurt: './audio/cheer_spurt.mp3',
     end_timeup: './audio/end_timeup.mp3',
+    end_finish: './audio/end_finish.mp3',
     done_clear: './audio/done_clear.mp3',
     done_good: './audio/done_good.mp3',
+    done_best: './audio/done_best.mp3',
     done_perfect: './audio/done_perfect.mp3',
+    done_allclear: './audio/done_allclear.mp3',
     mom_pickup_30: './audio/mom_pickup_30.mp3',
     mom_drop_10: './audio/mom_drop_10.mp3',
     mom_alert: './audio/mom_alert.mp3'
   };
+  /* 모든 랜덤 멘트 풀이 실제 MP3 클립에 1:1로 연결 (TTS 폴백으로 가는 문구 0건) */
   const LINE_CLIPS = {
-    '레츠고!': 'start_letsgo', '스타트!': 'start_start', '출발!': 'start_go',
+    '레츠고!': 'start_letsgo', '스타트!': 'start_start', '출발!': 'start_go', '고!': 'start_go2',
+    '다시 출발!': 'start_restart',
     '허리업!': 'cheer_hurry', '힘내!': 'cheer_fight', '스퍼트!': 'cheer_spurt',
-    '타임업!': 'end_timeup',
-    '클리어!': 'done_clear', '굿!': 'done_good', '퍼펙트!': 'done_perfect'
+    '타임업!': 'end_timeup', '끝!': 'end_finish',
+    '클리어!': 'done_clear', '굿!': 'done_good', '최고!': 'done_best',
+    '퍼펙트!': 'done_perfect', '올클리어!': 'done_allclear'
   };
   const clipEls = {};
   let mediaUnlocked = false;
@@ -642,8 +650,7 @@
     return '<li class="rt" data-rid="' + esc(r.id) + '">' +
       '<span class="rt-time">' + esc(r.time) + '</span>' +
       '<span class="rt-title">' + esc(r.title) + '</span>' +
-      '<span class="rt-min">' + (+r.min || 0) + '분</span>' +
-      '<span class="rt-timer" hidden>00:00</span>' +
+      '<span class="rt-meta"><span class="rt-min">' + (+r.min || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
       '<span class="rt-btns">' +
         '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">▶ 시작</button>' +
         '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
@@ -676,7 +683,7 @@
         '</div>' +
       '</div>' +
       '<div class="klists">' +
-        '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-sub">▶ 시작 · 완료를 누르면 ⭐ 적립!</span></div>' +
+        '<div class="ksec-head"><h3>오늘의 루틴</h3></div>' +
         '<ul class="rlist" data-rlist>' + st.sorted.map(routRowHTML).join('') + '</ul>' +
         '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
         '<ul class="slist" data-slist>' + (kid.schedule || []).map(x => '<li class="sl" data-sid="' + esc(x.id) + '"><span class="sl-time">' + esc(x.time) + '</span><span class="sl-text">' + esc(x.text) + '</span></li>').join('') + '</ul>' +
@@ -696,8 +703,7 @@
     const bar = $('#familyBar'); if (!bar) return;
     const memo = String(state.family.memo || '').trim();
     const days = state.family.ddays.slice().sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
-    bar.innerHTML = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">👩</span><span class="fb-mom-txt">' + esc(momPreviewText(new Date())) + '</span></button>' +
-      '<div class="fb-memo"><span class="pin">📌</span><span class="fb-memo-txt">' + esc(memo || '이번 주 메모를 적어 보세요 (⚙️ 부모 설정 > 가족)') + '</span></div>' +
+    bar.innerHTML = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">👩 다음 일정</span><span class="fb-mom-sep">·</span><span class="fb-mom-txt">' + esc(momPreviewText(new Date())) + '</span></button>' +
       '<div class="fb-days">' + days.map(d => {
         const info = ddayInfo(d.date);
         return '<span class="dday ' + info.cls + '"><span>' + esc(d.emoji || '📌') + ' ' + esc(d.label) + '</span><b>' + info.txt + '</b></span>';
@@ -730,9 +736,7 @@
     return rows.find(r => r.id === sid) || null;
   }
   function supLabInnerHTML(kidId, row) {
-    const rows = (state.supplies && state.supplies[kidId]) || [];
-    return '<button type="button" class="sup-badge sup-b-' + supLabelTone(row.label) + '" data-sup-label aria-label="' + esc(row.label) + ' 줄 이름 바꾸기" title="눌러서 줄 이름 바꾸기">' + esc(row.label) + '</button>' +
-      (rows.length > 1 ? '<button type="button" class="sup-x" data-sup-del="' + esc(row.id) + '" data-kid="' + esc(kidId) + '" aria-label="' + esc(row.label) + ' 줄 삭제" title="줄 삭제">✕</button>' : '');
+    return '<button type="button" class="sup-badge sup-b-' + supLabelTone(row.label) + '" data-sup-label aria-label="' + esc(row.label) + ' 줄 이름 바꾸기" title="눌러서 줄 이름 바꾸기">' + esc(row.label) + '</button>';
   }
   function supAria(kid, row, day, val) {
     return (kid ? kid.name : '') + ' ' + row.label + ' ' + SUPPLY_DAY_KO[day] + '요일 ' + (val ? val + ' · 눌러서 수정' : '비어 있음 · 눌러서 입력');
@@ -764,7 +768,6 @@
 
     let h = '<div class="sup-head">' +
       '<span class="sup-title">🎒 요일별 준비물</span>' +
-      '<span class="sup-hint">' + (todayCol ? '오늘: ' + esc(todayKo) + '요일 · 칸을 눌러 수정' : '주말 · 다음 주 월요일 준비') + '</span>' +
       '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '준비물 표 펼치기' : '준비물 표 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>' +
       '</div>';
     if (!collapsed) {
@@ -785,7 +788,6 @@
           if (ri === 0) {
             h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="--s-kc:' + c.main + '">' +
               '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
-              '<button type="button" class="sup-addrow" data-sup-add-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 준비물 줄 추가" title="' + esc(kid.name) + ' 줄 추가">＋ 줄</button>' +
               '</th>';
           }
           h += '<th class="sup-lab" scope="row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">' + supLabInnerHTML(kid.id, row) + '</th>';
@@ -1063,13 +1065,15 @@
           const dbTxt = done ? '✓ 완료' : '완료';
           if (db.textContent !== dbTxt) db.textContent = dbTxt;
         }
-        const tm = li.querySelector('.rt-timer'), bar = li.querySelector('.rt-bar b');
+        const tm = li.querySelector('.rt-timer'), bar = li.querySelector('.rt-bar b'), mn = li.querySelector('.rt-min');
         if (isRun) {
           const rem = Math.max(0, run.endsAt - now.getTime());
           tm.hidden = false; tm.textContent = fmtClockMs(rem);
+          if (mn) mn.hidden = true;
           if (bar) bar.style.width = Math.max(0, Math.min(100, rem / (run.totalMs || 1) * 100)).toFixed(1) + '%';
         } else {
           if (!tm.hidden) { tm.hidden = true; tm.textContent = ''; }
+          if (mn) mn.hidden = false;
           if (bar && bar.style.width !== '0%') bar.style.width = '0%';
         }
       });
@@ -1643,7 +1647,7 @@
 
   async function fetchWeather() {
     try {
-      const r = await fetch(WEATHER_URL, { cache: 'no-store' });
+      let r = await fetch(WEATHER_URL, { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       const cur = j.current || {}, daily = j.daily || {};
@@ -1671,7 +1675,7 @@
     if (wFetching) return;
     const now = Date.now();
     const stale = !weather || !weather.fetchedAt || (now - weather.fetchedAt > 30 * 60 * 1000);
-    const errRecent = weather && weather.ok === false && weather.errAt && (now - weather.errAt < 5 * 60 * 1000);
+    const errRecent = weather && weather.ok === false && weather.errAt && (now - weather.errAt < 60 * 1000);
     if (stale && !errRecent) {
       wFetching = true;
       fetchWeather().then(() => { wFetching = false; }).catch(() => { wFetching = false; });
@@ -1681,8 +1685,13 @@
   function renderWeather() {
     const box = $('#weatherBox'); if (!box) return;
     if (!weather || weather.temp === undefined) {
-      box.innerHTML = '<span class="w-ico">🌤️</span><div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>';
-      box.classList.remove('offline');
+      if (weather && weather.ok === false) {
+        box.innerHTML = '<span class="w-ico">🌥️</span><div class="w-main"><span class="w-desc">날씨를 불러오지 못했어요 · 잠시 후 다시 시도</span></div>';
+        box.classList.add('offline');
+      } else {
+        box.innerHTML = '<span class="w-ico">🌤️</span><div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>';
+        box.classList.remove('offline');
+      }
       return;
     }
     const info = WMO[weather.code] || ['🌡️', '날씨'];
@@ -2645,6 +2654,17 @@
   /* ---------------- events ---------------- */
   function bindEvents() {
     // header buttons
+    const wbox = $('#weatherBox');
+    if (wbox) {
+      wbox.style.cursor = 'pointer';
+      wbox.title = '날씨 다시 불러오기';
+      wbox.addEventListener('click', () => {
+        if (wFetching) return;
+        if (weather && weather.ok !== false && weather.fetchedAt && (Date.now() - weather.fetchedAt < 60 * 1000)) return;
+        wFetching = true;
+        fetchWeather().then(() => { wFetching = false; }).catch(() => { wFetching = false; });
+      });
+    }
     $('#btnNight').addEventListener('click', () => {
       if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
       else { state.ui.nightOverride = 'on'; }

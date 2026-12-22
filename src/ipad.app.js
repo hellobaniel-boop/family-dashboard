@@ -548,22 +548,30 @@
     start_letsgo: 'audio/start_letsgo.mp3',
     start_start: 'audio/start_start.mp3',
     start_go: 'audio/start_go.mp3',
+    start_go2: 'audio/start_go2.mp3',
+    start_restart: 'audio/start_restart.mp3',
     cheer_hurry: 'audio/cheer_hurry.mp3',
     cheer_fight: 'audio/cheer_fight.mp3',
     cheer_spurt: 'audio/cheer_spurt.mp3',
     end_timeup: 'audio/end_timeup.mp3',
+    end_finish: 'audio/end_finish.mp3',
     done_clear: 'audio/done_clear.mp3',
     done_good: 'audio/done_good.mp3',
+    done_best: 'audio/done_best.mp3',
     done_perfect: 'audio/done_perfect.mp3',
+    done_allclear: 'audio/done_allclear.mp3',
     mom_pickup_30: 'audio/mom_pickup_30.mp3',
     mom_drop_10: 'audio/mom_drop_10.mp3',
     mom_alert: 'audio/mom_alert.mp3'
   };
+  /* 모든 랜덤 멘트 풀이 실제 MP3 클립에 1:1로 연결 (TTS 폴백으로 가는 문구 0건) */
   var LINE_CLIPS = {
-    '레츠고!': 'start_letsgo', '스타트!': 'start_start', '출발!': 'start_go',
+    '레츠고!': 'start_letsgo', '스타트!': 'start_start', '출발!': 'start_go', '고!': 'start_go2',
+    '다시 출발!': 'start_restart',
     '허리업!': 'cheer_hurry', '힘내!': 'cheer_fight', '스퍼트!': 'cheer_spurt',
-    '타임업!': 'end_timeup',
-    '클리어!': 'done_clear', '굿!': 'done_good', '퍼펙트!': 'done_perfect'
+    '타임업!': 'end_timeup', '끝!': 'end_finish',
+    '클리어!': 'done_clear', '굿!': 'done_good', '최고!': 'done_best',
+    '퍼펙트!': 'done_perfect', '올클리어!': 'done_allclear'
   };
   var clipEls = {};
   var mediaUnlocked = false;
@@ -710,8 +718,7 @@
     return '<li class="rt" data-rid="' + esc(r.id) + '">' +
       '<span class="rt-time">' + esc(r.time) + '</span>' +
       '<span class="rt-title">' + esc(r.title) + '</span>' +
-      '<span class="rt-min">' + (parseInt(r.min, 10) || 0) + '분</span>' +
-      '<span class="rt-timer" hidden>00:00</span>' +
+      '<span class="rt-meta"><span class="rt-min">' + (parseInt(r.min, 10) || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
       '<span class="rt-btns">' +
         '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">▶ 시작</button>' +
         '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
@@ -751,7 +758,7 @@
         '</div>' +
       '</div>' +
       '<div class="klists">' +
-        '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-sub">▶ 시작 · 완료를 누르면 ⭐ 적립!</span></div>' +
+        '<div class="ksec-head"><h3>오늘의 루틴</h3></div>' +
         '<ul class="rlist" data-rlist>' + rows + '</ul>' +
         '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
         '<ul class="slist" data-slist>' + schHtml + '</ul>' +
@@ -775,8 +782,7 @@
     var memo = trimStr(state.family.memo || '');
     var days = state.family.ddays.slice(0);
     days.sort(function (a, b) { return String(a.date || '9999') < String(b.date || '9999') ? -1 : 1; });
-    var h = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">👩</span> <span class="fb-mom-txt">' + esc(momPreviewText(new Date())) + '</span></button>' +
-      '<div class="fb-memo"><span class="pin">📌</span><span class="fb-memo-txt">' + esc(memo || '이번 주 메모를 적어 보세요 (⚙️ 설정 > 가족)') + '</span></div>' +
+    var h = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">👩 다음 일정</span><span class="fb-mom-sep">·</span><span class="fb-mom-txt">' + esc(momPreviewText(new Date())) + '</span></button>' +
       '<div class="fb-days">';
     for (var i = 0; i < days.length; i++) {
       var info = ddayInfo(days[i].date);
@@ -822,9 +828,7 @@
     return findById(rows, sid);
   }
   function supLabInnerHTML(kidId, row) {
-    var rows = (state.supplies && state.supplies[kidId]) || [];
-    return '<button type="button" class="sup-badge sup-b-' + supLabelTone(row.label) + '" data-sup-label aria-label="' + esc(row.label) + ' 줄 이름 바꾸기" title="눌러서 줄 이름 바꾸기">' + esc(row.label) + '</button>' +
-      (rows.length > 1 ? '<button type="button" class="sup-x" data-sup-del="' + esc(row.id) + '" data-kid="' + esc(kidId) + '" aria-label="' + esc(row.label) + ' 줄 삭제" title="줄 삭제">✕</button>' : '');
+    return '<button type="button" class="sup-badge sup-b-' + supLabelTone(row.label) + '" data-sup-label aria-label="' + esc(row.label) + ' 줄 이름 바꾸기" title="눌러서 줄 이름 바꾸기">' + esc(row.label) + '</button>';
   }
   function supAria(kid, row, day, val) {
     return (kid ? kid.name : '') + ' ' + row.label + ' ' + SUPPLY_DAY_KO[day] + '요일 ' + (val ? val + ' · 눌러서 수정' : '비어 있음 · 눌러서 입력');
@@ -857,7 +861,6 @@
 
     var h = '<div class="sup-head">' +
       '<span class="sup-title">🎒 요일별 준비물</span>' +
-      '<span class="sup-hint">' + (todayCol ? '오늘: ' + esc(todayKo) + '요일 · 칸을 눌러 수정' : '주말 · 다음 주 월요일 준비') + '</span>' +
       '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '준비물 표 펼치기' : '준비물 표 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>' +
       '</div>';
     if (!collapsed) {
@@ -881,7 +884,6 @@
           if (ri === 0) {
             h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="border-left-color:' + c.main + '">' +
               '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
-              '<button type="button" class="sup-addrow" data-sup-add-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 준비물 줄 추가" title="' + esc(kid.name) + ' 줄 추가">＋ 줄</button>' +
               '</th>';
           }
           h += '<th class="sup-lab" scope="row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">' + supLabInnerHTML(kid.id, row) + '</th>';
@@ -1237,14 +1239,16 @@
           var dbTxt = done ? '✓ 완료' : '완료';
           if (db.textContent !== dbTxt) db.textContent = dbTxt;
         }
-        var tm = qs('.rt-timer', li), bar = qs('.rt-bar b', li);
+        var tm = qs('.rt-timer', li), bar = qs('.rt-bar b', li), mn = qs('.rt-min', li);
         if (isRun) {
           var rem2 = Math.max(0, run.endsAt - now.getTime());
           tm.hidden = false;
           tm.textContent = fmtClockMs(rem2);
+          if (mn) mn.hidden = true;
           if (bar) bar.style.width = Math.max(0, Math.min(100, rem2 / (run.totalMs || 1) * 100)).toFixed(1) + '%';
         } else {
           if (!tm.hidden) { tm.hidden = true; tm.textContent = ''; }
+          if (mn) mn.hidden = false;
           if (bar && bar.style.width !== '0%') bar.style.width = '0%';
         }
       }
@@ -1338,7 +1342,9 @@
     if (!state.settings.sound || !state.settings.tts) return;
     var key = momClipKey(it);
     if (key && clipEls[key] && playClip(key)) return;
-    if (!speak(momSpeechText(it))) playClip('mom_alert');
+    // 커스텀 제목: 한국어 TTS 음성이 있을 때만 speak, 없으면(미지원) mom_alert.mp3 재생 보장
+    if (pickKoVoice() && speak(momSpeechText(it))) return;
+    playClip('mom_alert');
   }
   function momAlertCardSub(it) {
     var rb = Math.max(0, Math.round(parseInt(it.remindBefore, 10) || 0));
@@ -1703,6 +1709,9 @@
 
   /* ---------------- weather (Open-Meteo · 남양주 다산동 · XHR) ---------------- */
   var WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=37.6249&longitude=127.1520&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  /* iOS 9.3.2는 Let's Encrypt(ISRG Root X1, iOS 10+)를 신뢰하지 않아 Open-Meteo 직접 요청의 TLS 검증이 실패해요.
+     → 실패하면 iOS 9가 신뢰하는 루트(GlobalSign 교차서명)를 쓰는 공개 프록시로 같은 Open-Meteo 응답을 1회 재시도 */
+  var WEATHER_PROXY = 'https://api.allorigins.win/get?url=';
   var WMO = {
     0: ['☀️', '맑음'], 1: ['🌤️', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'],
     45: ['🌫️', '안개'], 48: ['🌫️', '서리 안개'],
@@ -1725,8 +1734,10 @@
     try { localStorage.setItem(WEATHER_KEY, JSON.stringify(weather)); } catch (e24) {}
   }
 
-  function loadWeatherNow() {
+  function loadWeatherNow(opts) {
     if (wLoading) return;
+    opts = opts || {};
+    var viaProxy = !!opts.viaProxy;
     wLoading = true;
     var done = false;
     function finish() {
@@ -1736,43 +1747,55 @@
       saveWeatherCache();
       renderWeather();
     }
+    function applyJson(j) {
+      var cur = j.current || {}, daily = j.daily || {};
+      if (cur.temperature_2m === undefined || cur.temperature_2m === null) throw new Error('no data');
+      weather = {
+        ok: true,
+        temp: Math.round(cur.temperature_2m * 10) / 10,
+        feels: cur.apparent_temperature,
+        code: cur.weather_code,
+        hum: cur.relative_humidity_2m,
+        max: (daily.temperature_2m_max && daily.temperature_2m_max.length) ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
+        min: (daily.temperature_2m_min && daily.temperature_2m_min.length) ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
+        pop: (daily.precipitation_probability_max && daily.precipitation_probability_max.length) ? daily.precipitation_probability_max[0] : null,
+        time: String(cur.time || '').slice(11, 16),
+        fetchedAt: Date.now()
+      };
+    }
+    function fail() {
+      if (done) return;
+      // 1차 실패(Open-Meteo 직접 요청) → iOS 9가 신뢰하는 루트(GlobalSign 교차서명)로 프록시 1회 재시도
+      if (!viaProxy && !opts.noFallback) {
+        done = true;
+        wLoading = false;
+        loadWeatherNow({ viaProxy: true, noFallback: true });
+        return;
+      }
+      weather = extend(weather || {}, { ok: false, errAt: Date.now() });
+      finish();
+    }
     try {
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', WEATHER_URL, true);
+      xhr.open('GET', viaProxy ? (WEATHER_PROXY + encodeURIComponent(WEATHER_URL)) : WEATHER_URL, true);
       xhr.timeout = 15000;
       xhr.onreadystatechange = function () {
         if (xhr.readyState !== 4) return;
         if (xhr.status === 200) {
           try {
-            var j = JSON.parse(xhr.responseText);
-            var cur = j.current || {}, daily = j.daily || {};
-            if (cur.temperature_2m === undefined || cur.temperature_2m === null) throw new Error('no data');
-            weather = {
-              ok: true,
-              temp: Math.round(cur.temperature_2m * 10) / 10,
-              feels: cur.apparent_temperature,
-              code: cur.weather_code,
-              hum: cur.relative_humidity_2m,
-              max: (daily.temperature_2m_max && daily.temperature_2m_max.length) ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
-              min: (daily.temperature_2m_min && daily.temperature_2m_min.length) ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
-              pop: (daily.precipitation_probability_max && daily.precipitation_probability_max.length) ? daily.precipitation_probability_max[0] : null,
-              time: String(cur.time || '').slice(11, 16),
-              fetchedAt: Date.now()
-            };
-          } catch (e25) {
-            weather = extend(weather || {}, { ok: false, errAt: Date.now() });
-          }
-        } else {
-          weather = extend(weather || {}, { ok: false, errAt: Date.now() });
+            var j = viaProxy ? JSON.parse(JSON.parse(xhr.responseText).contents) : JSON.parse(xhr.responseText);
+            applyJson(j);
+            finish();
+            return;
+          } catch (e25) {}
         }
-        finish();
+        fail();
       };
-      xhr.onerror = function () { weather = extend(weather || {}, { ok: false, errAt: Date.now() }); finish(); };
-      xhr.ontimeout = xhr.onerror;
+      xhr.onerror = function () { fail(); };
+      xhr.ontimeout = function () { fail(); };
       xhr.send(null);
     } catch (e26) {
-      weather = extend(weather || {}, { ok: false, errAt: Date.now() });
-      finish();
+      fail();
     }
   }
 
@@ -1780,7 +1803,8 @@
     if (wLoading) return;
     var now = Date.now();
     var stale = !weather || !weather.fetchedAt || (now - weather.fetchedAt > 30 * 60 * 1000);
-    var errRecent = weather && weather.ok === false && weather.errAt && (now - weather.errAt < 5 * 60 * 1000);
+    // 실패 후 1분마다 자동 재시도 (직접 → 프록시 순)
+    var errRecent = weather && weather.ok === false && weather.errAt && (now - weather.errAt < 60 * 1000);
     if (stale && !errRecent) loadWeatherNow();
   }
 
@@ -2795,6 +2819,17 @@
   }
 
   function bindEvents() {
+    // 날씨를 밸꾹 누르면 즉시 다시 불러오기 (실패 안내 상태에서도 재시도)
+    var wbox = id('weatherBox');
+    if (wbox) {
+      wbox.style.cursor = 'pointer';
+      wbox.title = '날씨 다시 불러오기';
+      wbox.addEventListener('click', function () {
+        if (wLoading) return;
+        if (weather && weather.ok !== false && weather.fetchedAt && (Date.now() - weather.fetchedAt < 60 * 1000)) return;
+        loadWeatherNow();
+      });
+    }
     id('btnNight').addEventListener('click', function () {
       if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
       else { state.ui.nightOverride = 'on'; }

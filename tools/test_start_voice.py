@@ -35,16 +35,19 @@ RESULTS = []
 VOICES_SEEN = []   # 모든 페이지에서 관찰한 음성(클립→문구 · TTS 문구)
 
 AUDIO_FILES = [
-    'start_letsgo.mp3', 'start_start.mp3', 'start_go.mp3',
+    'start_letsgo.mp3', 'start_start.mp3', 'start_go.mp3', 'start_go2.mp3', 'start_restart.mp3',
     'cheer_hurry.mp3', 'cheer_fight.mp3', 'cheer_spurt.mp3',
-    'end_timeup.mp3', 'done_clear.mp3', 'done_good.mp3', 'done_perfect.mp3',
+    'end_timeup.mp3', 'end_finish.mp3',
+    'done_clear.mp3', 'done_good.mp3', 'done_best.mp3', 'done_perfect.mp3', 'done_allclear.mp3',
     'mom_pickup_30.mp3', 'mom_drop_10.mp3', 'mom_alert.mp3'
 ]
 CLIP_TO_TEXT = {
-    'start_letsgo.mp3': '레츠고!', 'start_start.mp3': '스타트!', 'start_go.mp3': '출발!',
+    'start_letsgo.mp3': '레츠고!', 'start_start.mp3': '스타트!', 'start_go.mp3': '출발!', 'start_go2.mp3': '고!',
+    'start_restart.mp3': '다시 출발!',
     'cheer_hurry.mp3': '허리업!', 'cheer_fight.mp3': '힘내!', 'cheer_spurt.mp3': '스퍼트!',
-    'end_timeup.mp3': '타임업!',
-    'done_clear.mp3': '클리어!', 'done_good.mp3': '굿!', 'done_perfect.mp3': '퍼펙트!',
+    'end_timeup.mp3': '타임업!', 'end_finish.mp3': '끝!',
+    'done_clear.mp3': '클리어!', 'done_good.mp3': '굿!', 'done_best.mp3': '최고!', 'done_perfect.mp3': '퍼펙트!',
+    'done_allclear.mp3': '올클리어!',
     'mom_pickup_30.mp3': '하원 30분 전!', 'mom_drop_10.mp3': '등원 10분 전!', 'mom_alert.mp3': '일정 시간!'
 }
 START_TEXTS = ['레츠고!', '스타트!', '출발!', '고!']
@@ -232,8 +235,8 @@ def new_page(browser, w=1280, h=800, **kw):
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
 
-    # ================================================================ 0) MP3 클립 13종 · SW 프리캐시
-    print('\n=== 0) MP3 클립 13종 HTTP 200 · sw.js 프리캐시 ===')
+    # ================================================================ 0) MP3 클립 18종 · SW 프리캐시
+    print('\n=== 0) MP3 클립 18종 HTTP 200 · sw.js 프리캐시 ===')
     ok_files = []
     for f in AUDIO_FILES:
         try:
@@ -242,11 +245,43 @@ with sync_playwright() as p:
             ok_files.append((f, r.status, len(data)))
         except Exception as e:
             ok_files.append((f, 0, str(e)))
-    check(len(ok_files) == 13 and all(x[1] == 200 and isinstance(x[2], int) and x[2] > 800 for x in ok_files),
-          'audio/*.mp3 13종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
+    check(len(ok_files) == 18 and all(x[1] == 200 and isinstance(x[2], int) and x[2] > 800 for x in ok_files),
+          'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 13종 포함')
-    check("const VERSION = 'v6'" in sw_txt, 'sw.js 캐시 VERSION v6')
+    check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
+    check("const VERSION = 'v7'" in sw_txt, 'sw.js 캐시 VERSION v7')
+
+    # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
+    import re as _re
+    def clip_mapping(src_name):
+        src = open(os.path.join(ROOT, 'src', src_name), encoding='utf-8').read()
+        def arr(name):
+            m = _re.search(name + r'\s*=\s*\[(.*?)\]', src, _re.S)
+            return _re.findall(r"'([^']+)'", m.group(1)) if m else []
+        pools = {
+            'START_LINES': arr('START_LINES'), 'TIMER_END_LINES': arr('TIMER_END_LINES'),
+            'CHEER5_LINES': arr('CHEER5_LINES'), 'SPRINT1_LINES': arr('SPRINT1_LINES'),
+            'DONE_NEXT_LINES': arr('DONE_NEXT_LINES'), 'DONE_ALL_LINES': arr('DONE_ALL_LINES'),
+            'RESUME': ['다시 출발!'],
+        }
+        lm = _re.search(r'LINE_CLIPS\s*=\s*\{(.*?)\};', src, _re.S)
+        vm = _re.search(r'VOICE_CLIPS\s*=\s*\{(.*?)\};', src, _re.S)
+        line_clips = dict(_re.findall(r"'([^']+)'\s*:\s*'([^']+)'", lm.group(1))) if lm else {}
+        voice_clips = dict(_re.findall(r"(\w+)\s*:\s*'[^']*?(audio/\w+\.mp3)'", vm.group(1))) if vm else {}
+        missing = []
+        for pname, items in pools.items():
+            for t in items:
+                k = line_clips.get(t)
+                fp = voice_clips.get(k) if k else None
+                if not fp or not os.path.exists(os.path.join(ROOT, fp)):
+                    missing.append((pname, t, k, fp))
+        for k, fp in voice_clips.items():
+            if not os.path.exists(os.path.join(ROOT, fp)):
+                missing.append(('VOICE_CLIPS', k, k, fp))
+        return pools, line_clips, missing
+    for _src in ['app.js', 'ipad.app.js']:
+        _pools, _lc, _miss = clip_mapping(_src)
+        check(len(_miss) == 0, '%s: 모든 랜덤 멘트 풀(%d종) → 실제 audio/*.mp3 1:1 매핑 · 누락 0건' % (_src, sum(len(v) for v in _pools.values())), _miss[:5] or '%d개 LINE_CLIPS' % len(_lc))
 
     # ================================================================ 1) 시작 멘트 · 즉시 재생
     print('\n=== 1) ▶ 시작 클릭 즉시 1단어 음성(MP3 클립) ===')
@@ -282,9 +317,8 @@ with sync_playwright() as p:
     start_click(page)  # 재개
     s_res = spy(page)
     sp_res = [c for c in s_res['calls'] if c.get('type') == 'speak']
-    check(len(sp_res) == 1 and sp_res[0].get('text') == '다시 출발!', '재개 멘트 "다시 출발!" (짧은 TTS 폴백)', [c.get('text') for c in sp_res])
-    check(bool(sp_res) and 1.05 <= float(sp_res[0].get('rate') or 0) <= 1.1, 'TTS rate 1.05~1.1 (답답하지 않게)', sp_res[0].get('rate') if sp_res else '-')
-    check(bool(sp_res) and sp_res[0].get('lang') == 'ko-KR' and sp_res[0].get('voiceLang') == 'ko-KR', 'TTS 한국어 설정(ko-KR · 한국어 보이스)', '%s / %s' % (sp_res[0].get('lang'), sp_res[0].get('voiceLang')) if sp_res else '-')
+    check(s_res['clips'] == ['start_restart.mp3'] and len(sp_res) == 0, '재개 멘트 "다시 출발!" → MP3 클립 start_restart.mp3 (TTS 폴백 없음)', s_res['clips'] + [c.get('text') for c in sp_res])
+    check(voice_of(page) == ['다시 출발!'], '재개 음성 문구 = "다시 출발!"', voice_of(page))
     check(s_res['hz'] == [659, 880, 1319], '재개 때도 게임 스타트 효과음', s_res['hz'])
     fix_random(page)
 

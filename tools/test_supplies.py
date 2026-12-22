@@ -195,7 +195,7 @@ with sync_playwright() as p:
 
     check(A.locator('#suppliesPanel').is_visible(), '준비물 표 표시')
     check(A.inner_text('.sup-title') == '🎒 요일별 준비물', '헤더 제목', A.inner_text('.sup-title'))
-    check(A.inner_text('.sup-hint') == '오늘: 화요일 · 칸을 눌러 수정', '헤더 오늘 안내', A.inner_text('.sup-hint'))
+    check(A.inner_text('.sup-title') == '🎒 요일별 준비물' and A.locator('.sup-hint').count() == 0, '헤더 제목(잔글씨 안내 제거)', A.locator('.sup-hint').count())
     check('접기' in A.inner_text('[data-sup-toggle]') and A.get_attribute('[data-sup-toggle]', 'aria-expanded') == 'true', '▾ 접기 토글(펼침 상태)', A.inner_text('[data-sup-toggle]'))
 
     box = A.evaluate("""() => {
@@ -306,10 +306,17 @@ with sync_playwright() as p:
     A.wait_for_timeout(800)
     check(cell('k1', 0, 'tue') == '줄넘기' and cell('k2', 0, 'tue') == '체육복' and cell('k1', 1, 'tue') == '물병' and A.locator('.sup-row[data-kid="k1"]').nth(2).locator('.sup-badge').inner_text() == '특별메모', '새로고침 후 편집·라벨 유지')
 
-    # ＋ 줄 추가 (둘째)
-    A.locator('[data-sup-add-kid="k2"]').click()
+    # ＋ 줄 추가 / ✕ 삭제는 ⚙️ 설정 > 준비물에서 (메인 보드는 셀 클릭 수정 전용)
+    check(A.locator('.sup-x').count() == 0 and A.locator('.sup-addrow').count() == 0 and A.locator('[data-sup-add-kid]').count() == 0, '메인 보드에서 ✕·＋줄 버튼 제거', '')
+    A.click('#btnSettings')
+    A.wait_for_timeout(300)
+    A.click('[data-sel-kid="k2"]')
     A.wait_for_timeout(250)
-    check(A.locator('.sup-row').count() == 7 and A.locator('.sup-kid[data-kid="k2"]').get_attribute('rowspan') == '4', '둘째 ＋ 줄 → 7줄 · rowspan=4', 'rows=%d rowspan=%s' % (A.locator('.sup-row').count(), A.locator('.sup-kid[data-kid="k2"]').get_attribute('rowspan')))
+    A.click('[data-add-srow]')
+    A.wait_for_timeout(250)
+    A.click('#settingsClose')
+    A.wait_for_timeout(250)
+    check(A.locator('.sup-row').count() == 7 and A.locator('.sup-kid[data-kid="k2"]').get_attribute('rowspan') == '4', '설정 ＋줄 → 둘째 4줄 · rowspan=4', 'rows=%d rowspan=%s' % (A.locator('.sup-row').count(), A.locator('.sup-kid[data-kid="k2"]').get_attribute('rowspan')))
     new_row = A.locator('.sup-row[data-kid="k2"]').nth(3)
     check(new_row.locator('.sup-badge').inner_text() == '메모', '새 줄 기본 라벨 = 메모', new_row.locator('.sup-badge').inner_text())
     new_row.locator('.sup-cell[data-day="wed"]').click()
@@ -319,9 +326,15 @@ with sync_playwright() as p:
     A.wait_for_timeout(150)
     check(cell('k2', 3, 'wed') == '특별 준비물' and len(state_of(A)['supplies']['k2']) == 4, '새 줄 칸 입력 저장', cell('k2', 3, 'wed'))
     # ✕ 삭제 (내용 있는 줄 → confirm 자동 수락)
-    new_row.locator('.sup-x').click()
+    A.click('#btnSettings')
+    A.wait_for_timeout(300)
+    A.click('[data-sel-kid="k2"]')
     A.wait_for_timeout(250)
-    check(A.locator('.sup-row').count() == 6 and A.locator('.sup-kid[data-kid="k2"]').get_attribute('rowspan') == '3' and len(state_of(A)['supplies']['k2']) == 3, '줄 ✕ 삭제 → 6줄 복귀', A.locator('.sup-row').count())
+    A.locator('#settingsSupplies .sup-ed').nth(3).locator('.ed-del').click()
+    A.wait_for_timeout(300)
+    A.click('#settingsClose')
+    A.wait_for_timeout(250)
+    check(A.locator('.sup-row').count() == 6 and A.locator('.sup-kid[data-kid="k2"]').get_attribute('rowspan') == '3' and len(state_of(A)['supplies']['k2']) == 3, '설정에서 줄 삭제 → 6줄 복귀', A.locator('.sup-row').count())
 
     # ▾ 접기 / 유지 / 펼치기
     A.locator('[data-sup-toggle]').click()
@@ -588,7 +601,7 @@ with sync_playwright() as p:
     attach(S, 'saturday')
     S.goto(URL, wait_until='networkidle')
     S.wait_for_timeout(800)
-    check('주말' in S.inner_text('.sup-hint') and S.locator('.sup-dayh.today').count() == 0 and S.locator('.sup-cell.today').count() == 0, '토요일: 오늘 열 강조 없음·주말 안내', S.inner_text('.sup-hint'))
+    check(S.locator('.sup-hint').count() == 0 and S.locator('.sup-dayh.today').count() == 0 and S.locator('.sup-cell.today').count() == 0, '토요일: 오늘 열 강조 없음', S.locator('.sup-dayh').count())
     check(S.locator('.sup-row').count() == 6 and S.inner_text('.sup-dayh >> nth=0') == '월', '토요일: 월~금 표는 그대로(다음 주 준비)')
     ctxS.close()
 
@@ -647,10 +660,10 @@ m = re.search(r'function defaultSampleSupplies\(\) \{(.*?)\n  \}', appjs, re.S)
 sup_sample = m.group(1) if m else ''
 check(bool(sup_sample) and not re.search(r'어린이집|유치원|초등학교|학원', sup_sample), '준비물 기본 샘플에 실제 기관명 없음')
 check(all(x in sup_sample for x in ["'복장'", "'준비물'", "'행사·메모'", "'단정복'", "'체육복'", "'줄넘기'", "'낮잠이불'", "'방과후 공개수업'", "'생일파티'"]), '준비물 기본 샘플 = 범용 문구 9종')
-check("const VERSION = 'v6'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v6')
+check("const VERSION = 'v7'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v7')
 
 # 기존 테스트 버전 체크도 v4 기준
-check("const VERSION = 'v6'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v6'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v6로 갱신')
+check("const VERSION = 'v7'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v7'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v7로 갱신')
 
 print('\n=== 콘솔 에러 ===')
 print('console errors:', len(console_errors), console_errors[:10])

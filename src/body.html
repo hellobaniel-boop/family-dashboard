@@ -13,6 +13,12 @@
       <span class="w-ico">🌤️</span>
       <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
     </div>
+    <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
+      <div class="modeseg">
+        <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true">👶 아이들 보드</button>
+        <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false">👩 엄마 일정</button>
+      </div>
+    </div>
     <div class="topbtns">
       <span id="syncBadge" class="syncbadge" hidden title="실시간 동기화"><span class="sb-ico">☁️</span><span class="sb-txt">동기화됨</span></span>
       <button id="btnNight" class="tbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico">🌙</span><span class="tb-txt">야간 모드</span></button>
@@ -24,13 +30,6 @@
 
   <div class="callout" id="calloutBar" role="status" aria-live="polite">
     <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
-  </div>
-
-  <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
-    <div class="modeseg">
-      <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true">👶 아이들 보드</button>
-      <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false">👩 엄마 일정</button>
-    </div>
   </div>
 
   <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>

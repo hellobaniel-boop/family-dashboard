@@ -154,7 +154,8 @@ with sync_playwright() as p:
     # 🎒 준비물 표
     check(page.locator('#suppliesPanel').is_visible() and page.locator('.sup-row').count() == 6, '🎒 요일별 준비물 6줄', page.locator('.sup-row').count())
     check(page.locator('.sup-cell.today').count() == 6 and page.locator('.sup-dayh.today').inner_text() == '화', '오늘(화) 열 강조 6칸', page.locator('.sup-cell.today').count())
-    check(page.inner_text('.sup-title') == '🎒 요일별 준비물' and page.inner_text('.sup-hint') == '오늘: 화요일 · 칸을 눌러 수정', '준비물 제목·안내', page.inner_text('.sup-hint'))
+    check(page.inner_text('.sup-title') == '🎒 요일별 준비물' and page.locator('.sup-hint').count() == 0 and '접기' in page.inner_text('[data-sup-toggle]'), '준비물 제목 + 잔글씨 안내 제거(간결한 헤더)', page.inner_text('[data-sup-toggle]'))
+    check(page.locator('.sup-x').count() == 0 and page.locator('.sup-addrow').count() == 0, '메인 보드에서 ✕·＋줄 버튼 제거(설정>준비물에서만 편집)', '')
     check(page.locator('.sup-row.kid-sep').count() == 1 and page.evaluate("document.querySelectorAll('.sup-row')[3].className.indexOf('kid-sep') >= 0"), '첫째↔둘째 블록 경계 행에 kid-sep', page.locator('.sup-row.kid-sep').count())
     sep = page.evaluate("""(function () {
       var r = document.querySelector('.sup-row.kid-sep');
@@ -196,7 +197,7 @@ with sync_playwright() as p:
     kl = page.evaluate("Array.prototype.map.call(document.querySelectorAll('.klists'), function (e) { return [e.scrollHeight, e.clientHeight]; })")
     check(all(a <= b + 1 for a, b in kl), '아이 카드 내부 스크롤 없이 깔끔', str(kl))
     fb = page.inner_text('#familyBar').replace('\n', ' ')
-    check('수요일 체육복' in fb and '크리스마스' in fb and 'D-3' in fb and '11:00' in fb, '하단 가족 바: 엄마 다음 일정 + 주간 메모 + D-day', fb[:110])
+    check('11:00' in fb and '크리스마스' in fb and 'D-3' in fb and '다음 일정' in fb and '수요일 체육복' not in fb, '하단 가족 바: 엄마 다음 일정 + D-day (중복 메모 제거)', fb[:110])
     page.screenshot(path=os.path.join(OUT, 'ipad3_1024x768.png'))
     print('  saved ipad3_1024x768.png')
 
@@ -560,13 +561,29 @@ with sync_playwright() as p:
 
     # =================================================================== 6. 날씨 실패 깔끔 안내
     print('\n=== 6) 날씨 실패 시 깔끔 안내 ===')
+    # 6a) iOS 9 인증서 문제 대안: 직접 요청(Open-Meteo) 실패 → iOS 9가 신뢰하는 루트(GlobalSign 교차서명)의 프록시로 1회 자동 재시도 → 성공
     ctx = new_ctx(browser, 1024, 768)
     ctx.route('**/api.open-meteo.com/**', lambda route: route.abort())
+    px = []
+    ctx.route('**/api.allorigins.win/**', lambda route: (px.append(route.request.url), route.fulfill(status=200, content_type='application/json', body=json.dumps({'contents': json.dumps({'current': {'time': '2026-12-22T15:00', 'temperature_2m': 4.2, 'weather_code': 1}, 'daily': {'temperature_2m_max': [5.8], 'temperature_2m_min': [-3.1], 'precipitation_probability_max': [10]}})})), None)[2])
+    page = ctx.new_page()
+    attach(page, 'weather-proxy')
+    page.clock.install(time=datetime.datetime(2026, 12, 22, 10, 35, 20))
+    page.goto(URL, wait_until='domcontentloaded')
+    page.wait_for_timeout(1800)
+    wpx = page.inner_text('#weatherBox').replace('\n', ' ')
+    check(len(px) >= 1 and 'allorigins' in px[0] and '4.2°' in wpx and '최고' in wpx, 'iOS 9 대책: 직접 실패 → 프록시 1회 자동 재시도로 날씨 표시', wpx + ' / ' + str(len(px)))
+    ctx.close()
+
+    # 6b) 직접·프록시 모두 실패 → 깔끔한 안내(점선 offline)
+    ctx = new_ctx(browser, 1024, 768)
+    ctx.route('**/api.open-meteo.com/**', lambda route: route.abort())
+    ctx.route('**/api.allorigins.win/**', lambda route: route.abort())
     page = ctx.new_page()
     attach(page, 'weather-fail')
     page.clock.install(time=datetime.datetime(2026, 12, 22, 10, 35, 20))
     page.goto(URL, wait_until='domcontentloaded')
-    page.wait_for_timeout(2200)
+    page.wait_for_timeout(2600)
     wfail = page.inner_text('#weatherBox').replace('\n', ' ')
     check('불러오지 못했어요' in wfail, '날씨 실패 → 깔끔한 안내 문구', wfail)
     check('offline' in (page.locator('#weatherBox').get_attribute('class') or ''), '날씨 실패 표시(점선 offline)', '')
@@ -645,7 +662,7 @@ with sync_playwright() as p:
 print('\nconsole errors:', len(console_errors), console_errors[:5])
 print('page errors:', len(page_errors), page_errors[:5])
 # 날씨 실패 테스트에서 의도적으로 차단한 XHR의 브라우저 네트워크 로그(ERR_FAILED)는 제외
-real_console_errors = [e for e in console_errors if not (e[0] == 'weather-fail' and 'ERR_FAILED' in e[1])]
+real_console_errors = [e for e in console_errors if not (e[0] in ('weather-fail', 'weather-proxy') and 'ERR_FAILED' in e[1])]
 check(len(real_console_errors) == 0 and len(page_errors) == 0, '콘솔/페이지 에러 0건 (의도적 날씨 차단 ERR_FAILED 제외)', str(real_console_errors[:3]))
 
 passed = sum(1 for r in RES if r[0])
