@@ -1575,3 +1575,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .sl{font-size:10px; height:20px; padding:0 6px}
   .sl.now::before{font-size:9px; padding:0 3px}
 }
+
+/* ---------- 투아이 아이콘 (GIPHY twoaimom 스타일 · 모노라인 + 파스텔 포인트) ---------- */
+.ti{display:inline-block; width:1em; height:1em; vertical-align:middle; flex:0 0 auto; overflow:visible}
+.modebtn .mb-ico, .settings-tabs button .st-ico{display:inline-block; vertical-align:middle; line-height:1; margin-right:4px}

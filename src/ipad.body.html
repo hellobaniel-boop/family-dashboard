@@ -2,7 +2,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-icon">🏠</span>
+      <span class="brand-icon" data-ico="home" data-isize="22"></span>
       <span class="brand-name">우리집 대시보드</span>
     </div>
     <div class="clockbox">
@@ -10,25 +10,25 @@
       <div class="clock-date" id="clockDate">날짜를 불러오는 중…</div>
     </div>
     <div class="weather" id="weatherBox" aria-live="off">
-      <span class="w-ico">🌤️</span>
+      <span class="w-ico" data-ico="partly" data-isize="24"></span>
       <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
     </div>
     <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
       <div class="modeseg">
-        <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true">👶 아이들 보드</button>
-        <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false">👩 엄마 일정</button>
+        <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true"><span class="mb-ico" data-ico="baby" data-isize="15"></span>아이들 보드</button>
+        <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false"><span class="mb-ico" data-ico="mom" data-isize="15"></span>엄마 일정</button>
       </div>
     </div>
     <div class="topbtns">
-      <span id="syncBadge" class="syncbadge" hidden title="실시간 동기화"><span class="sb-ico">☁️</span><span class="sb-txt">동기화됨</span></span>
-      <button id="btnNight" class="tbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico">🌙</span><span class="tb-txt">야간</span></button>
-      <button id="btnSettings" class="tbtn" type="button" title="부모 설정"><span class="tb-ico">⚙️</span><span class="tb-txt">설정</span></button>
-      <button id="btnSound" class="tbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico">🔊</span><span class="tb-txt">소리</span></button>
+      <span id="syncBadge" class="syncbadge" hidden title="실시간 동기화"><span class="sb-ico" data-ico="cloud" data-isize="13"></span><span class="sb-txt">동기화됨</span></span>
+      <button id="btnNight" class="tbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico" data-ico="moon" data-isize="15"></span><span class="tb-txt">야간</span></button>
+      <button id="btnSettings" class="tbtn" type="button" title="부모 설정"><span class="tb-ico" data-ico="gear" data-isize="15"></span><span class="tb-txt">설정</span></button>
+      <button id="btnSound" class="tbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico" data-ico="soundOn" data-isize="15"></span><span class="tb-txt">소리</span></button>
     </div>
   </header>
 
   <div class="callout" id="calloutBar" role="status" aria-live="polite">
-    <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
+    <span class="callout-ico" data-ico="megaphone" data-isize="18"></span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
   </div>
 
   <!-- 세로·폰: 통합 탭 한 줄 (가족·엄마 포함) / 가로: 보기 토글 한 줄 -->
@@ -58,7 +58,7 @@
 <div class="supmodal" id="supModal" hidden role="dialog" aria-modal="true" aria-labelledby="supModalTitle">
   <div class="supmodal-card">
     <div class="supmodal-head">
-      <h2 id="supModalTitle">🎒 하루일정&amp;준비물 · 7일 표</h2>
+      <h2 id="supModalTitle"><span data-ico="backpack" data-isize="20"></span> 하루일정&amp;준비물 · 7일 표</h2>
       <button type="button" class="supmodal-close" data-sup-close-table aria-label="7일 표 닫기">✕</button>
     </div>
     <div class="supmodal-body" id="supModalBody"></div>
@@ -78,7 +78,7 @@
 <!-- 아이별 활동기록 · 성장 리포트 -->
 <div class="modal" id="growthModal" hidden>
   <div class="modal-card growth-modal-card" role="dialog" aria-modal="true" aria-labelledby="growthTitle">
-    <header class="modal-head"><h2 id="growthTitle">🌱 독서·영어·놀이</h2><button class="modal-close" id="growthClose" type="button" aria-label="닫기">✕</button></header>
+    <header class="modal-head"><h2 id="growthTitle"><span data-ico="sprout" data-isize="20"></span> 독서·영어·놀이</h2><button class="modal-close" id="growthClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="growthBody"></div>
   </div>
 </div>
@@ -86,7 +86,7 @@
 <!-- 아이별 보상 상점 -->
 <div class="modal" id="rewardModal" hidden>
   <div class="modal-card reward-modal-card" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
-    <header class="modal-head"><h2 id="rewardTitle">🎁 보상 상점</h2><button class="modal-close" id="rewardClose" type="button" aria-label="닫기">✕</button></header>
+    <header class="modal-head"><h2 id="rewardTitle"><span data-ico="gift" data-isize="20"></span> 보상 상점</h2><button class="modal-close" id="rewardClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="rewardBody"></div>
   </div>
 </div>
@@ -95,16 +95,16 @@
 <div class="modal" id="settingsModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <header class="modal-head">
-      <h2 id="settingsTitle">⚙️ 부모 설정</h2>
+      <h2 id="settingsTitle"><span data-ico="gear" data-isize="20"></span> 부모 설정</h2>
       <button class="modal-close" id="settingsClose" type="button" aria-label="닫기">✕</button>
     </header>
     <nav class="settings-tabs" id="settingsTabs" aria-label="설정 구역">
-      <button type="button" data-stab="kids" class="on">👧 아이·루틴</button>
-      <button type="button" data-stab="mom">👩 엄마</button>
-      <button type="button" data-stab="family">🏠 가족</button>
-      <button type="button" data-stab="sync">🔄 백업</button>
-      <button type="button" data-stab="lock">🔒 잠금·보안</button>
-      <button type="button" data-stab="display">🎨 화면·소리</button>
+      <button type="button" data-stab="kids" class="on"><span class="st-ico" data-ico="kid"></span>아이·루틴</button>
+      <button type="button" data-stab="mom"><span class="st-ico" data-ico="mom"></span>엄마</button>
+      <button type="button" data-stab="family"><span class="st-ico" data-ico="home"></span>가족</button>
+      <button type="button" data-stab="sync"><span class="st-ico" data-ico="sync"></span>백업</button>
+      <button type="button" data-stab="lock"><span class="st-ico" data-ico="lock"></span>잠금·보안</button>
+      <button type="button" data-stab="display"><span class="st-ico" data-ico="palette"></span>화면·소리</button>
     </nav>
     <div class="modal-body" id="settingsBody"></div>
   </div>
@@ -114,7 +114,7 @@
 <div class="modal" id="momEditModal" hidden>
   <div class="modal-card mom-edit-card" role="dialog" aria-modal="true" aria-labelledby="momEditTitle">
     <header class="modal-head">
-      <h2 id="momEditTitle">👩 엄마 일정 추가</h2>
+      <h2 id="momEditTitle"><span data-ico="mom" data-isize="18"></span> 엄마 일정 추가</h2>
       <button class="modal-close" id="momEditClose" type="button" aria-label="닫기">✕</button>
     </header>
     <div class="modal-body" id="momEditBody"></div>
@@ -124,13 +124,13 @@
 <!-- mom alert popup card (non-blocking top card) -->
 <div class="momalert" id="momAlert" hidden role="alertdialog" aria-live="assertive" aria-label="엄마 일정 알림">
   <div class="ma-card">
-    <div class="ma-top"><span class="ma-badge" id="momAlertBadge">🔔 엄마 일정 알림</span><span class="ma-cat" id="momAlertCat">하원</span></div>
+    <div class="ma-top"><span class="ma-badge" id="momAlertBadge"><span data-ico="bell" data-isize="12"></span> 엄마 일정 알림</span><span class="ma-cat" id="momAlertCat">하원</span></div>
     <p class="ma-title" id="momAlertTitle">하원 시간</p>
     <p class="ma-sub" id="momAlertSub">15:30 · 30분 전이에요! 슬슬 준비해 볼까요?</p>
     <p class="ma-note" id="momAlertNote" hidden></p>
     <div class="ma-btns">
-      <button type="button" class="btn btn-soft" id="momAlertSnooze">⏰ 5분 뒤 다시 알림</button>
-      <button type="button" class="btn btn-primary" id="momAlertOk">✅ 확인</button>
+      <button type="button" class="btn btn-soft" id="momAlertSnooze"><span data-ico="alarm" data-isize="14"></span> 5분 뒤 다시 알림</button>
+      <button type="button" class="btn btn-primary" id="momAlertOk"><span data-ico="check" data-isize="14"></span> 확인</button>
     </div>
   </div>
 </div>
@@ -138,7 +138,7 @@
 <!-- url-hash import confirm -->
 <div class="importsheet" id="importSheet" hidden>
   <div class="is-card">
-    <p class="is-title">📥 다른 기기의 설정을 불러올까요?</p>
+    <p class="is-title"><span data-ico="inbox" data-isize="16"></span> 다른 기기의 설정을 불러올까요?</p>
     <p class="is-sub" id="importPreview">코드를 읽고 있어요…</p>
     <div class="is-btns">
       <button type="button" class="btn btn-soft" id="importCancel">취소</button>

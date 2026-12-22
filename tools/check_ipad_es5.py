@@ -268,7 +268,7 @@ if red:
 
 # 8) sw.js v6 · ipad.html 캐시 목록 포함
 sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-check("const VERSION = 'v19'" in sw and "'./ipad.html'" in sw, 'sw.js VERSION v19 · ipad.html CORE 포함', '')
+check("const VERSION = 'v20'" in sw and "'./ipad.html'" in sw, 'sw.js VERSION v20 · ipad.html CORE 포함', '')
 
 # 9) 준비물 구분선 (index + ipad)
 check('sup-row.kid-sep' in css and 'kid-sep' in script, 'ipad 준비물표 아이 블록 구분선(kid-sep · 3px #B58B4F)', '')

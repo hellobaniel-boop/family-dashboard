@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""우리집 가족 대시보드 V1.4.8(v19) · 가로 3컬럼 · 루틴 아래 독서 버튼 · 통합 탭 + 동그리 시계 확대/아날로그 바늘/전자시계 분리 검증
+"""우리집 가족 대시보드 V1.4.9(v20) · 투아이 아이콘 일괄 교체 · 가로 3컬럼 · 루틴 아래 독서 버튼 · 통합 탭 + 동그리 시계 확대/아날로그 바늘/전자시계 분리 검증
 실행:
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_v17_features.py
 검증 항목:
-  1) 정적 검사: 3컬럼 배치 · kbody/kleft/kright · 독서 버튼(rlist 아래) · 기기별 localStorage 키 · 동적 이름 · sw v19 · 아날로그 바늘/전자시계 분리
+  1) 정적 검사: 3컬럼 배치 · kbody/kleft/kright · 독서 버튼(rlist 아래) · 기기별 localStorage 키 · 동적 이름 · sw v20 · 투아이 아이콘 · 아날로그 바늘/전자시계 분리
   2) index 1280×800: 3컬럼 [①+② | ③ | ④] · 보기 토글 3단(기기별 저장) · 단독 2단 · 책 버튼(+1P · 오늘 N권) ·
      토스트 ↩ 취소 1탭 원복 · 성장 리포트(오늘·이번 주 권수 · 기존 집계 유지) · 수동 기록/삭제
   3) iPad 1024×678(실 가시 높이) · 1024×768(ipad.html): 3컬럼 잘림 0 · 7일 표 모달 편집·체크 · ② 엄마 일정(완료·추가·전체보기) ·
@@ -276,8 +276,8 @@ with sync_playwright() as p:
     check('첫째' not in rvb and '둘째' not in rvb and '첫째' not in rvb_i and '둘째' not in rvb_i, '보기 토글 이름은 아이 이름 동적 사용 (하드코딩 첫째/둘째 없음)', '')
     check('bookbtn-ko' in appjs and 'bookbtn-en' in appjs and 'data-book-add' in appjs and 'bookbtn-ko' in ipadjs and 'bookbtn-en' in ipadjs and 'data-book-add' in ipadjs, '한글책/영어책 버튼 마크업 (index·ipad)', '')
     check('한글책 +1권' in appjs and '영어책 +1권' in appjs and '한글책 +1권' in ipadjs and '영어책 +1권' in ipadjs, '버튼 문구 한글책 +1권 / 영어책 +1권', '')
-    check('🌱 독서·영어·놀이' in appjs and '🌱 독서·영어·놀이' in ipadjs and '🌱 성장 기록' not in appjs and '🌱 성장 기록' not in ipadjs, '🌱 성장 기록 → 🌱 독서·영어·놀이 로 변경', '')
-    check("const VERSION = 'v19'" in sw, 'sw.js VERSION v19', '')
+    check("FD.icon('sprout', 15) + ' 독서·영어·놀이</button>" in appjs and "FD.icon('sprout', 15) + ' 독서·영어·놀이</button>" in ipadjs and '🌱 성장 기록' not in appjs and '🌱 성장 기록' not in ipadjs, '성장 기록 → 투아이 새싹 아이콘 + 독서·영어·놀이', '')
+    check("const VERSION = 'v20'" in sw, 'sw.js VERSION v20', '')
     for tok in ('.viewbar', '.bookbtn-ko', '.bookbtn-en', '.view-single', '.toast-act', '.growth-books', '.kidnav', '.stage', '.leftcol', '.momtoday', '.supmodal', '.kbody', '.vb-fam'):
         check(tok in css and tok in icss, 'CSS 규칙 존재 ' + tok + ' (index·ipad)', '')
     check('.vbbtn' in icss and '-webkit-flex' in icss and 'display: -webkit-flex; display: flex;' in icss, 'ipad CSS -webkit-flex 동반', '')
@@ -298,6 +298,16 @@ with sync_playwright() as p:
           'index·ipad 카드: 전자시계를 지금 할 일 라벨 위 kclock으로 분리', '')
     check("querySelector('[data-mneedle]')" in appjs and "qs('[data-mneedle]', col)" in ipadjs,
           '매초 tick: 분침(data-mneedle) 각도 갱신 (index·ipad)', '')
+
+    # V1.4.9: 투아이 아이콘 (GIPHY twoaimom 모노라인 + 파스텔 포인트) 인라인 SVG
+    check('TI_ICON_BODY' in core and 'function tiIcon(' in core and 'function tiIconFromEmoji(' in core and 'function tiMountIcons(' in core and 'FD.icon = tiIcon' in core and 'FD.iconFromEmoji = tiIconFromEmoji' in core and 'FD.mountIcons = tiMountIcons' in core,
+          'V1.4.9 코어: FD.icon / FD.iconFromEmoji / FD.mountIcons (인라인 SVG · ES5)', '')
+    check('viewBox=\"0 0 24 24\"' in core and 'stroke=\"#1E3D2E\"' in core and 'aria-hidden=\"true\"' in core and 'vertical-align:middle' in core and 'stroke-linecap=\"round\"' in core,
+          '투아이 아이콘 스타일: 24 viewBox · 딥그린 모노라인 #1E3D2E · 둥근 선 끝 · aria-hidden · vertical-align:middle', '')
+    check('.ti{' in css and '.ti {' in icss, '투아이 아이콘 CSS .ti (1em 스케일) index·ipad', '')
+    check('data-ico=\"baby\"' in idx and 'data-ico=\"gear\"' in idx and 'data-ico=\"baby\"' in ipad and 'data-ico=\"gear\"' in ipad and 'data-ico=\"home\"' in idx and 'data-ico=\"home\"' in ipad,
+          '상단 바·탭 정적 아이콘 슬롯(data-ico) index·ipad', '')
+    check('FD.mountIcons(document)' in appjs and 'FD.mountIcons(document)' in ipadjs, '부팅 시 정적 아이콘 마운트 FD.mountIcons(document) (index·ipad)', '')
     for tok in ('.kclock', '.kclock-time', '.kclock-period', '.dial-hand'):
         check(tok in css and tok in icss, 'V1.4.8 CSS 규칙 존재 ' + tok + ' (index·ipad)', '')
 
@@ -323,7 +333,31 @@ with sync_playwright() as p:
     check(geo3['docH'] <= geo3['innerH'] + 1 and geo3['k1']['b'] <= geo3['innerH'] + 1 and geo3['book']['b'] <= geo3['innerH'] + 1, '1280×800 한 화면: 3컬럼 카드와 독서 버튼까지 잘림 없음', [geo3['docH'], geo3['k1']['b'], geo3['book']['b']])
     ratio3 = geo3['left']['w'] / geo3['innerW']
     check(0.26 <= ratio3 <= 0.31, '왼쪽 컬럼 폭 약 28~30%', round(ratio3, 3))
-    pg.screenshot(path=os.path.join(OUT, 'v19_index_3col_1280x800.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v20_index_3col_1280x800.png'))
+    # V1.4.9 투아이 아이콘 검증 (메인 화면)
+    ic = pg.evaluate("""() => {
+      const FD = window.FDV14;
+      const cnt = s => document.querySelectorAll(s).length;
+      const k1 = '.kidcol[data-kid=\"k1\"]', k2 = '.kidcol[data-kid=\"k2\"]';
+      const star = FD.icon('star', 16);
+      return {
+        api: (typeof FD.icon === 'function') && (typeof FD.iconFromEmoji === 'function') && (typeof FD.mountIcons === 'function'),
+        apiSvg: star.indexOf('<svg') === 0 && star.indexOf('viewBox=\"0 0 24 24\"') > 0 && star.indexOf('width=\"16\"') > 0 && star.indexOf('height=\"16\"') > 0 && star.indexOf('aria-hidden=\"true\"') > 0 && star.indexOf('vertical-align:middle') > 0,
+        map: FD.iconFromEmoji('🐰', 16).indexOf('ti-rabbit') > 0 && FD.iconFromEmoji('🐻', 16).indexOf('ti-bear') > 0 && FD.iconFromEmoji('🦊', 16).indexOf('ti-fox') > 0 && FD.iconFromEmoji('🐥', 16).indexOf('ti-chick') > 0 && FD.iconFromEmoji('⭐', 16).indexOf('ti-star') > 0 && FD.iconFromEmoji('◆', 16) === '◆',
+        names: FD.iconNames().length,
+        top: cnt('.brand-icon svg.ti-home') === 1 && cnt('.modebtn[data-mode=\"kids\"] svg.ti-baby') === 1 && cnt('.modebtn[data-mode=\"mom\"] svg.ti-mom') === 1 && cnt('#btnNight svg.ti-moon') === 1 && cnt('#btnSettings svg.ti-gear') === 1 && cnt('#btnSound svg.ti-soundOn') === 1 && cnt('#btnFull svg.ti-fullscreen') === 1 && cnt('.callout-ico svg.ti-megaphone') === 1 && cnt('#weatherBox .w-ico svg.ti-partly') === 1,
+        view: cnt('#viewBar .vb-lbl svg.ti-eyes') === 1 && cnt('#viewBar .vb-kid .vb-av svg.ti-rabbit') === 1 && cnt('#viewBar .vb-kid .vb-av svg.ti-bear') === 1 && cnt('#viewBar .vb-mom .vb-av svg.ti-mom') === 1 && cnt('#viewBar .vb-fam .vb-av svg.ti-home') === 1,
+        sup: cnt('#suppliesPanel .sup-title svg.ti-backpack') === 1 && cnt('#suppliesPanel .sup-open-table svg.ti-calendar') === 1 && cnt('#suppliesPanel .ss-av svg.ti-rabbit') >= 1 && cnt('#suppliesPanel .ss-av svg.ti-bear') >= 1,
+        mom: cnt('#momTodayPanel .mt-title svg.ti-mom') === 1 && cnt('#momTodayPanel [data-mom-add] svg.ti-plus') === 1,
+        card: cnt(k1 + ' .kavatar svg.ti-rabbit') === 1 && cnt(k2 + ' .kavatar svg.ti-bear') === 1 && cnt(k1 + ' .kpoints svg.ti-star') === 1 && cnt(k1 + ' .kedit svg.ti-pencil') === 1 && cnt(k1 + ' .bookbtn-ko .bb-ico svg.ti-bookKo') === 1 && cnt(k1 + ' .bookbtn-en .bb-ico svg.ti-bookEn') === 1 && cnt(k1 + ' .reward-open svg.ti-gift') === 1 && cnt(k1 + ' .growth-open svg.ti-sprout') === 1 && cnt(k1 + ' .rt-start svg.ti-play') === 4,
+        emojiLeft: ((document.getElementById('app').innerText || '').match(/[🐰🐻⭐📕📘🎁🌱👩🏠👀🎒📅🔔✏]/g) || []).length
+      };
+    }""")
+    check(ic['api'] and ic['apiSvg'] and ic['names'] >= 50, 'FD.icon / FD.iconFromEmoji / FD.mountIcons · 인라인 SVG(width·height·viewBox 24·aria-hidden·vertical-align:middle)', ic['names'])
+    check(ic['map'], 'FD.iconFromEmoji: 저장된 아바타 문자(🐰🐻🦊🐥⭐) → 투아이 SVG · 모르는 문자는 그대로', '')
+    check(ic['top'] and ic['view'] and ic['sup'] and ic['mom'] and ic['card'], '메인 화면 투아이 아이콘: 상단·보기·준비물·엄마 일정·아이 카드(아바타·별·연필·책·보상·성장·시작)', [ic['top'], ic['view'], ic['sup'], ic['mom'], ic['card']])
+    check(ic['emojiLeft'] == 0, '메인 화면(#app)에 시스템 이모지 0개 (모두 투아이 아이콘으로 교체)', ic['emojiLeft'])
+    check(kid_state(pg, 'k1').get('avatar') == '🐰' and kid_state(pg, 'k2').get('avatar') == '🐻', '저장 데이터(state.kids[].avatar)는 🐰/🐻 문자열 그대로 유지 (렌더링에서만 변환)', [kid_state(pg, 'k1').get('avatar'), kid_state(pg, 'k2').get('avatar')])
     dial_both = pg.evaluate("Math.round(document.querySelector('.kidcol[data-kid=\"k1\"] .kdial').getBoundingClientRect().width)")
     ck_both = pg.evaluate(CLK_JS)
     check(170 <= dial_both <= 210 and ck_both['dialW'] == dial_both and ck_both['dialH'] == dial_both, 'V1.4.8 3컬럼(1280×800): 동그란 시계 확대 (기존 126px → %dpx)' % dial_both, ck_both['dialW'])
@@ -428,13 +462,13 @@ with sync_playwright() as p:
     # 2-5) 성장 리포트
     pg.locator('.kidcol[data-kid="k1"] [data-growth-open]').click()
     pg.wait_for_timeout(350)
-    check(pg.locator('#growthModal').is_visible() and pg.inner_text('#growthTitle') == '🌱 첫째 독서·영어·놀이', '🌱 독서·영어·놀이 버튼 → 성장 리포트 팝업 열림', pg.inner_text('#growthTitle'))
+    check(pg.locator('#growthModal').is_visible() and pg.inner_text('#growthTitle').strip() == '첫째 독서·영어·놀이' and pg.locator('#growthTitle svg.ti-sprout').count() == 1, '새싹 아이콘 + 독서·영어·놀이 버튼 → 성장 리포트 팝업 열림', pg.inner_text('#growthTitle'))
     gb = pg.inner_text('.growth-books').replace('\n', ' ')
-    check('오늘 한글책 3권' in gb and '오늘 영어책 0권' in gb and '이번 주 한글책 3권' in gb and '이번 주 영어책 0권' in gb, '주간 리포트: 오늘·이번 주 한글책/영어책 권수 한눈에', gb)
+    check('오늘 한글책 3권' in gb and '오늘 영어책 0권' in gb and '이번 주 한글책 3권' in gb and '이번 주 영어책 0권' in gb and pg.locator('.growth-books .gb small svg.ti-bookKo').count() == 2 and pg.locator('.growth-books .gb small svg.ti-bookEn').count() == 2, '주간 리포트: 오늘·이번 주 한글책/영어책 권수 한눈에 (+ 투아이 책 아이콘)', gb)
     gs = pg.inner_text('.growth-stats').replace('\n', ' ')
     check(all(x in gs for x in ['루틴 완료', '생활습관·수면', '독서', '영어 노출', '발달놀이']) and '독서 3회' in gs and '0분' in gs, '기존 독서·영어 노출·발달놀이·루틴 집계 유지 (책 버튼 기록도 독서 3회)', gs)
     glogs = pg.locator('.growth-log').all_inner_texts()
-    check(len(glogs) == 3 and all('📕 한글책' in x and '1권' in x for x in glogs), '활동 기록 목록에 📕 한글책 · 1권 표시', [x.replace('\n', ' ')[:32] for x in glogs])
+    check(len(glogs) == 3 and all('한글책' in x and '1권' in x for x in glogs) and pg.locator('.growth-log b svg.ti-bookKo').count() == 3, '활동 기록 목록에 한글책 아이콘 · 1권 표시', [x.replace('\n', ' ')[:32] for x in glogs])
     pg.screenshot(path=os.path.join(OUT, 'v17_index_growth_1280x800.png'))
     # 수동 활동 기록(기존 기능)
     pg.select_option('#growType', 'english')
@@ -516,7 +550,9 @@ with sync_playwright() as p:
     # ② 엄마 일정 오늘 카드
     check(pc.locator('#momTodayPanel').is_visible() and pc.locator('#momTodayPanel .mt-row').count() == 4, '② 엄마 일정: 오늘 일정 4개 리스트', pc.locator('#momTodayPanel .mt-row').count())
     mt_txt = pc.inner_text('#momTodayPanel').replace('\n', ' ')
-    check('하원 시간' in mt_txt and '＋ 추가' in mt_txt and '전체 보기' in mt_txt, '② 엄마 일정: 오늘 목록 + [＋ 추가] + [전체 보기]', mt_txt[:90])
+    check('하원 시간' in mt_txt and '추가' in mt_txt and '전체 보기' in mt_txt and pc.locator('#momTodayPanel [data-mom-add] svg.ti-plus').count() == 1, '② 엄마 일정: 오늘 목록 + [＋ 추가] + [전체 보기] (플러스 아이콘)', mt_txt[:90])
+    check(pc.locator('.modebtn[data-mode=\"kids\"] svg.ti-baby').count() == 1 and pc.locator('.modebtn[data-mode=\"mom\"] svg.ti-mom').count() == 1 and pc.locator('#btnNight svg.ti-moon').count() == 1 and pc.locator('#btnSettings svg.ti-gear').count() == 1 and pc.locator('#btnSound svg.ti-soundOn').count() == 1 and pc.locator('#suppliesPanel .sup-title svg.ti-backpack').count() == 1 and pc.locator('#suppliesPanel [data-sup-open-table] svg.ti-calendar').count() == 1 and pc.locator('.kidcol[data-kid=\"k1\"] .kavatar svg.ti-rabbit').count() == 1 and pc.locator('.kidcol[data-kid=\"k2\"] .kavatar svg.ti-bear').count() == 1 and pc.locator('.kidcol[data-kid=\"k1\"] .bookbtn-ko svg.ti-bookKo').count() == 1 and pc.locator('.kidcol[data-kid=\"k1\"] .bookbtn-en svg.ti-bookEn').count() == 1 and pc.locator('#momTodayPanel .mt-title svg.ti-mom').count() == 1 and pc.locator('#momTodayPanel .mt-edit svg.ti-pencil').count() == 4 and pc.locator('#momTodayPanel .mt-note svg.ti-bell').count() == 4, 'ipad 678: 투아이 아이콘 (상단·탭·준비물·아바타·책·엄마 일정·연필·종) 렌더', pc.locator('#momTodayPanel .mt-edit svg.ti-pencil').count())
+    check(((pc.evaluate("document.getElementById('app').innerText")) or '').count('🐰') == 0 and ((pc.evaluate("document.getElementById('app').innerText")) or '').count('🎒') == 0, 'ipad 678: 메인 화면 시스템 이모지 0개', '')
     pc.locator('#momTodayPanel .mt-done').first.click(); pc.wait_for_timeout(300)
     check('1/4' in pc.inner_text('#momTodaySum'), '② 엄마 일정: 완료 버튼 → 오늘 완료 1/4', pc.inner_text('#momTodaySum'))
     pc.locator('#momTodayPanel [data-mom-add]').click(); pc.wait_for_timeout(300)
@@ -532,7 +568,7 @@ with sync_playwright() as p:
     check(150 <= ck678['dialW'] <= 168 and ck678['dialW'] == ck678['dialH'], 'V1.4.8 ipad 1024×678 3컬럼: 동그란 시계 확대 (기존 112px → %dpx)' % ck678['dialW'], ck678['dialW'])
     check(ck678['inKtext'] and ck678['aboveEyebrow'] and ck678['period'] == ck678['expectPeriod'] and ck678['time'] == ck678['expectTime'], 'V1.4.8 ipad 678: 전자시계가 지금 할 일 라벨 바로 위 (오전/오후 + H:MM)', '%s %s / 기대 %s %s' % (ck678['period'], ck678['time'], ck678['expectPeriod'], ck678['expectTime']))
     check(ck678['dialCenterCount'] == 0 and ck678['hourHands'] == 1 and ck678['minHands'] == 1, 'V1.4.8 ipad 678: 시계 중앙 디지털 0 · 시침/분침 바늘만', [ck678['dialCenterCount'], ck678['hourHands'], ck678['minHands']])
-    pc.screenshot(path=os.path.join(OUT, 'v19_ipad_3col_678.png'))
+    pc.screenshot(path=os.path.join(OUT, 'v20_ipad_3col_678.png'))
     pc.locator('[data-sup-open-table]').click(); pc.wait_for_timeout(300)
     check(pc.locator('#supModal').is_visible() and pc.locator('#supModal .sup-row').count() == 6 and pc.locator('#supModal .sup-cell').count() == 42, '📅 7일 표 모달: 6줄 · 42칸 전체 표', pc.locator('#supModal .sup-row').count())
     c678 = pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"]').first
@@ -543,7 +579,8 @@ with sync_playwright() as p:
     chk678 = pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"] [data-sup-chk]').first
     chk678.click(); pc.wait_for_timeout(280)
     check(pc.locator('#supModal').is_visible() and pc.evaluate("document.querySelector('#supModal .sup-cell[data-kid=\"k1\"][data-day=\"mon\"]').getAttribute('data-checked')") == '1', '모달 안에서 완료 체크 → 모달 유지·체크 반영', '')
-    pc.screenshot(path=os.path.join(OUT, 'v19_ipad_7day_modal_678.png'))
+    pc.screenshot(path=os.path.join(OUT, 'v20_ipad_7day_modal_678.png'))
+    check(pc.locator('#supModalTitle svg.ti-backpack').count() == 1 and '하루일정&준비물 · 7일 표' in pc.inner_text('#supModalTitle'), '7일 표 모달 제목: 책가방 아이콘 + 하루일정&준비물 · 7일 표', pc.inner_text('#supModalTitle'))
     pc.locator('[data-sup-close-table]').click(); pc.wait_for_timeout(220)
     check(pc.locator('#supModal').is_hidden(), '📅 7일 표 모달 닫기', '')
     # 단독 보기 1024×678
@@ -556,7 +593,7 @@ with sync_playwright() as p:
     check(vis_kids(pc) == ['k1'] and s678['left']['r'] <= s678['card']['l'] and pc.locator('#momTodayPanel').is_visible(), 'ipad 678 단독: 왼쪽 ①+② 컬럼 유지 + 오른쪽 첫째 카드', [s678['left'], s678['card']])
     check(s678['ktext']['r'] <= s678['right']['l'] + 1, 'ipad 678 단독: 카드 좌우 2단 — 왼쪽 시계+지금 할 일 / 오른쪽 루틴+독서 버튼', [s678['ktext']['r'], s678['right']['l']])
     check(s678['book']['t'] >= s678['lastRt'] - 1 and s678['book']['b'] <= s678['innerH'] + 1 and s678['docH'] <= s678['innerH'] + 1, 'ipad 678 단독: 시계·지금 할 일·루틴·독서 버튼 모두 잘림 없이 첫 화면에', [s678['lastRt'], s678['book'], s678['docH']])
-    pc.screenshot(path=os.path.join(OUT, 'v19_ipad_single_678.png'))
+    pc.screenshot(path=os.path.join(OUT, 'v20_ipad_single_678.png'))
     ck678s = pc.evaluate(CLK_JS)
     check(220 <= ck678s['dialW'] <= 250 and ck678s['inKtext'] and ck678s['aboveEyebrow'] and ck678s['time'] == ck678s['expectTime'] and ck678s['period'] == ck678s['expectPeriod'], 'V1.4.8 ipad 678 단독: 시계 %dpx 확대 · 전자시계는 지금 할 일 위' % ck678s['dialW'], '%s %s' % (ck678s['period'], ck678s['time']))
     tr_h0, tr_m0, t0_txt = ck678s['hourTr'], ck678s['minTr'], ck678s['time']
@@ -615,7 +652,7 @@ with sync_playwright() as p:
     check(vis_kids(pi) == ['k2'] and pi.locator('.kidcol.view-on [data-book-today="ko"]').inner_text() == '1' and '1 P' in kpts(pi, '.kidcol.view-on'), 'ipad 새로고침 후: 단독 보기 k2 · 한글책 1권 · 1P 유지', vis_kids(pi))
     pi.locator('.kidcol.view-on [data-growth-open]').click(); pi.wait_for_timeout(350)
     gbi = pi.inner_text('.growth-books').replace('\n', ' ')
-    check(pi.inner_text('#growthTitle') == '🌱 둘째 독서·영어·놀이' and '오늘 한글책 1권' in gbi and '오늘 영어책 0권' in gbi and '이번 주 한글책 1권' in gbi, 'ipad: 성장 리포트에 한글책/영어책 권수', gbi)
+    check(pi.inner_text('#growthTitle').strip() == '둘째 독서·영어·놀이' and pi.locator('#growthTitle svg.ti-sprout').count() == 1 and '오늘 한글책 1권' in gbi and '오늘 영어책 0권' in gbi and '이번 주 한글책 1권' in gbi, 'ipad: 성장 리포트에 한글책/영어책 권수', gbi)
     pi.screenshot(path=os.path.join(OUT, 'v17_ipad_growth_1024x768.png'))
     pi.locator('#growthClose').click(); pi.wait_for_timeout(200)
     pi.locator('#viewBar button[data-view="all"]').click(); pi.wait_for_timeout(300)
@@ -634,7 +671,7 @@ with sync_playwright() as p:
     pip.locator('#viewBar button[data-view="k2"]').click(); pip.wait_for_timeout(350)
     check(vis_kids(pip) == ['k2'] and pip.evaluate("localStorage.getItem('fd_view_mode_v1')") == 'k2', 'ipad 세로: 둘째 탭 → 둘째만 크게 (기기 저장 k2)', vis_kids(pip))
     check(pip.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'ipad 세로 768: 가로 넘침 없음', pip.evaluate('document.documentElement.scrollWidth'))
-    pip.screenshot(path=os.path.join(OUT, 'v19_ipad_portrait_768x1024.png'))
+    pip.screenshot(path=os.path.join(OUT, 'v20_ipad_portrait_768x1024.png'))
     pip.locator('#viewBar button[data-view="family"]').click(); pip.wait_for_timeout(300)
     check(pip.locator('#familyPanel').is_visible() and pip.locator('#viewBar').is_visible(), 'ipad 세로: 가족 탭 → 가족 패널 · 통합 탭 유지(복귀 가능)', '')
     pip.locator('#viewBar button[data-view="all"]').click(); pip.wait_for_timeout(300)
@@ -742,12 +779,12 @@ check(len(console_errors) == 0 and len(page_errors) == 0, '콘솔 에러 0건 (c
 
 passed = sum(1 for r in RESULTS if r[0])
 failed = [r for r in RESULTS if not r[0]]
-print('\n================ V1.4.8 (v19) LAYOUT + BOOKS + CLOCK RESULT: %d/%d PASS ================' % (passed, len(RESULTS)))
+print('\n================ V1.4.9 (v20) TWOAI ICONS + LAYOUT + BOOKS + CLOCK RESULT: %d/%d PASS ================' % (passed, len(RESULTS)))
 for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
-with open(os.path.join(OUT, 'v19_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 · V1.4.8(v19) 가로 3컬럼 · 독서 버튼 하단 · 통합 탭 · 동그리 시계 확대/아날로그 바늘/전자시계 분리 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+with open(os.path.join(OUT, 'v20_features_report.txt'), 'w', encoding='utf-8') as f:
+    f.write('우리집 가족 대시보드 · V1.4.9(v20) 투아이 아이콘 일괄 교체 · 가로 3컬럼 · 독서 버튼 하단 · 통합 탭 · 동그리 시계 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

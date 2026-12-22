@@ -81,6 +81,20 @@
     var n = trimStr(kid.call || kid.name || '얘');
     return n + josa(n);
   }
+  /* 앞머리 이모지(🔔·⏰·👩 등)를 투아이 아이콘으로 바꿔 HTML 로 — 문구 문자열은 그대로 두고 렌더링만 */
+  function iconLeadHTML(txt) {
+    var s = String(txt == null ? '' : txt);
+    if (!s) return '';
+    var cp = s.charAt(0);
+    if (cp >= '\uD800' && cp <= '\uDBFF' && s.length > 1) cp += s.charAt(1);
+    var ic = FD.iconFromEmoji(cp, 13);
+    if (ic.indexOf('<svg') === 0) {
+      var rest = s.slice(cp.length);
+      if (/^\uFE0F/.test(rest)) rest = rest.slice(1);
+      return ic + ' ' + esc(rest.replace(/^\s+/, ''));
+    }
+    return esc(s);
+  }
   function extend(target, src) {
     if (src) { for (var k in src) { if (Object.prototype.hasOwnProperty.call(src, k)) target[k] = src[k]; } }
     return target;
@@ -837,11 +851,11 @@
     }
   }
   function starBurst(x, y) {
-    var emo = ['⭐', '✨', '💛', '🌟'];
+    var ico = ['star', 'sparkle', 'heart', 'star'];
     for (var i = 0; i < 7; i++) {
       var s = document.createElement('span');
       s.className = 'star-fly';
-      s.textContent = emo[i % 4];
+      s.innerHTML = FD.icon(ico[i % 4], 22);
       s.style.left = (x + (Math.random() * 70 - 35)) + 'px';
       s.style.top = (y + (Math.random() * 14 - 7)) + 'px';
       s.style.animationDelay = (i * 45) + 'ms';
@@ -884,15 +898,15 @@
     var momOn = state.ui.activeTab === 'mom';
     var famOn = state.ui.activeTab === 'family';
     var allOn = viewMode === 'all' && !momOn && !famOn;
-    var h = '<span class="vb-lbl">👀 보기</span><span class="vb-seg" role="tablist" aria-label="아이 보기 선택">';
+    var h = '<span class="vb-lbl">' + FD.icon('eyes', 15) + ' 보기</span><span class="vb-seg" role="tablist" aria-label="아이 보기 선택">';
     h += '<button type="button" class="vbbtn vb-all' + (allOn ? ' on' : '') + '" data-view="all" role="tab" aria-selected="' + (allOn ? 'true' : 'false') + '">' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
     for (var i = 0; i < state.kids.length; i++) {
       var k = state.kids[i], on = viewMode === k.id && !momOn && !famOn;
-      h += '<button type="button" class="vbbtn vb-kid' + (on ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + esc(k.avatar || '') + '</span>' + esc(k.name) + '</button>';
+      h += '<button type="button" class="vbbtn vb-kid' + (on ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + FD.iconFromEmoji(k.avatar || '', 15) + '</span>' + esc(k.name) + '</button>';
     }
     /* 세로·폰 전용 통합 탭 (가로에선 CSS로 숨김): 가족·엄마 탭을 이 한 줄에 합쳐 중복 탭 제거 */
-    h += '<button type="button" class="vbbtn vb-mom' + (momOn ? ' on' : '') + '" data-view="mom" role="tab" aria-selected="' + (momOn ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">👩</span>엄마</button>';
-    h += '<button type="button" class="vbbtn vb-fam' + (famOn ? ' on' : '') + '" data-view="family" role="tab" aria-selected="' + (famOn ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">🏠</span>가족</button>';
+    h += '<button type="button" class="vbbtn vb-mom' + (momOn ? ' on' : '') + '" data-view="mom" role="tab" aria-selected="' + (momOn ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + FD.icon('mom', 15) + '</span>엄마</button>';
+    h += '<button type="button" class="vbbtn vb-fam' + (famOn ? ' on' : '') + '" data-view="family" role="tab" aria-selected="' + (famOn ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + FD.icon('home', 15) + '</span>가족</button>';
     h += '</span>';
     bar.innerHTML = h;
   }
@@ -937,10 +951,10 @@
       var k = state.kids[i];
       var c = KID_COLORS[k.color] || KID_COLORS.butter;
       var on = state.ui.activeTab === k.id;
-      h += '<button type="button" class="tab' + (on ? ' on' : '') + '" data-tab="' + esc(k.id) + '"' + (on ? ' style="background-color:' + c.main + '"' : '') + '><span class="tab-av">' + esc(k.avatar) + '</span> ' + esc(k.name) + '</button>';
+      h += '<button type="button" class="tab' + (on ? ' on' : '') + '" data-tab="' + esc(k.id) + '"' + (on ? ' style="background-color:' + c.main + '"' : '') + '><span class="tab-av">' + FD.iconFromEmoji(k.avatar, 17) + '</span> ' + esc(k.name) + '</button>';
     }
     var onFam = state.ui.activeTab === 'family';
-    h += '<button type="button" class="tab' + (onFam ? ' on' : '') + '" data-tab="family"' + (onFam ? ' style="background-color:#F6DA7F"' : '') + '><span class="tab-av">🏠</span> 가족</button>';
+    h += '<button type="button" class="tab' + (onFam ? ' on' : '') + '" data-tab="family"' + (onFam ? ' style="background-color:#F6DA7F"' : '') + '><span class="tab-av">' + FD.icon('home', 17) + '</span> 가족</button>';
     box.innerHTML = h;
     renderViewBar();
   }
@@ -952,13 +966,13 @@
       '<span class="rt-time">' + esc(r.time) + '</span>' +
       '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
       '<span class="rt-title"><i class="rt-cat" style="background-color:' + ccol + '" title="' + esc(cat) + '"></i>' + esc(r.title) +
-        (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">🎒</span>' : '') +
-        (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">✎</span>' : '') +
-        (r.source === 'temp' ? '<span class="rt-temp" title="임시 일정">📌</span>' : '') +
+        (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">' + FD.icon('backpack', 12) + '</span>' : '') +
+        (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">' + FD.icon('pencil', 11) + '</span>' : '') +
+        (r.source === 'temp' ? '<span class="rt-temp" title="임시 일정">' + FD.icon('pin', 11) + '</span>' : '') +
       '</span>' +
       '<span class="rt-meta"><span class="rt-min">' + (parseInt(r.min, 10) || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
       '<span class="rt-btns">' +
-        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">▶ 시작</button>' +
+        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">' + FD.icon('play', 12) + ' 시작</button>' +
         '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
       '</span>' +
       '<i class="rt-bar"><b></b></i>' +
@@ -980,12 +994,12 @@
     }
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '">' +
       '<header class="khead">' +
-        '<div class="kavatar" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</div>' +
+        '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
         '<div class="kmeta">' +
           '<h2 class="kname">' + esc(kid.name) + (kid.age ? ' <span class="kage">· ' + esc(kid.age) + '</span>' : '') + '</h2>' +
-          '<div class="kstats"><span class="kpoints">⭐ <b>' + (kid.points || 0) + '</b> P</span><span class="kdone" data-kdone>' + st.doneCount + '/' + st.total + ' 완료</span><span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
+          '<div class="kstats"><span class="kpoints">' + FD.icon('star', 14) + ' <b>' + (kid.points || 0) + '</b> P</span><span class="kdone" data-kdone>' + st.doneCount + '/' + st.total + ' 완료</span><span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
         '</div>' +
-        '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">✏️</button>' +
+        '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">' + FD.icon('pencil', 14) + '</button>' +
       '</header>' +
       '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
       '<div class="kbody">' +
@@ -1012,16 +1026,16 @@
               var tb = FD.bookCounts(kid, todayKey());
               return '<div class="bookbar" role="group" aria-label="' + esc(kid.name) + ' 책 읽기 기록">' +
                 '<button type="button" class="bookbtn bookbtn-ko" data-book-add="ko" aria-label="' + esc(kid.name) + ' 한글책 1권 추가 (+1P)">' +
-                  '<span class="bb-ico" aria-hidden="true">📕</span>' +
+                  '<span class="bb-ico" aria-hidden="true">' + FD.icon('bookKo', 26) + '</span>' +
                   '<span class="bb-txt"><b class="bb-title">한글책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="ko">' + tb.ko + '</b>권</span></span>' +
                 '</button>' +
                 '<button type="button" class="bookbtn bookbtn-en" data-book-add="en" aria-label="' + esc(kid.name) + ' 영어책 1권 추가 (+1P)">' +
-                  '<span class="bb-ico" aria-hidden="true">📘</span>' +
+                  '<span class="bb-ico" aria-hidden="true">' + FD.icon('bookEn', 26) + '</span>' +
                   '<span class="bb-txt"><b class="bb-title">영어책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="en">' + tb.en + '</b>권</span></span>' +
                 '</button>' +
               '</div>';
             })() +
-            '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">🎁 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">🌱 독서·영어·놀이</button></div>' +
+            '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">' + FD.icon('gift', 15) + ' 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">' + FD.icon('sprout', 15) + ' 독서·영어·놀이</button></div>' +
             '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
             '<ul class="slist" data-slist>' + schHtml + '</ul>' +
           '</div>' +
@@ -1047,11 +1061,11 @@
     var memo = trimStr(state.family.memo || '');
     var days = state.family.ddays.slice(0);
     days.sort(function (a, b) { return String(a.date || '9999') < String(b.date || '9999') ? -1 : 1; });
-    var h = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">👩 다음 일정</span><span class="fb-mom-sep">·</span><span class="fb-mom-txt">' + esc(momPreviewText(new Date())) + '</span></button>' +
+    var h = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">' + FD.icon('mom', 14) + ' 다음 일정</span><span class="fb-mom-sep">·</span><span class="fb-mom-txt">' + iconLeadHTML(momPreviewText(new Date())) + '</span></button>' +
       '<div class="fb-days">';
     for (var i = 0; i < days.length; i++) {
       var info = ddayInfo(days[i].date);
-      h += '<span class="dday ' + info.cls + '"><span>' + esc(days[i].emoji || '📌') + ' ' + esc(days[i].label) + '</span><b>' + info.txt + '</b></span>';
+      h += '<span class="dday ' + info.cls + '"><span>' + FD.iconFromEmoji(days[i].emoji || '📌', 14) + ' ' + esc(days[i].label) + '</span><b>' + info.txt + '</b></span>';
     }
     h += '</div>';
     bar.innerHTML = h;
@@ -1069,18 +1083,18 @@
     var memo = trimStr(state.family.memo || '');
     var days = state.family.ddays.slice(0);
     days.sort(function (a, b) { return String(a.date || '9999') < String(b.date || '9999') ? -1 : 1; });
-    var h = '<div class="fp-card"><h3>📌 이번 주 메모 · 준비물</h3><p class="fp-memo">' + esc(memo || '아직 메모가 없어요. ⚙️ 설정 > 가족에서 적어 주세요.') + '</p></div>' +
-      '<div class="fp-card"><h3>⏳ D-day</h3>';
+    var h = '<div class="fp-card"><h3>' + FD.icon('pin', 18) + ' 이번 주 메모 · 준비물</h3><p class="fp-memo">' + esc(memo || '아직 메모가 없어요. 설정 > 가족에서 적어 주세요.') + '</p></div>' +
+      '<div class="fp-card"><h3>' + FD.icon('hourglass', 18) + ' D-day</h3>';
     if (days.length) {
       for (var i = 0; i < days.length; i++) {
         var inf = ddayInfo(days[i].date);
-        h += '<div class="fp-dday ' + inf.cls + '"><span>' + esc(days[i].emoji || '📌') + ' ' + esc(days[i].label) + '</span><b>' + inf.txt + '</b></div>';
+        h += '<div class="fp-dday ' + inf.cls + '"><span>' + FD.iconFromEmoji(days[i].emoji || '📌', 14) + ' ' + esc(days[i].label) + '</span><b>' + inf.txt + '</b></div>';
       }
     } else {
       h += '<p class="fp-memo">아직 D-day가 없어요.</p>';
     }
     h += '</div>' +
-      '<button type="button" class="fp-btn" data-open-settings="family">⚙️ 가족 메모 · D-day 편집</button>' +
+      '<button type="button" class="fp-btn" data-open-settings="family">' + FD.icon('gear', 15) + ' 가족 메모 · D-day 편집</button>' +
       '<p class="fp-tip">이 화면은 거실 태블릿에 띄워 두고 아이가 직접 루틴을 시작·완료해요.</p>';
     p.innerHTML = h;
   }
@@ -1177,7 +1191,7 @@
         var sup = [];
         var rows = (state.supplies && state.supplies[kid.id]) || [];
         for (j = 0; j < rows.length; j++) { var v = trimStr(rows[j][dk] || ''); if (v) sup.push((rows[j].label || '준비물') + ': ' + v); }
-        kidsHTML += '<span class="ss-kid" data-ss-kid="' + esc(kid.id) + '"><span class="ss-av">' + esc(kid.avatar || '🐰') + '</span><b class="ss-name">' + esc(kid.name) + '</b> ' +
+        kidsHTML += '<span class="ss-kid" data-ss-kid="' + esc(kid.id) + '"><span class="ss-av">' + FD.iconFromEmoji(kid.avatar || '🐰', 14) + '</span><b class="ss-name">' + esc(kid.name) + '</b> ' +
           '<span class="ss-r">루틴 ' + total + ' <small>(남음 ' + (total - doneN) + ')</small></span>' +
           (sup.length ? '<span class="ss-sup">' + esc(sup.join(' · ')) + '</span>' : '<span class="ss-sup none">등록된 일정·준비물 없음</span>') + '</span>';
       }
@@ -1214,7 +1228,7 @@
         h += '<tr class="sup-row' + (kidSep ? ' kid-sep' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
         if (ri === 0) {
           h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="border-left-color:' + c.main + '">' +
-            '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
+            '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 16) + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
             '</th>';
         }
         h += '<th class="sup-lab" scope="row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">' + supLabInnerHTML(kid.id, row) + '</th>';
@@ -1253,11 +1267,11 @@
     toggleClass(p, 'collapsed', collapsed);
     toggleClass(p, 'sup-wide', wide);
     var togBtn = wide
-      ? '<button type="button" class="sup-toggle sup-open-table" data-sup-open-table aria-label="하루일정&amp;준비물 7일 표 열기" aria-haspopup="dialog">📅 7일 표</button>'
+      ? '<button type="button" class="sup-toggle sup-open-table" data-sup-open-table aria-label="하루일정&amp;준비물 7일 표 열기" aria-haspopup="dialog">' + FD.icon('calendar', 13) + ' 7일 표</button>'
       : '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '하루일정&amp;준비물 펼치기' : '하루일정&amp;준비물 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>';
 
     var h = '<div class="sup-head">' +
-      '<span class="sup-title">🎒 하루일정&amp;준비물</span>' +
+      '<span class="sup-title">' + FD.icon('backpack', 16) + ' 하루일정&amp;준비물</span>' +
       '<span class="mode-badge" data-mode-badge title="오늘의 일정 모드">' + esc(modeInfo.label) + '</span>' +
       togBtn +
       '</div>' + supSummaryHTML(week);
@@ -1602,7 +1616,7 @@
         sub = st.cur.time + '~' + minToHHMM(rEnd(st.cur)) + ' · ' + (st.cur.category || '생활') + ' · ' + (st.cur.sourceLabel || '');
         nextTxt = st.next ? ('다음 · ' + st.next.time + ' ' + st.next.title + ' · ' + (rStart(st.next) - m > 0 ? (rStart(st.next) - m) + '분 후' : '곧 시작')) : '오늘 남은 루틴 끝!';
       } else if (st.total > 0 && st.doneCount === st.total) {
-        title = '오늘 루틴 끝! 🎉';
+        title = '오늘 루틴 끝!';
         sub = '오늘 할 일을 모두 마쳤어!';
         nextTxt = '내일 또 만나';
       } else if (st.next) {
@@ -1613,7 +1627,7 @@
         sub = '오늘 일정 끝!';
       } else {
         title = '자유 시간';
-        sub = '⚙️ 설정에서 루틴을 추가해요';
+        sub = '설정에서 루틴을 추가해요';
       }
       var tEl = qs('[data-nowtitle]', col), sEl = qs('[data-nowsub]', col), nEl = qs('[data-nownext]', col);
       if (tEl && tEl.textContent !== title) tEl.textContent = title;
@@ -1645,8 +1659,8 @@
         toggleClass(li, 'timeup', !!timeupKeys[kid.id + '|' + r.id]);
         var sb = qs('.rt-start', li), db = qs('.rt-done', li);
         if (sb) {
-          var sbTxt = isRun ? '■ 그만' : '▶ 시작';
-          if (sb.textContent !== sbTxt) sb.textContent = sbTxt;
+          var sbHtml = isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작';
+          if (sb._fdh !== sbHtml) { sb._fdh = sbHtml; sb.innerHTML = sbHtml; }
           toggleClass(sb, 'running', isRun);
         }
         if (db) {
@@ -1840,7 +1854,7 @@
     if (!box) return;
     var badge = id('momAlertBadge');
     if (badge) {
-      badge.innerHTML = '🔔 엄마 일정 알림' +
+      badge.innerHTML = FD.icon('bell', 12) + ' 엄마 일정 알림' +
         (opts.preview ? ' <span class="ma-prev">미리듣기</span>' : (opts.snooze ? ' <span class="ma-prev">5분 뒤 다시 알림</span>' : ''));
     }
     var cat = id('momAlertCat');
@@ -1849,7 +1863,7 @@
     var sub = id('momAlertSub'); if (sub) sub.textContent = momAlertCardSub(it);
     var note = id('momAlertNote');
     if (note) {
-      if (it.note) { note.hidden = false; note.textContent = '📝 ' + it.note; }
+      if (it.note) { note.hidden = false; note.innerHTML = FD.icon('note', 12) + ' ' + esc(it.note); }
       else { note.hidden = true; note.textContent = ''; }
     }
     momAlertCur = { id: it.id, preview: !!opts.preview };
@@ -1991,16 +2005,16 @@
       rows += '<li class="' + cls + '" data-mid="' + esc(it.id) + '">' +
         '<span class="mt-time">' + esc(it.time) + '</span>' +
         '<span class="mt-main"><span class="mt-name"><i class="mt-cat" style="background-color:' + cc + '"></i>' + esc(it.title) + '</span>' +
-          '<span class="mt-note">' + (it.note ? '📝 ' + esc(it.note) + ' · ' : '') + '🔔 ' + (rb > 0 ? rb + '분 전' : '정시') + (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : '') + '</span></span>' +
+          '<span class="mt-note">' + (it.note ? FD.icon('note', 11) + ' ' + esc(it.note) + ' · ' : '') + FD.icon('bell', 11) + ' ' + (rb > 0 ? rb + '분 전' : '정시') + (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : '') + '</span></span>' +
         '<button type="button" class="mt-done" data-mom-done="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 완료">' + (done ? '✓' : '완료') + '</button>' +
-        '<button type="button" class="mt-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">✏️</button>' +
+        '<button type="button" class="mt-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 12) + '</button>' +
         '</li>';
     }
     p.innerHTML =
       '<div class="mt-head">' +
-        '<h3 class="mt-title">👩 엄마 일정</h3>' +
+        '<h3 class="mt-title">' + FD.icon('mom', 15) + ' 엄마 일정</h3>' +
         '<span class="mt-sum" id="momTodaySum">오늘 ' + doneCount + '/' + todays.length + '</span>' +
-        '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">＋ 추가</button>' +
+        '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
       (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>');
@@ -2050,13 +2064,13 @@
         '<span class="mr-time">' + esc(it.time) + '</span>' +
         '<span class="mr-cat" style="background-color:' + cc + '">' + esc(it.category) + '</span>' +
         '<span class="mr-main"><span class="mr-title">' + esc(it.title) + '</span>' +
-          (it.note ? '<span class="mr-note">📝 ' + esc(it.note) + '</span>' : '') +
+          (it.note ? '<span class="mr-note">' + FD.icon('note', 11) + ' ' + esc(it.note) + '</span>' : '') +
           (it.repeatDays !== 'all' ? '<span class="mr-note">' + esc(momRepeatLabel(it.repeatDays)) + '</span>' : '') +
         '</span>' +
-        '<span class="mr-remind">🔔 ' + (rb > 0 ? rb + '분 전' : '정시') + '</span>' +
+        '<span class="mr-remind">' + FD.icon('bell', 11) + ' ' + (rb > 0 ? rb + '분 전' : '정시') + '</span>' +
         '<span class="mr-btns">' +
           '<button type="button" class="mr-done" data-mom-done="' + esc(it.id) + '">' + (done ? '✓ 완료' : '완료') + '</button>' +
-          '<button type="button" class="mr-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">✏️</button>' +
+          '<button type="button" class="mr-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 12) + '</button>' +
           '<button type="button" class="mr-del" data-mom-del="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 삭제" title="삭제">✕</button>' +
         '</span>' +
       '</li>';
@@ -2064,18 +2078,18 @@
     p.innerHTML =
       '<div class="mom-head">' +
         '<div class="mom-headline">' +
-          '<h2 class="mom-title">👩 엄마 일정</h2>' +
+          '<h2 class="mom-title">' + FD.icon('mom', 21) + ' 엄마 일정</h2>' +
           '<span class="mom-sum" id="momSummary">오늘 완료 ' + doneCount + '/' + todays.length + '</span>' +
           '<span class="mom-date">' + esc(fmtDateShort(now)) + '</span>' +
         '</div>' +
         '<div class="mom-actions">' +
-          '<button type="button" class="mbtn" data-mom-preview>🔔 알림 미리듣기</button>' +
-          '<button type="button" class="mbtn primary" data-mom-add>＋ 일정 추가</button>' +
+          '<button type="button" class="mbtn" data-mom-preview>' + FD.icon('bell', 13) + ' 알림 미리듣기</button>' +
+          '<button type="button" class="mbtn primary" data-mom-add>' + FD.icon('plus', 13) + ' 일정 추가</button>' +
         '</div>' +
       '</div>' +
       '<div class="mom-card">' +
         (rows ? '<ul class="momlist" id="momList">' + rows + '</ul>' : '<p class="mom-empty">아직 엄마 일정이 없어요. <b>＋ 일정 추가</b>로 등원·하원·집안일을 넣어 보세요.</p>') +
-        '<p class="mom-tip">🔔 알림 시각이 되면 <b>맑은 차임벨 + 한국어 음성 + 화면 팝업</b>으로 알려드려요. <b>5분 뒤 다시 알림</b>도 고를 수 있어요.</p>' +
+        '<p class="mom-tip">' + FD.icon('bell', 12) + ' 알림 시각이 되면 <b>맑은 차임벨 + 한국어 음성 + 화면 팝업</b>으로 알려드려요. <b>5분 뒤 다시 알림</b>도 고를 수 있어요.</p>' +
       '</div>';
   }
 
@@ -2088,7 +2102,7 @@
     var tm = normTime(tmEl ? tmEl.value : '09:00');
     var rb = Math.max(0, Math.min(180, parseInt((rbEl && rbEl.value) || '0', 10) || 0));
     var am = Math.max(0, toMin(tm) - rb);
-    return '🔔 알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
+    return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
   }
   function openMomEdit(mid) {
     var it = mid ? findById(state.momItems, mid) : null;
@@ -2109,7 +2123,7 @@
     var body = id('momEditBody');
     if (!body) return;
     var ti = id('momEditTitle');
-    if (ti) ti.textContent = momEdit.id ? '✏️ 엄마 일정 편집' : '👩 엄마 일정 추가';
+    if (ti) ti.innerHTML = momEdit.id ? FD.icon('pencil', 18) + ' 엄마 일정 편집' : FD.icon('mom', 18) + ' 엄마 일정 추가';
     var all = momEdit.days.length === 7;
     var rb0 = Math.max(0, Math.round(parseInt(src.remindBefore, 10) || 0));
     var catOpts = '';
@@ -2130,14 +2144,14 @@
       '<div class="chip-row mom-quick">' + qh + '</div>' +
       '<label class="fld"><span>메모 (선택)</span><input type="text" maxlength="80" data-mf="note" value="' + esc(src.note || '') + '" placeholder="예: 가방 챙기기 · 우산"></label>' +
       '<div class="fld"><span>반복 <small>요일을 눌러 켜고 끄세요</small></span><div class="chip-row mom-days">' + dh + '</div></div>' +
-      '<p class="note mom-edit-desc" id="momEditDesc">🔔 알림 시각</p>' +
+      '<p class="note mom-edit-desc" id="momEditDesc"></p>' +
       '<div class="panel-foot">' +
         (momEdit.id ? '<button type="button" class="btn btn-sm btn-danger-soft" data-mom-edit-del>삭제</button>' : '') +
         '<button type="button" class="btn btn-soft" data-mom-edit-cancel>취소</button>' +
         '<button type="button" class="btn btn-primary" data-mom-edit-save>저장</button>' +
       '</div>';
     var desc = id('momEditDesc');
-    if (desc) desc.textContent = momEditDesc();
+    if (desc) desc.innerHTML = FD.icon('bell', 12) + ' ' + esc(momEditDesc());
   }
   function refreshMomDayChips() {
     var body = id('momEditBody');
@@ -2285,17 +2299,17 @@
     if (!weather || weather.temp === undefined) {
       if (weather && weather.ok === false) {
         box.className = 'weather offline';
-        box.innerHTML = '<span class="w-ico">🌥️</span><div class="w-main"><span class="w-desc">날씨를 불러오지 못했어요 · 잠시 후 다시 시도</span></div>';
+        box.innerHTML = '<span class="w-ico">' + FD.icon('partly', 24) + '</span><div class="w-main"><span class="w-desc">날씨를 불러오지 못했어요 · 잠시 후 다시 시도</span></div>';
       } else {
         box.className = 'weather';
-        box.innerHTML = '<span class="w-ico">🌤️</span><div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>';
+        box.innerHTML = '<span class="w-ico">' + FD.icon('partly', 24) + '</span><div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>';
       }
       return;
     }
     var info = WMO[weather.code] || ['🌡️', '날씨'];
     var off = weather.ok === false;
     box.className = 'weather' + (off ? ' offline' : '');
-    box.innerHTML = '<span class="w-ico">' + info[0] + '</span>' +
+    box.innerHTML = '<span class="w-ico">' + FD.iconFromEmoji(info[0], 24) + '</span>' +
       '<div class="w-main"><span class="w-temp">' + weather.temp + '°</span><span class="w-desc">' + info[1] + (off ? ' · 오프라인' : '') + '</span></div>' +
       '<div class="w-sub"><span class="w-range">최고 ' + (weather.max == null ? '-' : weather.max) + '° · 최저 ' + (weather.min == null ? '-' : weather.min) + '°' + (weather.pop ? ' · 강수 ' + weather.pop + '%' : '') + '</span>' +
       '<span class="w-loc">남양주 다산동 · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
@@ -2328,7 +2342,7 @@
       var label = on ? '밝게 보기' : '야간';
       if (attr(b, 'data-label') !== label) {
         b.setAttribute('data-label', label);
-        b.innerHTML = '<span class="tb-ico">' + (on ? '☀️' : '🌙') + '</span><span class="tb-txt">' + label + '</span>';
+        b.innerHTML = '<span class="tb-ico">' + FD.icon(on ? 'sun' : 'moon', 15) + '</span><span class="tb-txt">' + label + '</span>';
         toggleClass(b, 'active', on);
         b.title = on ? '밝게 보기 (야간 모드 끄기)' : '야간 수면 시계 모드';
       }
@@ -2339,22 +2353,28 @@
   /* 아이별 보상 상점 / 부모 설정 */
   /* 활동 기록 및 주간 성장 리포트 */
   var growthKidId='', growthOffset=0;
-  var growthLabels={reading:'📚 독서',english:'🔤 영어 노출',play:'🧩 발달놀이'};
+  var growthLabels={reading:'독서',english:'영어 노출',play:'발달놀이'};
+  var growthIcons={reading:'bookOpen',english:'abc',play:'puzzle'};
+  function growthLogIcon(a) {
+    if (a && a.type === 'reading' && a.subType === 'en') return 'bookEn';
+    if (a && a.type === 'reading' && a.subType === 'ko') return 'bookKo';
+    return growthIcons[a && a.type] || 'note';
+  }
   function growthLogLabel(a) {
-    if (a && a.type === 'reading' && a.subType === 'en') return '📘 영어책';
-    if (a && a.type === 'reading' && a.subType === 'ko') return '📕 한글책';
+    if (a && a.type === 'reading' && a.subType === 'en') return '영어책';
+    if (a && a.type === 'reading' && a.subType === 'ko') return '한글책';
     return growthLabels[a && a.type] || '활동';
   }
   function growthHTML(kid) {
     var w=FD.growthWeek(kid,growthOffset,new Date()), h='', day=['월','화','수','목','금','토','일'];
     var tb=FD.bookCounts(kid,todayKey()), wkLbl=(growthOffset===0?'이번 주':'그 주');
-    h+='<section class="growth-panel"><h3>책육아·엄마표 영어 기록</h3><div class="growth-form"><label>날짜<input id="growDate" type="date" value="'+todayKey()+'" max="'+todayKey()+'"></label><label>활동<select id="growType"><option value="reading">독서</option><option value="english">영어 노출</option><option value="play">발달놀이</option></select></label><label>활동 내용<input id="growNote" type="text" maxlength="80" placeholder="책 제목, 영상, 놀이 (선택)"></label><label>활동 시간 (분)<input id="growMinutes" type="number" min="0" max="600" value="0" placeholder="선택"></label></div><button class="growth-primary" type="button" data-growth-action="add">＋ 활동 기록하기</button></section>';
+    h+='<section class="growth-panel"><h3>책육아·엄마표 영어 기록</h3><div class="growth-form"><label>날짜<input id="growDate" type="date" value="'+todayKey()+'" max="'+todayKey()+'"></label><label>활동<select id="growType"><option value="reading">독서</option><option value="english">영어 노출</option><option value="play">발달놀이</option></select></label><label>활동 내용<input id="growNote" type="text" maxlength="80" placeholder="책 제목, 영상, 놀이 (선택)"></label><label>활동 시간 (분)<input id="growMinutes" type="number" min="0" max="600" value="0" placeholder="선택"></label></div><button class="growth-primary" type="button" data-growth-action="add">'+FD.icon('plus', 14)+' 활동 기록하기</button></section>';
     h+='<section class="growth-panel"><h3>주간 성장 리포트</h3><div class="growth-week"><button type="button" data-growth-action="prev">이전 주</button><b>'+w.start.slice(5)+' ~ '+w.end.slice(5)+'</b><button type="button" data-growth-action="next"'+(growthOffset===0?' disabled':'')+'>다음 주</button></div>';
     h+='<div class="growth-books" aria-label="책 읽은 권수">'+
-      '<div class="gb gb-ko"><small>📕 오늘 한글책</small><strong>'+tb.ko+'권</strong></div>'+
-      '<div class="gb gb-en"><small>📘 오늘 영어책</small><strong>'+tb.en+'권</strong></div>'+
-      '<div class="gb gb-ko"><small>📕 '+wkLbl+' 한글책</small><strong>'+w.books.ko+'권</strong></div>'+
-      '<div class="gb gb-en"><small>📘 '+wkLbl+' 영어책</small><strong>'+w.books.en+'권</strong></div>'+
+      '<div class="gb gb-ko"><small>'+FD.icon('bookKo', 13)+' 오늘 한글책</small><strong>'+tb.ko+'권</strong></div>'+
+      '<div class="gb gb-en"><small>'+FD.icon('bookEn', 13)+' 오늘 영어책</small><strong>'+tb.en+'권</strong></div>'+
+      '<div class="gb gb-ko"><small>'+FD.icon('bookKo', 13)+' '+wkLbl+' 한글책</small><strong>'+w.books.ko+'권</strong></div>'+
+      '<div class="gb gb-en"><small>'+FD.icon('bookEn', 13)+' '+wkLbl+' 영어책</small><strong>'+w.books.en+'권</strong></div>'+
       '</div>';
     h+='<div class="growth-stats"><div><small>루틴 완료</small><strong>'+w.routines+'개</strong></div><div><small>생활습관·수면</small><strong>'+w.habits+'개</strong></div><div><small>독서</small><strong>'+w.counts.reading+'회</strong><span>'+w.minutes.reading+'분</span></div><div><small>영어 노출</small><strong>'+w.counts.english+'회</strong><span>'+w.minutes.english+'분</span></div><div><small>발달놀이</small><strong>'+w.counts.play+'회</strong><span>'+w.minutes.play+'분</span></div></div>';
     h+='<div class="growth-days">';
@@ -2363,10 +2383,10 @@
     h+='<label class="growth-praise">이번 주 칭찬 한마디<textarea id="growthPraise" maxlength="240" rows="3" placeholder="스스로 해낸 일을 칭찬해 주세요">'+esc(typeof w.praise==='object'?w.praise.text:w.praise)+'</textarea></label><button class="growth-primary" type="button" data-growth-action="praise">칭찬 저장</button></section>';
     h+='<section class="growth-panel"><h3>이번 주 활동 기록</h3>';
     if(!w.logs.length)h+='<p class="growth-hint">아직 기록이 없어요. 작은 활동부터 한 번 기록해 보세요.</p>';
-    for(var j=0;j<w.logs.length;j++){var a=w.logs[j];h+='<div class="growth-log"><span><b>'+esc(growthLogLabel(a))+'</b><small>'+a.date.slice(5)+(a.books?' · '+a.books+'권':(a.minutes?' · '+a.minutes+'분':''))+'</small><span>'+esc(a.title||'활동 완료')+'</span></span><button type="button" class="btn btn-sm" data-growth-delete="'+esc(a.id)+'">삭제</button></div>';}
+    for(var j=0;j<w.logs.length;j++){var a=w.logs[j];h+='<div class="growth-log"><span><b>'+FD.icon(growthLogIcon(a), 13)+' '+esc(growthLogLabel(a))+'</b><small>'+a.date.slice(5)+(a.books?' · '+a.books+'권':(a.minutes?' · '+a.minutes+'분':''))+'</small><span>'+esc(a.title||'활동 완료')+'</span></span><button type="button" class="btn btn-sm" data-growth-delete="'+esc(a.id)+'">삭제</button></div>';}
     return h+'</section>';
   }
-  function renderGrowth(){var kid=kidById(growthKidId);if(!kid)return;document.getElementById('growthTitle').textContent='🌱 '+kid.name+' 독서·영어·놀이';document.getElementById('growthBody').innerHTML=growthHTML(kid);}
+  function renderGrowth(){var kid=kidById(growthKidId);if(!kid)return;document.getElementById('growthTitle').innerHTML=FD.icon('sprout', 20)+' '+esc(kid.name)+' 독서·영어·놀이';document.getElementById('growthBody').innerHTML=growthHTML(kid);}
   function openGrowth(kidId){growthKidId=kidId;growthOffset=0;renderGrowth();document.getElementById('growthModal').hidden=false;}
   function closeGrowth(){growthKidId='';document.getElementById('growthModal').hidden=true;}
   function bindGrowth(){
@@ -2398,7 +2418,7 @@
     if (!kid || !body) return;
     var html = rewardHTML(kid);
     if (body._rewardHTML !== html) { body.innerHTML = html; body._rewardHTML = html; }
-    document.getElementById('rewardTitle').textContent = '🎁 ' + kid.name + ' 보상 상점';
+    document.getElementById('rewardTitle').innerHTML = FD.icon('gift', 20) + ' ' + esc(kid.name) + ' 보상 상점';
   }
   function openRewardShop(kidId) {
     rewardShopKidId = kidId; refreshRewardShop();
@@ -2420,7 +2440,7 @@
     document.addEventListener('keydown', function(e) { if (e.keyCode === 27 && rewardShopKidId) closeRewardShop(); });
   }
   function rewardHTML(kid) {
-    var d = FD.rewardData(kid), pending = FD.rewardPending(kid), h = '<div class="reward-head"><b>⭐ 보유 ' + (kid.points || 0) + 'P</b><span>시간 안에 완료 +10P</span></div>';
+    var d = FD.rewardData(kid), pending = FD.rewardPending(kid), h = '<div class="reward-head"><b>' + FD.icon('star', 13) + ' 보유 ' + (kid.points || 0) + 'P</b><span>시간 안에 완료 +10P</span></div>';
     for (var i = 0; i < d.catalog.length; i++) {
       var item = d.catalog[i], remain = Math.max(0, item.price - (+kid.points || 0));
       h += '<div class="reward-item"><span><b>' + esc(item.title) + '</b><small>' + item.price + 'P · ' + (remain ? remain + 'P 더 모으기' : '교환 가능') + '</small></span><button type="button" class="reward-btn" data-reward-request="' + esc(item.id) + '" data-kid="' + esc(kid.id) + '"' + (remain || pending ? ' disabled' : '') + '>' + (pending && pending.title === item.title ? '승인 대기' : '교환') + '</button></div>';
@@ -2428,11 +2448,11 @@
     return h;
   }
   function rewardSettingsHTML(kid) {
-    var d = FD.rewardData(kid), pending = FD.rewardPending(kid), h = '<div class="panel"><h3>🎁 보상 상점 · 보너스</h3><p class="note">제한 시간 안에 미션 완료 +10P / 시간 초과 또는 타이머 없이 완료 0P. 부모가 교환을 승인하면 상품의 포인트만큼 차감돼요.</p>';
+    var d = FD.rewardData(kid), pending = FD.rewardPending(kid), h = '<div class="panel"><h3>' + FD.icon('gift', 18) + ' 보상 상점 · 보너스</h3><p class="note">제한 시간 안에 미션 완료 +10P / 시간 초과 또는 타이머 없이 완료 0P. 부모가 교환을 승인하면 상품의 포인트만큼 차감돼요.</p>';
     if (pending) h += '<div class="reward-item"><span><b>' + esc(pending.title) + '</b><small>' + pending.price + 'P 교환 신청</small></span><button type="button" class="btn" data-reward-approve>교환 승인</button><button type="button" class="btn" data-reward-reject>거절</button></div>';
     else h += '<p class="note">대기 중인 교환 신청 없음</p>';
-    h += '<div class="row"><label class="fld inline"><span>보너스 포인트</span><input id="bonusAmount" type="number" min="1" max="10000" step="1" value="10" style="width:80px"></label><button type="button" class="btn btn-soft" data-reward-bonus>⭐ 보너스 지급</button></div>';
-    h += '<div class="row"><label class="fld"><span>보상 이름</span><input id="rewardName" type="text" maxlength="30" placeholder="보상 이름"></label><label class="fld"><span>필요 포인트</span><input id="rewardPrice" type="number" min="1" max="10000" value="200"></label><button type="button" class="btn" data-reward-add>＋ 추가</button></div>';
+    h += '<div class="row"><label class="fld inline"><span>보너스 포인트</span><input id="bonusAmount" type="number" min="1" max="10000" step="1" value="10" style="width:80px"></label><button type="button" class="btn btn-soft" data-reward-bonus>' + FD.icon('star', 14) + ' 보너스 지급</button></div>';
+    h += '<div class="row"><label class="fld"><span>보상 이름</span><input id="rewardName" type="text" maxlength="30" placeholder="보상 이름"></label><label class="fld"><span>필요 포인트</span><input id="rewardPrice" type="number" min="1" max="10000" value="200"></label><button type="button" class="btn" data-reward-add>' + FD.icon('plus', 14) + ' 추가</button></div>';
     for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b>' + esc(d.catalog[i].title) + '</b><span>' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
     h += '<h3>최근 교환·보너스 기록</h3>';
     for (var j = d.history.length - 1; j >= 0 && j >= d.history.length - 10; j--) {
@@ -2625,7 +2645,7 @@
     var card = id('dialPopCard');
     if (!card) return;
     var running = state.running[kidId] && state.running[kidId].rid === rid;
-    card.innerHTML = '<div class="dp-head"><span class="dp-av">' + esc(kid.avatar || '🐰') + '</span><span class="dp-kid">' + esc(kid.name) + '</span>' +
+    card.innerHTML = '<div class="dp-head"><span class="dp-av">' + FD.iconFromEmoji(kid.avatar || '🐰', 21) + '</span><span class="dp-kid">' + esc(kid.name) + '</span>' +
       '<span class="dp-cat" style="background-color:' + (FD.CAT_COLORS[cat] || '#F6DA7F') + ';color:' + (FD.CAT_DEEP[cat] || '#1E3D2E') + '">' + esc(cat) + '</span>' +
       '<button type="button" class="dp-close" data-pop-close aria-label="닫기">✕</button></div>' +
       '<div class="dp-title">' + esc(r.title) + '</div>' +
@@ -2634,9 +2654,9 @@
         '<div><span>출처</span><b>' + esc(r.sourceLabel || FD.SOURCE_KO[r.source] || '루틴') + (r.adjusted ? ' · 요일 예외' : '') + '</b></div>' +
         '<div><span>분류</span><b>' + esc(cat) + '</b></div>' +
         '<div><span>완료</span><b data-pop-donestate>' + (done ? '✓ 완료했어요 (' + esc(tk.slice(5)) + ')' : '아직 안 했어요') + '</b></div>' +
-        (r.linkedSupplyId ? '<div><span>연결</span><b>🎒 준비물 줄과 연결됨 (완료를 함께 써요)</b></div>' : '') +
+        (r.linkedSupplyId ? '<div><span>연결</span><b>' + FD.icon('backpack', 13) + ' 준비물 줄과 연결됨 (완료를 함께 써요)</b></div>' : '') +
       '</div>' +
-      '<div class="dp-btns"><button type="button" class="btn btn-primary" data-pop-start>' + (running ? '■ 그만하기' : '▶ 바로 시작') + '</button>' +
+      '<div class="dp-btns"><button type="button" class="btn btn-primary" data-pop-start>' + (running ? FD.icon('stop', 13) + ' 그만하기' : FD.icon('play', 13) + ' 바로 시작') + '</button>' +
       '<button type="button" class="btn btn-soft" data-pop-done>' + (done ? '완료 취소' : '✓ 완료') + '</button>' +
       '<button type="button" class="btn btn-sm" data-pop-close>닫기</button></div>';
     var pop = id('dialPop');
@@ -2739,7 +2759,7 @@
       else pad += '<button type="button" class="pin-key" data-pin-key="' + keys[i] + '">' + keys[i] + '</button>';
     }
     return '<div class="pin-gate" data-pingate>' +
-      '<div class="pin-ico" aria-hidden="true">🔒</div>' +
+      '<div class="pin-ico" aria-hidden="true">' + FD.icon('lock', 42) + '</div>' +
       '<h3 class="pin-title">부모 설정은 PIN으로 잠겨 있어요</h3>' +
       '<div class="pin-dots" data-pindots aria-label="PIN ' + pinUI.entry.length + '/4 입력됨">' + dots + '</div>' +
       '<div class="pin-pad">' + pad + '</div>' +
@@ -2756,30 +2776,30 @@
       (pinUI.newPin ? '<button type="button" class="btn btn-sm" data-pin-change-cancel>취소</button>' : '') + '</div></div>';
   }
   function settingsLockHTML() {
-    var h = '<div class="panel" id="lockPanel"><h3>🔒 부모 설정 PIN 잠금</h3>';
+    var h = '<div class="panel" id="lockPanel"><h3>' + FD.icon('lock', 18) + ' 부모 설정 PIN 잠금</h3>';
     if (pinRec) {
-      h += '<p class="note">PIN 잠금이 켜져 있어요. 부모 설정(⚙️)을 열 때마다 4자리 PIN을 입력해요.</p>' +
+      h += '<p class="note">PIN 잠금이 켜져 있어요. 부모 설정을 열 때마다 4자리 PIN을 입력해요.</p>' +
         '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-pin-change>PIN 변경</button><button type="button" class="btn btn-danger-soft btn-sm" data-pin-remove>PIN 잠금 해제</button></div>';
       if (pinUI.newPin) h += pinFormHTML();
     } else {
-      h += '<p class="note">4자리 숫자 PIN을 설정하면 부모 설정(⚙️)을 열 때 PIN을 먼저 물어봐요. PIN은 평문이 아니라 <b>솔트 + SHA-256 해시</b>로만 이 기기에 저장돼요.</p>' + pinFormHTML();
+      h += '<p class="note">4자리 숫자 PIN을 설정하면 부모 설정을 열 때 PIN을 먼저 물어봐요. PIN은 평문이 아니라 <b>솔트 + SHA-256 해시</b>로만 이 기기에 저장돼요.</p>' + pinFormHTML();
     }
     h += '<p class="note">PIN을 잊으면 찾을 수 없어요(해시만 저장). 이 기기 브라우저 데이터를 지우고 JSON 백업이나 가족 연결 코드로 복원해 주세요.</p></div>';
-    h += '<div class="panel" id="codePanel"><h3>🔑 가족 연결 코드 재발급</h3>' +
+    h += '<div class="panel" id="codePanel"><h3>' + FD.icon('key', 18) + ' 가족 연결 코드 재발급</h3>' +
       '<p class="note">지금 연결 상태: <b>' + (sync.room ? esc(sync.room.slice(0, 6)) + '…' : '연결 안 됨') + '</b></p>' +
       '<p class="note">새 코드는 <b>이 기기에서만</b> 만들어져요. [이 기기를 새 코드로 연결]을 누르기 전까지 지금 가족 연결은 그대로 유지되고, 기존 라이브 방 코드는 건드리지 않아요.</p>';
     if (lockUI.newRoom) {
       h += '<label class="fld"><span>새 연결 코드 (이 기기에서만 표시)</span><input type="text" id="newRoomOut" readonly value="' + esc(lockUI.newRoom) + '"></label>' +
-        '<div class="chip-row"><button type="button" class="btn btn-primary btn-sm" data-regen-copy>📋 코드 복사</button>' +
+        '<div class="chip-row"><button type="button" class="btn btn-primary btn-sm" data-regen-copy>' + FD.icon('clipboard', 13) + ' 코드 복사</button>' +
         '<button type="button" class="btn btn-soft btn-sm" data-regen-connect>이 기기를 새 코드로 연결</button>' +
         '<button type="button" class="btn btn-sm" data-regen-cancel>취소</button></div>' +
         '<p class="note">폰·아이패드에서 새 코드를 넣거나 새 연결 링크를 열면 새 방으로 연결되고, 이 기기 내용이 새 방으로 함께 올라가요.</p>';
     } else {
-      h += '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-regen-code>🔑 새 연결 코드 발급</button></div>';
+      h += '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-regen-code>' + FD.icon('key', 13) + ' 새 연결 코드 발급</button></div>';
     }
     h += '<details class="howto"><summary>기존 연결 코드 폐기는 어디까지 되나요?</summary>' +
       '<p>이 앱은 정적 사이트 + Firebase Realtime Database 구조라서 앱 안에서 옛 방을 지우거나 옛 코드를 막을 수는 없어요. 새 코드로 옮겨도 <b>옛 코드로는 예전 데이터를 계속 읽고 쓸 수 있어요.</b> 옛 코드를 완전히 못 쓰게 하려면 Firebase 콘솔에서 그 방을 지우거나 보안 규칙으로 막아야 해요.</p></details></div>';
-    h += '<div class="panel"><h3>🗄️ 데이터 저장 방식</h3><ul class="tips">' +
+    h += '<div class="panel"><h3>' + FD.icon('cabinet', 18) + ' 데이터 저장 방식</h3><ul class="tips">' +
       '<li>이 기기 브라우저 <b>localStorage</b>에만: PIN 해시, 가족 연결 코드(방 코드), 화면 설정</li>' +
       '<li>가족 연결 시: <b>Firebase Realtime Database</b> <code>/rooms/{방 코드}/state.json</code> 경로에 가족 일정 데이터</li>' +
       '<li>공개 저장소·공개 주소에는 아이 실명·학원·주소·방 코드가 들어가지 않아요.</li></ul></div>';
@@ -2832,14 +2852,14 @@
   function settingsKidsHTML() {
     if (!settingsUI.kidId || !kidById(settingsUI.kidId)) settingsUI.kidId = state.kids[0] ? state.kids[0].id : null;
     var kid = kidById(settingsUI.kidId);
-    var h = '<div class="panel"><h3>👧 아이 선택 <small>' + state.kids.length + ' / 4명</small></h3><div class="chip-row">';
+    var h = '<div class="panel"><h3>' + FD.icon('kid', 18) + ' 아이 선택 <small>' + state.kids.length + ' / 4명</small></h3><div class="chip-row">';
     for (var i = 0; i < state.kids.length; i++) {
       var k = state.kids[i];
       var c = KID_COLORS[k.color] || KID_COLORS.butter;
       var on = k.id === settingsUI.kidId;
-      h += '<button type="button" class="kchip' + (on ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '"' + (on ? ' style="background-color:' + c.main + ';border-color:' + c.main + '"' : '') + '><span>' + esc(k.avatar) + '</span> ' + esc(k.name) + '</button>';
+      h += '<button type="button" class="kchip' + (on ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '"' + (on ? ' style="background-color:' + c.main + ';border-color:' + c.main + '"' : '') + '><span>' + FD.iconFromEmoji(k.avatar, 13) + '</span> ' + esc(k.name) + '</button>';
     }
-    if (state.kids.length < 4) h += '<button type="button" class="kchip add" data-add-kid>＋ 아이 추가</button>';
+    if (state.kids.length < 4) h += '<button type="button" class="kchip add" data-add-kid>' + FD.icon('plus', 13) + ' 아이 추가</button>';
     else h += '<span class="hint">최대 4명까지예요</span>';
     h += '</div></div>';
     if (!kid) return h;
@@ -2853,7 +2873,7 @@
       var key = KID_COLOR_KEYS[s];
       sw += '<button type="button" class="swatch' + (kid.color === key ? ' on' : '') + '" data-set-color="' + key + '" data-kid="' + esc(kid.id) + '" style="background-color:' + KID_COLORS[key].main + '" aria-label="' + key + '"></button>';
     }
-    h += '<div class="panel"><h3>' + esc(kid.avatar) + ' ' + esc(kid.name) + ' 편집</h3>' +
+    h += '<div class="panel"><h3>' + FD.iconFromEmoji(kid.avatar, 18) + ' ' + esc(kid.name) + ' 편집</h3>' +
       '<div class="grid2">' +
       '<label class="fld"><span>이름</span><input type="text" maxlength="12" value="' + esc(kid.name) + '" data-kf="name" data-kid="' + esc(kid.id) + '"></label>' +
       '<label class="fld"><span>나이 (표시용)</span><input type="text" maxlength="10" value="' + esc(kid.age) + '" placeholder="예: 8세 · 29개월" data-kf="age" data-kid="' + esc(kid.id) + '"></label>' +
@@ -2861,7 +2881,7 @@
       '<label class="fld"><span>아바타</span><select data-kf="avatar" data-kid="' + esc(kid.id) + '">' + avOpts + '</select></label>' +
       '</div>' +
       '<div class="row"><span class="lbl">카드 색상</span><span class="swatches">' + sw + '</span>' +
-      '<span class="grow"></span><span class="pts-big">⭐ ' + (kid.points || 0) + ' P</span><button type="button" class="btn btn-sm btn-soft" data-reset-points="' + esc(kid.id) + '">포인트 0으로</button></div>' +
+      '<span class="grow"></span><span class="pts-big">' + FD.icon('star', 14) + ' ' + (kid.points || 0) + ' P</span><button type="button" class="btn btn-sm btn-soft" data-reset-points="' + esc(kid.id) + '">포인트 0으로</button></div>' +
       '</div>';
 
     var plan = kid.plan || FD.newPlan();
@@ -2872,7 +2892,7 @@
       var mm = FD.MODES[mi];
       modeChips += '<button type="button" class="kchip mode-chip' + (state.settings.scheduleMode === mm ? ' on' : '') + '" data-set-mode="' + mm + '">' + (mm === 'auto' ? '자동 (요일대로)' : FD.MODE_KO[mm]) + '</button>';
     }
-    h += '<div class="panel" data-panel="mode"><h3>🗓️ 일정 모드 <small>토·일은 자동으로 주말 모드</small></h3><div class="chip-row">' + modeChips +
+    h += '<div class="panel" data-panel="mode"><h3>' + FD.icon('calendar', 18) + ' 일정 모드 <small>토·일은 자동으로 주말 모드</small></h3><div class="chip-row">' + modeChips +
       '</div><p class="note">오늘 적용: <b>' + esc(modeInfo.label) + '</b><br>오늘의 하루 루틴 = 아침(요일 예외 반영) + 요일 루틴 + 저녁(요일 예외 반영) + 그 날짜 임시 일정</p></div>';
 
     // ① 아침 · ② 저녁
@@ -2896,12 +2916,12 @@
     h += '<div class="panel" data-sec-panel="day"><h3>③ 요일 루틴 <small>' + FD.DAY_KO[dk] + '요일 · ' + dayList.length + '개</small></h3>' +
       '<div class="chip-row day-chips">' + dayChips + '</div>' +
       '<div class="ed-list">' + dayRows + '</div>' +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="day" data-day="' + dk + '">＋ ' + FD.DAY_KO[dk] + '요일 루틴 추가</button></div></div>';
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="day" data-day="' + dk + '">' + FD.icon('plus', 13) + ' ' + FD.DAY_KO[dk] + '요일 루틴 추가</button></div></div>';
 
     // ✎ 요일 예외
     var common = (plan.morning || []).concat(plan.evening || []), exRows = '';
     for (li = 0; li < common.length; li++) exRows += exRowHTML(kid, common[li], dk);
-    h += '<div class="panel" data-panel="exceptions"><h3>✎ ' + FD.DAY_KO[dk] + '요일 아침·저녁 예외 <small>그 요일만 바꾸거나 제외</small></h3>' +
+    h += '<div class="panel" data-panel="exceptions"><h3>' + FD.icon('pencil', 18) + ' ' + FD.DAY_KO[dk] + '요일 아침·저녁 예외 <small>그 요일만 바꾸거나 제외</small></h3>' +
       (common.length ? '<div class="ed-list">' + exRows + '</div>' : '<p class="note">아침·저녁 공통 루틴을 먼저 추가하면, 이 요일에만 시간/제목/분을 바꾸거나 제외할 수 있어요.</p>') +
       '<p class="note">여기서 바꾸면 그 요일에만 적용되고 다른 요일은 그대로예요. ↺ 를 누르면 이 요일 예외가 지워져요.</p></div>';
 
@@ -2910,7 +2930,7 @@
     for (li = 0; li < vac.length; li++) vacRows += planItemRowHTML(kid, vac[li], 'vacation', '');
     h += '<div class="panel" data-sec-panel="vacation"><h3>④ 방학 루틴 <small>방학 모드에서 사용 · ' + vac.length + '개</small></h3>' +
       '<div class="ed-list">' + vacRows + '</div>' +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="vacation">＋ 방학 루틴 추가</button></div></div>';
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="vacation">' + FD.icon('plus', 13) + ' 방학 루틴 추가</button></div></div>';
 
     // ⑤ 특정 날짜 임시 일정
     var td = settingsUI.tempDate || todayKey(), temps = (kid.tempItems || []).filter(function (t) { return t.date === td; }), tempRows = '';
@@ -2918,7 +2938,7 @@
     h += '<div class="panel" data-sec-panel="temp"><h3>⑤ 특정 날짜 임시 일정 <small>' + esc(td) + ' · ' + temps.length + '개</small></h3>' +
       '<div class="row"><label class="fld inline"><span>날짜 (YYYY-MM-DD)</span><input type="text" class="ed-date" maxlength="10" value="' + esc(td) + '" data-temp-date aria-label="임시 일정 날짜"></label></div>' +
       '<div class="ed-list">' + tempRows + '</div>' +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="temp" data-date="' + esc(td) + '">＋ ' + esc(td.slice(5)) + ' 임시 일정 추가</button></div>' +
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="temp" data-date="' + esc(td) + '">' + FD.icon('plus', 13) + ' ' + esc(td.slice(5)) + ' 임시 일정 추가</button></div>' +
       '<p class="note">그 날짜 하루에만 아침·요일·저녁 루틴 사이에 시간순으로 함께 보여요.</p></div>';
 
     var sch = '';
@@ -2930,8 +2950,8 @@
         '<button type="button" class="ed-del" data-del-sched="' + esc(sx.id) + '" data-kid="' + esc(kid.id) + '" aria-label="일정 삭제">✕</button>' +
       '</div>';
     }
-    h += '<div class="panel"><h3>🚌 오늘 일정 · 동선 <small>' + kid.schedule.length + '개</small></h3>' + sch +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-sched>＋ 일정 추가</button></div>' +
+    h += '<div class="panel"><h3>' + FD.icon('bus', 18) + ' 오늘 일정 · 동선 <small>' + kid.schedule.length + '개</small></h3>' + sch +
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-sched>' + FD.icon('plus', 13) + ' 일정 추가</button></div>' +
       '<div class="panel-foot"><button type="button" class="btn btn-sm btn-danger-soft" data-del-kid="' + esc(kid.id) + '"' + (state.kids.length <= 1 ? ' disabled' : '') + '>이 아이 삭제</button></div></div>';
 
     var supRows = (state.supplies && state.supplies[kid.id]) || [];
@@ -2948,15 +2968,15 @@
         '<button type="button" class="ed-del" data-del-srow="' + esc(row.id) + '" data-kid="' + esc(kid.id) + '" aria-label="' + esc(row.label) + ' 줄 삭제"' + (supRows.length <= 1 ? ' disabled' : '') + '>✕</button>' +
       '</div>';
     }
-    h += '<div class="panel" id="settingsSupplies"><h3>🎒 하루일정&amp;준비물 줄 <small>' + supRows.length + '개 · 줄 이름과 월~일 내용</small></h3>' + sh +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-srow>＋ 준비물 줄 추가</button></div>' +
+    h += '<div class="panel" id="settingsSupplies"><h3>' + FD.icon('backpack', 18) + ' 하루일정&amp;준비물 줄 <small>' + supRows.length + '개 · 줄 이름과 월~일 내용</small></h3>' + sh +
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-srow>' + FD.icon('plus', 13) + ' 준비물 줄 추가</button></div>' +
       '<p class="note">메인 보드 표에서 줄 이름 배지·칸을 눌러 바로 수정할 수 있고, 줄 추가·삭제는 여기 부모 설정에서 해요.</p></div>';
     return h;
   }
 
   function settingsMomHTML() {
-    var h = '<div class="panel"><h3>👩 엄마 일정 <small>' + state.momItems.length + '개 · 알림 시각 = 시간 − 몇 분 전</small></h3>' +
-      '<p class="note">등원·하원처럼 <b>미리 알림</b>이 필요한 엄마 일정이에요. <b>👩 엄마 일정</b> 탭에서 차임벨·음성·팝업으로 알려줘요.</p>';
+    var h = '<div class="panel"><h3>' + FD.icon('mom', 18) + ' 엄마 일정 <small>' + state.momItems.length + '개 · 알림 시각 = 시간 − 몇 분 전</small></h3>' +
+      '<p class="note">등원·하원처럼 <b>미리 알림</b>이 필요한 엄마 일정이에요. <b>엄마 일정</b> 탭에서 차임벨·음성·팝업으로 알려줘요.</p>';
     for (var i = 0; i < state.momItems.length; i++) {
       var it = state.momItems[i];
       var opts = '';
@@ -2969,16 +2989,16 @@
         '<button type="button" class="ed-del" data-del-mom="' + esc(it.id) + '" aria-label="일정 삭제">✕</button>' +
       '</div>';
     }
-    h += '<div><button type="button" class="btn btn-soft btn-sm" data-add-mom>＋ 엄마 일정 추가</button></div></div>';
+    h += '<div><button type="button" class="btn btn-soft btn-sm" data-add-mom>' + FD.icon('plus', 13) + ' 엄마 일정 추가</button></div></div>';
     return h;
   }
 
   function settingsFamilyHTML() {
     var f = state.family;
-    var h = '<div class="panel"><h3>🧺 이번 주 메모 · 준비물</h3>' +
+    var h = '<div class="panel"><h3>' + FD.icon('basket', 18) + ' 이번 주 메모 · 준비물</h3>' +
       '<textarea rows="2" maxlength="200" data-ff="memo" placeholder="예: 수요일 체육복 · 금요일 도서관 책 반납">' + esc(f.memo || '') + '</textarea>' +
       '<p class="note">가로 화면 맨 아래 가족 바에, 세로 화면 「가족」 탭에 크게 보여요.</p></div>';
-    h += '<div class="panel"><h3>⏳ D-day <small>' + f.ddays.length + '개</small></h3>';
+    h += '<div class="panel"><h3>' + FD.icon('hourglass', 18) + ' D-day <small>' + f.ddays.length + '개</small></h3>';
     for (var i = 0; i < f.ddays.length; i++) {
       var d = f.ddays[i];
       h += '<div class="ed-row" data-did="' + esc(d.id) + '">' +
@@ -2988,64 +3008,64 @@
         '<button type="button" class="ed-del" data-del-dday="' + esc(d.id) + '" aria-label="D-day 삭제">✕</button>' +
       '</div>';
     }
-    h += '<div><button type="button" class="btn btn-soft btn-sm" data-add-dday>＋ D-day 추가</button></div></div>';
-    h += '<div class="panel"><h3>⭐ 포인트 · 매일 리셋</h3>' +
+    h += '<div><button type="button" class="btn btn-soft btn-sm" data-add-dday>' + FD.icon('plus', 13) + ' D-day 추가</button></div></div>';
+    h += '<div class="panel"><h3>' + FD.icon('star', 18) + ' 포인트 · 매일 리셋</h3>' +
       '<p class="note">제한 시간 안에 완료하면 10P 적립 · 시간 초과 0P</p>' +
-      '<label class="check"><input type="checkbox" data-set="resetDaily"' + (state.settings.resetDaily ? ' checked' : '') + '><span>다음 날이 되면 완료 표시를 자동으로 새로 시작해요 <small>(⭐ 포인트는 그대로 쌓여요)</small></span></label>' +
+      '<label class="check"><input type="checkbox" data-set="resetDaily"' + (state.settings.resetDaily ? ' checked' : '') + '><span>다음 날이 되면 완료 표시를 자동으로 새로 시작해요 <small>(포인트는 그대로 쌓여요)</small></span></label>' +
       '<div class="panel-foot"><button type="button" class="btn btn-sm btn-soft" data-reset-today>오늘 완료 표시만 모두 지우기</button></div></div>';
     return h;
   }
 
   function settingsSyncHTML() {
     var room = sync.room || '';
-    return '<div class="panel" id="syncPanel"><h3>☁️ 실시간 자동 동기화 <small>폰 ↔ 아이패드 · 6초마다 자동 확인</small></h3>' +
+    return '<div class="panel" id="syncPanel"><h3>' + FD.icon('cloud', 18) + ' 실시간 자동 동기화 <small>폰 ↔ 아이패드 · 6초마다 자동 확인</small></h3>' +
       '<p class="note">한 번 연결하면 폰에서 고치는 순간 아이패드에도 자동으로 뜨고, 아이패드에서 바꾼 내용도 폰에 자동으로 반영돼요. 방 코드는 이 기기의 브라우저에만 저장되고 공개 주소에는 올라가지 않아요.</p>' +
       '<div class="cloud-status" id="syncStatus">—</div>' +
       '<label class="fld"><span>방 코드 <small>16자 이상 비밀 코드 · 두 기기에 같은 값</small></span><input type="text" id="syncRoomInput" value="' + esc(room) + '" placeholder="비밀 방 코드를 붙여넣어 주세요" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
       '<div class="chip-row"><button type="button" class="btn btn-primary" data-sync-connect>연결</button>' +
       '<button type="button" class="btn btn-soft" data-sync-now' + (room ? '' : ' disabled') + '>지금 동기화</button>' +
-      '<button type="button" class="btn btn-soft" data-sync-copy-link' + (room ? '' : ' disabled') + '>🔗 연결 링크 복사</button>' +
+      '<button type="button" class="btn btn-soft" data-sync-copy-link' + (room ? '' : ' disabled') + '>' + FD.icon('link', 13) + ' 연결 링크 복사</button>' +
       '<button type="button" class="btn btn-sm btn-danger-soft" data-sync-disconnect' + (room ? '' : ' disabled') + '>연결 해제</button></div>' +
-      '<p class="note">처음 연결: 한 기기에서 방 코드를 넣고 [연결] → 다른 기기는 같은 코드를 넣거나 [🔗 연결 링크 복사]로 연 링크를 한 번 열면 끝! (원격에 데이터가 있으면 이 기기로 받고, 비어 있으면 이 기기 내용을 올려요)</p>' +
+      '<p class="note">처음 연결: 한 기기에서 방 코드를 넣고 [연결] → 다른 기기는 같은 코드를 넣거나 [연결 링크 복사]로 연 링크를 한 번 열면 끝! (원격에 데이터가 있으면 이 기기로 받고, 비어 있으면 이 기기 내용을 올려요)</p>' +
       '</div>' +
-      '<div class="panel"><h3>🔄 백업 · 복원 (공유 코드 · JSON)</h3>' +
+      '<div class="panel"><h3>' + FD.icon('sync', 18) + ' 백업 · 복원 (공유 코드 · JSON)</h3>' +
       '<p class="note">설정은 이 브라우저(localStorage)에만 저장돼요. 폰에서 고친 내용을 아이패드로 옮기려면 아래에서 <b>공유 코드</b>나 <b>JSON</b>을 복사해 붙여넣어요. (개인 정보는 공개 주소에 올라가지 않아요)</p>' +
       '<div class="chip-row">' +
-      '<button type="button" class="btn btn-primary" data-share-copy>📋 공유 코드 만들기</button>' +
-      '<button type="button" class="btn btn-soft" data-share-json>💾 JSON 보기</button>' +
-      '<button type="button" class="btn btn-soft" data-share-file>💾 JSON 파일 저장</button>' +
+      '<button type="button" class="btn btn-primary" data-share-copy>' + FD.icon('clipboard', 13) + ' 공유 코드 만들기</button>' +
+      '<button type="button" class="btn btn-soft" data-share-json>' + FD.icon('save', 13) + ' JSON 보기</button>' +
+      '<button type="button" class="btn btn-soft" data-share-file>' + FD.icon('save', 13) + ' JSON 파일 저장</button>' +
       '</div>' +
       '<textarea id="shareCodeOut" rows="3" readonly placeholder="공유 코드(FD1.r.…)나 JSON이 여기에 나와요"></textarea>' +
       '</div>' +
-      '<div class="panel"><h3>📥 다른 기기 설정 불러오기</h3>' +
+      '<div class="panel"><h3>' + FD.icon('inbox', 18) + ' 다른 기기 설정 불러오기</h3>' +
       '<textarea id="shareCodeIn" rows="3" placeholder="공유 코드(FD1.r.…) · JSON · 링크를 붙여넣어 주세요"></textarea>' +
       '<div class="chip-row"><button type="button" class="btn btn-primary" data-import-code>불러오기</button>' +
-      '<button type="button" class="btn btn-soft" data-import-file>📂 JSON 파일 선택</button>' +
+      '<button type="button" class="btn btn-soft" data-import-file>' + FD.icon('folder', 13) + ' JSON 파일 선택</button>' +
       '<input type="file" id="importFileInput" accept=".json,application/json,text/plain" style="display:none"></div>' +
       '<p class="note">불러오면 이 기기의 지금 루틴·포인트가 입력한 내용으로 바뀌어요.</p></div>' +
-      '<div class="panel"><h3>🧹 데이터</h3><div class="chip-row"><button type="button" class="btn btn-sm btn-danger-soft" data-reset-all>샘플(기본) 데이터로 되돌리기</button></div></div>';
+      '<div class="panel"><h3>' + FD.icon('broom', 18) + ' 데이터</h3><div class="chip-row"><button type="button" class="btn btn-sm btn-danger-soft" data-reset-all>샘플(기본) 데이터로 되돌리기</button></div></div>';
   }
 
   function settingsDisplayHTML() {
     var s = state.settings;
-    return '<div class="panel"><h3>🔊 소리 · 음성 안내</h3>' +
+    return '<div class="panel"><h3>' + FD.icon('soundOn', 18) + ' 소리 · 음성 안내</h3>' +
       '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음 · 엄마 일정 알림음)</span></label>' +
       '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>짧은 게임 음성 안내 (예: "레츠고!", "클리어!", "허리업!")</span></label>' +
-      '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-sound-test>🔊 소리 테스트</button></div>' +
-      '<p class="note">아이패드는 화면을 한 번 톡 누른 뒤부터 소리가 나요. 「소리 테스트」로 차임벨과 게임 음성(디코딩된 클립 수)을 바로 확인할 수 있어요. 위쪽 🔊 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
-      '<div class="panel"><h3>🌙 야간 수면 시계</h3>' +
+      '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-sound-test>' + FD.icon('soundOn', 13) + ' 소리 테스트</button></div>' +
+      '<p class="note">아이패드는 화면을 한 번 톡 누른 뒤부터 소리가 나요. 「소리 테스트」로 차임벨과 게임 음성(디코딩된 클립 수)을 바로 확인할 수 있어요. 위쪽 소리 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
+      '<div class="panel"><h3>' + FD.icon('moon', 18) + ' 야간 수면 시계</h3>' +
       '<label class="check"><input type="checkbox" data-set="nightAuto"' + (s.nightAuto ? ' checked' : '') + '><span>정해진 시간에 자동으로 어두운 시계로 바뀌어요</span></label>' +
       '<div class="row"><label class="fld inline"><span>시작 (HH:MM)</span><input type="text" maxlength="5" value="' + esc(s.nightStart) + '" data-set="nightStart" style="width:64px"></label>' +
       '<label class="fld inline"><span>종료 (HH:MM)</span><input type="text" maxlength="5" value="' + esc(s.nightEnd) + '" data-set="nightEnd" style="width:64px"></label>' +
-      '<button type="button" class="btn btn-soft btn-sm" data-night-toggle>' + (isNightNow() ? '☀️ 지금 밝게 보기' : '🌙 지금 야간 모드로 보기') + '</button></div>' +
+      '<button type="button" class="btn btn-soft btn-sm" data-night-toggle>' + (isNightNow() ? FD.icon('sun', 14) + ' 지금 밝게 보기' : FD.icon('moon', 14) + ' 지금 야간 모드로 보기') + '</button></div>' +
       '<p class="note">밤에는 은은한 큰 시계만 보여요. 화면을 톡 누르면 30초 동안 밝아져요.</p></div>' +
-      '<div class="panel"><h3>💡 아이패드를 거실 시계로 오래 쓰기</h3>' +
+      '<div class="panel"><h3>' + FD.icon('bulb', 18) + ' 아이패드를 거실 시계로 오래 쓰기</h3>' +
       '<ul class="tips wake-tips">' +
       '<li><b>설정 → 디스플레이 및 밝기 → 자동 잠금 → 안 함</b></li>' +
       '<li>충전기를 꽂고 <b>Safari에서 홈 화면에 추가</b>한 아이콘으로 열면 주소창 없이 풀화면으로 떠요.</li>' +
       '<li>iOS 9 Safari는 화면 켜짐 유지(Wake Lock)를 지원하지 않아요. 위 자동 잠금 설정을 꺼 주세요.</li>' +
       '</ul></div>' +
-      '<div class="panel"><h3>ℹ️ 앱 정보</h3><p class="note">우리집 가족 대시보드 · ' + APP_VERSION + ' · @twoai_mom<br>모든 가족 정보는 이 기기 브라우저(localStorage)에만 저장돼요. 공개 주소에 개인 정보가 담기지 않아요.</p></div>';
+      '<div class="panel"><h3>' + FD.icon('info', 18) + ' 앱 정보</h3><p class="note">우리집 가족 대시보드 · ' + APP_VERSION + ' · @twoai_mom<br>모든 가족 정보는 이 기기 브라우저(localStorage)에만 저장돼요. 공개 주소에 개인 정보가 담기지 않아요.</p></div>';
   }
 
   function planItemRef(kid, sec, day, pid) {
@@ -3489,7 +3509,7 @@
     if (sync.status === 'syncing' || sync.status === 'pending') return '동기화 중';
     if (sync.status === 'ok') return '동기화됨 ' + syncFmtHM(sync.lastOk || Date.now());
     if (sync.status === 'offline') return '오프라인 · 저장됨';
-    return '⚠️ 동기화 오류';
+    return '동기화 오류';
   }
   function syncUpdateBadge() {
     var b = id('syncBadge');
@@ -3502,7 +3522,7 @@
         else if (sync.status === 'offline') addClass(b, 'offline');
         else if (sync.status === 'error') addClass(b, 'error');
         var ico = qs('.sb-ico', b), txt = qs('.sb-txt', b);
-        if (ico) ico.textContent = (sync.status === 'error') ? '⚠️' : '☁️';
+        if (ico) ico.innerHTML = FD.icon((sync.status === 'error') ? 'warn' : 'cloud', 13);
         if (txt) txt.textContent = syncBadgeText();
         b.setAttribute('title', syncStatusText());
       }
@@ -3853,7 +3873,7 @@
     var b = id('btnSound');
     if (!b) return;
     var on = !!state.settings.sound;
-    b.innerHTML = '<span class="tb-ico">' + (on ? '🔊' : '🔇') + '</span><span class="tb-txt">' + (on ? '소리' : '꺼짐') + '</span>';
+    b.innerHTML = '<span class="tb-ico">' + FD.icon(on ? 'soundOn' : 'soundOff', 15) + '</span><span class="tb-txt">' + (on ? '소리' : '꺼짐') + '</span>';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
     b.title = on ? '소리 끄기' : '소리 켜기';
@@ -3982,7 +4002,7 @@
     var meb = id('momEditBody');
     meb.addEventListener('input', function (e) {
       var desc = id('momEditDesc');
-      if (desc) desc.textContent = momEditDesc();
+      if (desc) desc.innerHTML = FD.icon('bell', 12) + ' ' + esc(momEditDesc());
       var tg = e.target;
       if (tg && tg.getAttribute && attr(tg, 'data-mf') === 'remindBefore') {
         var v = Math.max(0, Math.min(180, parseInt(tg.value || '0', 10) || 0));
@@ -3992,7 +4012,7 @@
     });
     meb.addEventListener('change', function () {
       var desc = id('momEditDesc');
-      if (desc) desc.textContent = momEditDesc();
+      if (desc) desc.innerHTML = FD.icon('bell', 12) + ' ' + esc(momEditDesc());
     });
     meb.addEventListener('click', function (e) {
       var b = closestEl(e.target, 'button');
@@ -4004,7 +4024,7 @@
         var qb = qsa('.mom-quick [data-mom-quick]', meb);
         for (var i = 0; i < qb.length; i++) toggleClass(qb[i], 'on', qb[i] === b);
         var desc = id('momEditDesc');
-        if (desc) desc.textContent = momEditDesc();
+        if (desc) desc.innerHTML = FD.icon('bell', 12) + ' ' + esc(momEditDesc());
         return;
       }
       var day = attr(b, 'data-mom-day');
@@ -4438,6 +4458,7 @@
     loadViewMode();
     weather = loadWeatherCache();
     preloadVoiceClips();
+    FD.mountIcons(document);
     bindEvents();
     renderWeather();
     renderAll();
