@@ -263,8 +263,8 @@ check(red is not None, 'index.html head 에 iOS 9 리다이렉트 스니펫 존�
 if red:
     r = red.group(0)
     check(all(x not in r for x in ['const ', 'let ', '=>', '`']), '리다이렉트 스니펫 ES5 전용', '')
-    check('CPU OS|iPhone OS|OS) 9[_;]' in r and "location.replace('ipad.html'" in r, '리다이렉트 패턴(OS 9_ · CPU OS 9 → ipad.html + hash)', '')
-    check("'ipad.html'" in r, 'index.html에 ipad.html 이동 경로 포함', '')
+    check('CPU OS|iPhone OS|OS) 9[_;]' in r and "location.pathname.replace(/\\/+$/, '').replace(/\\/index\\.html$/i, '')" in r and "location.replace(p + '/ipad.html' + (location.hash || ''))" in r, '리다이렉트 패턴(OS 9_ · CPU OS 9 → pathname 기준 ipad.html + hash)', '')
+    check("'/ipad.html'" in r and "'ipad.html'" not in r, 'index.html에 절대경로 ipad.html 이동(상대경로 ipad.html 없음)', '')
 
 # 8) sw.js v6 · ipad.html 캐시 목록 포함
 sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()

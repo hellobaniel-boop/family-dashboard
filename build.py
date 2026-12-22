@@ -20,7 +20,8 @@ IOS9_REDIRECT = """<script>
     var old = /(?:CPU OS|iPhone OS|OS) 9[_;]/.test(ua);
     var apple = /iPad|iPhone|iPod/i.test(ua);
     if (old && apple && !/ipad\\.html/i.test(location.pathname)) {
-      location.replace('ipad.html' + (location.hash || ''));
+      var p = location.pathname.replace(/\\/+$/, '').replace(/\\/index\\.html$/i, '');
+      location.replace(p + '/ipad.html' + (location.hash || ''));
     }
   } catch (e) {}
 })();
