@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""우리집 가족 대시보드 V1.5 (sw v21) · 손그림 와이어프레임 개편 검증
+"""우리집 가족 대시보드 V1.5 (sw v22) · 손그림 와이어프레임 개편 검증 (sw v22)
 실행:
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_v21_v15.py
 검증 항목:
@@ -124,14 +124,26 @@ def attach(page, tag):
     page.on('pageerror', lambda e: page_errors.append((tag, str(e))))
 
 
-def new_page(browser, w=1024, h=678, when=datetime.datetime(2026, 12, 22, 15, 29, 0), file='index.html', **kw):
+OM_MOCK = json.dumps({'current': {'time': '2026-12-22T15:15', 'temperature_2m': 4.4, 'apparent_temperature': 2.0, 'weather_code': 2, 'relative_humidity_2m': 50}, 'daily': {'temperature_2m_max': [6.6], 'temperature_2m_min': [-3.3], 'precipitation_probability_max': [10]}})
+
+
+def new_page(browser, w=1024, h=678, when=datetime.datetime(2026, 12, 22, 15, 29, 0), file='index.html', mode='mom', **kw):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', timezone_id='Asia/Seoul', **kw)
     ctx.add_init_script(SPY)
+    # 외부 날씨 API 는 테스트가 인터넷에 의존하지 않도록 즉시 응답 (각 테스트에서 다시 route 하면 그 쪽이 우선)
+    try:
+        ctx.route('https://api.open-meteo.com/**', lambda route: route.fulfill(status=200, content_type='application/json', body=OM_MOCK))
+    except Exception:
+        pass
     page = ctx.new_page()
     attach(page, '%s %dx%d' % (file, w, h))
     page.clock.install(time=when)
     page.goto(URL + file, wait_until='networkidle')
     page.wait_for_timeout(600)
+    # V1.6: 기본은 아이 모드(편집 숨김) → 기존 편집 흐름 테스트는 엄마 모드로 전환해 진행
+    if mode == 'mom':
+        page.click('#btnMomMode')
+        page.wait_for_timeout(200)
     return ctx, page
 
 
@@ -170,7 +182,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v21'" in sw_txt, 'sw.js 캐시 VERSION v21')
+check("const VERSION = 'v22'" in sw_txt, 'sw.js 캐시 VERSION v22')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -235,19 +247,20 @@ with sync_playwright() as p:
     # 화면구성 팝오버
     check(not visible(page, '#layoutPop'), '화면구성 팝오버 처음엔 닫힘')
     page.click('#btnLayout'); page.wait_for_timeout(150)
-    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 3, '화면구성 탭 → [둘 다 | 첫째 | 둘째] 팝오버', page.locator('#layoutPop .lp-item').all_inner_texts())
-    page.locator('#layoutPop [data-view="k1"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 5 and page.locator('#layoutPop [data-lay]').count() == 5, '화면구성 탭 → 5개 주제 체크박스 팝오버 (복장&준비물·아빠·엄마·첫째·둘째)', page.locator('#layoutPop .lp-item').all_inner_texts())
+    page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(300)
     check('view-single' in (page.get_attribute('#board', 'class') or '') and visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]'), '팝오버 첫째 선택 → 단독 보기 (k2 숨김)')
     check(page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', '기기별 localStorage.fd_view_mode_v1 = k1')
-    check('첫째' in page.inner_text('#btnLayout'), '화면구성 버튼에 현재 보기(첫째) 표시', page.inner_text('#btnLayout'))
+    check('4개' in page.inner_text('#btnLayout'), '화면구성 버튼 배지: 선택 4개 → 4개 표시', page.inner_text('#btnLayout'))
     d1 = dims(page)
     check(d1['docH'] == 678 and d1['docW'] == 1024, '1024×678 단독 보기: 스크롤 0·잘림 0', d1)
-    page.screenshot(path=os.path.join(OUT, 'v21_index_single_1024x678.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_index_single_1024x678.png'))
     page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
     check('view-single' in (page.get_attribute('#board', 'class') or '') and visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]'), '단독 보기 리로드 후 유지 (기기별 저장)')
     page.click('#btnLayout'); page.wait_for_timeout(120)
-    page.locator('#layoutPop [data-view="all"]').click(); page.wait_for_timeout(200)
-    check(visible(page, '.kidcol[data-kid="k1"]') and visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'all', '팝오버 둘 다 → 두 아이 다시 표시')
+    page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '.kidcol[data-kid="k1"]') and visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'all' and page.evaluate("() => localStorage.getItem('fd_layout_sections_v1')") is not None, '팝오버 둘째 다시 체크 → 두 아이 표시 · fd_layout_sections_v1 저장')
+    page.keyboard.press('Escape')
     page.keyboard.press('Escape')
 
     # ================================================================ 3) 복장 & 준비물 자동 오늘/내일
@@ -278,7 +291,7 @@ with sync_playwright() as p:
     check(bt == '3px rgb(181, 139, 79)', '아이 블록 구분선 3px solid #B58B4F', bt)
     dm = dims(page)
     check(dm['docH'] == 678 and dm['docW'] == 1024, '7일 표 모달 열어도 1024×678 스크롤 0', dm)
-    page.screenshot(path=os.path.join(OUT, 'v21_index_7day_1024x678.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_index_7day_1024x678.png'))
     page.locator('#supModal [data-sup-close-table]').click(); page.wait_for_timeout(150)
     check(not visible(page, '#supModal'), '7일 표 닫기')
 
@@ -299,7 +312,7 @@ with sync_playwright() as p:
         (datetime.datetime(2026, 12, 22, 0, 30, 0), '내일', '수 12/23', 'wed', '1'),
     ]
     for when, word, md, dk, tom in scenarios:
-        c2, p2 = new_page(browser, 1024, 678, when, 'index.html')
+        c2, p2 = new_page(browser, 1024, 678, when, 'index.html', mode='kids')
         bd = p2.inner_text('#suppliesPanel [data-sup-daybadge]')
         dd = p2.evaluate("() => { const e = document.querySelector('#suppliesPanel .sup-kcard[data-kid=\"k1\"] .sup-cell'); return e.getAttribute('data-day') + '|' + e.getAttribute('data-date'); }")
         check(word in bd and md in bd and p2.get_attribute('#suppliesPanel', 'data-autotom') == tom and dd == dk + '|2026-12-2%d' % (2 if dk == 'tue' else 3),
@@ -340,8 +353,8 @@ with sync_playwright() as p:
     k1h = page.inner_text('.kidcol[data-kid="k1"] .khead')
     check('첫째' in k1h and '8세' in k1h and '0' in k1h and '0/4 완료' in k1h, '첫째 헤더 (이름·나이 · ★ P · 0/4 완료)', k1h.replace('\n', ' '))
     check(page.locator('.kidcol[data-kid="k1"] .kedit').count() == 1 and page.locator('.kidcol[data-kid="k2"] .kedit').count() == 1, '아이별 편집 연필 유지')
-    check('오늘 일정' in page.inner_text('.kidcol[data-kid="k1"] .sched-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').count() == 4, '첫째 오늘 일정 섹션 (등교·하교·방과후·귀가 4개)', page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').all_inner_texts())
-    check('오늘 루틴' in page.inner_text('.kidcol[data-kid="k1"] .krout-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .krout-sec .rt').count() == 4, '첫째 오늘 루틴 4개')
+    check('일정' in page.inner_text('.kidcol[data-kid="k1"] .sched-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').count() == 4, '첫째 [버스] 일정 섹션 (등교·하교·방과후·귀가 4개)', page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').all_inner_texts())
+    check('오늘의 미션' in page.inner_text('.kidcol[data-kid="k1"] .krout-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .krout-sec .rt').count() == 4, '첫째 [별] 오늘의 미션 4개')
     sh = box(page, '.kidcol[data-kid="k1"] .sched-sec'); rh = box(page, '.kidcol[data-kid="k1"] .krout-sec')
     check(rh['y'] > sh['y'] + sh['h'] - 2, '오늘 일정이 루틴보다 위 (상단 넉넉 배치)', (round(sh['h']), round(rh['h'])))
     rt_h = box(page, '.kidcol[data-kid="k1"] .krout-sec .rt')['h']
@@ -470,7 +483,7 @@ with sync_playwright() as p:
     check(d['docH'] == 800 and d['docW'] == 1280, 'index 1280×800: docH=800 · 스크롤 0', d)
     ttl = page.locator('.kidcol[data-kid="k1"] .rt-title').all_inner_texts()
     check(ttl == ['기상 및 세수', '숙제', '저녁 먹기', '독서'], '1280 루틴 제목 잘림 없음', ttl)
-    page.screenshot(path=os.path.join(OUT, 'v21_index_3col_1280x800.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_index_3col_1280x800.png'))
     # 1024 루틴 제목
     ctx.close()
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
@@ -483,7 +496,7 @@ with sync_playwright() as p:
     sbox = box(page, '#suppliesPanel'); mbox = box(page, '#momTodayPanel'); b1 = box(page, '.kidcol[data-kid="k1"]'); b2 = box(page, '.kidcol[data-kid="k2"]')
     check(sbox['y'] < mbox['y'] < b1['y'] < b2['y'] and abs(sbox['w'] - b1['w']) < 6, '세로: 복장&준비물 → 엄마 체크리스트 → 첫째 → 둘째 순서로 세로 배치', [(round(b['y']), round(b['w'])) for b in (sbox, mbox, b1, b2)])
     check(visible(page, '.kidcol[data-kid="k1"] .actgrid') and visible(page, '.kidcol[data-kid="k2"] .actgrid'), '세로: 두 아이 액션 그리드 모두 표시')
-    page.screenshot(path=os.path.join(OUT, 'v21_index_portrait_768x1024.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_index_portrait_768x1024.png'))
     ctx.close()
     ctx, page = new_page(browser, 390, 844, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', device_scale_factor=2, is_mobile=True, has_touch=True)
     d = dims(page)
@@ -509,7 +522,7 @@ with sync_playwright() as p:
     check(c1.nth(0).inner_text().strip() == '체육복' and c1.nth(1).inner_text().strip() == '줄넘기', 'ipad: 첫째 내일(수) 복장 체육복 · 준비물 줄넘기', c1.nth(0).inner_text().strip())
     kc1 = box(page, '#suppliesPanel .sup-kcard[data-kid="k1"]'); kc2 = box(page, '#suppliesPanel .sup-kcard[data-kid="k2"]')
     check(kc1['x'] < kc2['x'] and abs(kc1['y'] - kc2['y']) < 4, 'ipad: 첫째·둘째 좌우 2칸', (round(kc1['x']), round(kc2['x'])))
-    page.screenshot(path=os.path.join(OUT, 'v21_ipad_3col_678.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_3col_678.png'))
     t1 = page.locator('.kidcol[data-kid="k1"] .actbtn .act-title').all_inner_texts()
     t2 = page.locator('.kidcol[data-kid="k2"] .actbtn .act-title').all_inner_texts()
     check(t1 == ['한글책 +1', '영어책 +1', 'AR', '1프로연산', '보상상점', '성장기록'] and t2 == ['한글책 +1', '영어책 +1', '영어영상', '토도원', '보상상점', '성장기록'], 'ipad: 액션 3×2 (첫째 AR/1프로연산 · 둘째 영어영상/토도원)', (t1, t2))
@@ -521,7 +534,7 @@ with sync_playwright() as p:
     page.locator('.kidcol[data-kid="k1"] [data-learn="ar"]').click(); page.wait_for_timeout(250)
     check(visible(page, '#learnModal'), 'ipad: AR 탭 → 입력 모달')
     page.locator('#learnBody [data-learn-quick="2"]').click(); page.wait_for_timeout(120)
-    page.screenshot(path=os.path.join(OUT, 'v21_ipad_ar_modal_678.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_ar_modal_678.png'))
     page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(350)
     k1s = state_of(page)['kids'][0]
     check(k1s['learn']['2026-12-22']['ar']['n'] == 2 and k1s['points'] == 2 and '오늘 2개' in page.inner_text('.kidcol[data-kid="k1"] [data-learn="ar"]'), 'ipad: AR 2개 → +2P · 오늘 2개', (k1s.get('learn'), k1s['points']))
@@ -542,24 +555,25 @@ with sync_playwright() as p:
     check(page.inner_text('#calloutText') == '첫째 둘째 오늘도 화이팅!' and state_of(page)['family']['cheer'] == '첫째 둘째 오늘도 화이팅!', 'ipad: 메모 배너 편집·저장', page.inner_text('#calloutText'))
     # ipad 화면구성 → 단독 보기
     page.click('#btnLayout'); page.wait_for_timeout(150)
-    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 3, 'ipad: 화면구성 팝오버 [둘 다|첫째|둘째]')
-    page.locator('#layoutPop [data-view="k1"]').click(); page.wait_for_timeout(300)
-    check(visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', 'ipad: 화면구성 첫째 → 단독 보기 · fd_view_mode_v1=k1')
+    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 5, 'ipad: 화면구성 5개 주제 체크박스 팝오버')
+    page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(350)
+    check(visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', 'ipad: 화면구성 둘째 해제 → 첫째 단독 보기 · fd_view_mode_v1=k1')
     d1 = dims(page)
     check(d1['docH'] == 678 and d1['docW'] == 1024, 'ipad 단독 보기 1024×678: 스크롤 0', d1)
-    page.screenshot(path=os.path.join(OUT, 'v21_ipad_single_678.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_single_678.png'))
     page.reload(wait_until='networkidle'); page.wait_for_timeout(700)
     check(visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]'), 'ipad: 단독 보기 리로드 유지')
     check(page.inner_text('#calloutText') == '첫째 둘째 오늘도 화이팅!' and state_of(page)['kids'][0]['points'] == 7 and state_of(page)['kids'][1]['toggles']['2026-12-22']['todo']['v'] is True, 'ipad: 리로드 후 메모·포인트·토글 보존')
     page.click('#btnLayout'); page.wait_for_timeout(120)
-    page.locator('#layoutPop [data-view="all"]').click(); page.wait_for_timeout(250)
-    check(visible(page, '.kidcol[data-kid="k1"]') and visible(page, '.kidcol[data-kid="k2"]'), 'ipad: 둘 다 복귀')
+    page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '.kidcol[data-kid="k1"]') and visible(page, '.kidcol[data-kid="k2"]'), 'ipad: 둘째 다시 체크 → 둘 다 복귀')
+    page.keyboard.press('Escape'); page.wait_for_timeout(100)
     # ipad 7일 표 모달
     page.locator('#suppliesPanel .sup-head [data-sup-open-table]').click(); page.wait_for_timeout(250)
     check(visible(page, '#supModal') and page.locator('#supModal .sup-row').count() == 6, 'ipad: 7일 표 모달 6줄')
     bt = page.evaluate("() => { const e = document.querySelector('#supModal .sup-row.kid-sep td'); return e ? getComputedStyle(e).borderTopWidth + ' ' + getComputedStyle(e).borderTopColor : ''; }")
     check(bt == '3px rgb(181, 139, 79)', 'ipad: 7일 표 구분선 3px #B58B4F', bt)
-    page.screenshot(path=os.path.join(OUT, 'v21_ipad_7day_modal_678.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_7day_modal_678.png'))
     page.locator('#supModal [data-sup-close-table]').click(); page.wait_for_timeout(200)
     # ipad 성장기록
     page.locator('.kidcol[data-kid="k1"] [data-growth-open]').click(); page.wait_for_timeout(300)
@@ -574,13 +588,182 @@ with sync_playwright() as p:
     check(d['docW'] == 768, 'ipad 세로 768×1024: 가로 넘침 0', d)
     sb = box(page, '#suppliesPanel'); mb = box(page, '#momTodayPanel'); kb = box(page, '.kidcol[data-kid="k1"]'); kb2 = box(page, '.kidcol[data-kid="k2"]')
     check(sb['y'] < mb['y'] < kb['y'] < kb2['y'], 'ipad 세로: 복장&준비물 → 엄마 체크리스트 → 첫째 → 둘째 순서', [(round(b['y']), round(b['h'])) for b in (sb, mb, kb, kb2)])
-    page.screenshot(path=os.path.join(OUT, 'v21_ipad_portrait_768x1024.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_portrait_768x1024.png'))
     ctx.close()
 
     # ipad 오늘 배지 화면 (09:00)
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 9, 0, 0), 'ipad.html')
     check('오늘' in page.inner_text('#suppliesPanel [data-sup-daybadge]') and '화 12/22' in page.inner_text('#suppliesPanel [data-sup-daybadge]') and page.get_attribute('#suppliesPanel', 'data-autotom') == '0', 'ipad 09:00 → 오늘 · 화 12/22 자동 배지', page.inner_text('#suppliesPanel [data-sup-daybadge]'))
-    page.screenshot(path=os.path.join(OUT, 'v21_ipad_3col_678_today.png'))
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_3col_678_today.png'))
+    ctx.close()
+
+    # ================================================================ 8) V1.6 (sw v22) — weather.json · 헤더 확대 · 아빠 일정 · 단독 보기 정렬 · 중앙 토스트
+    print('\n=== 8) V1.6 (sw v22): weather.json · 헤더 확대 · 아빠 일정 · 단독 보기 2×3 · 중앙 토스트 ===')
+    # 8-1) weather.json 파일 + 로컬 서버 HTTP 200 + sw v22 처리
+    import urllib.request
+    wj_path = os.path.join(ROOT, 'weather.json')
+    wj = json.load(open(wj_path, encoding='utf-8')) if os.path.exists(wj_path) else {}
+    check(wj.get('location') == '남양주 다산동' and wj.get('current', {}).get('temperature_2m') is not None and wj.get('max') is not None and wj.get('min') is not None and wj.get('pop') is not None and wj.get('code') is not None and wj.get('time') and 'generatedAt' in wj,
+          'weather.json: 남양주 다산동 · 현재기온 · 최고/최저 · 강수확률 · 날씨코드 · 기준시각(KST)', {k: wj.get(k) for k in ('temp', 'max', 'min', 'pop', 'code', 'time', 'generatedAt')})
+    try:
+        rr = urllib.request.urlopen(URL + 'weather.json', timeout=5)
+        wbody = rr.read().decode('utf-8')
+        check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
+    except Exception as ex:
+        check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v22'" in sw_txt, 'sw.js v22: weather.json CORE 포함 + network-first 처리', '')
+    check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
+    wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
+    check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
+
+    # 8-2) ipad: 같은 출처 weather.json 1순위 (외부 Open-Meteo 요청 0건)
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html')
+    wj_mock = json.dumps({'location': '남양주 다산동', 'current': {'time': '2026-12-22T15:15', 'temperature_2m': 7.7, 'apparent_temperature': 5.0, 'weather_code': 2, 'relative_humidity_2m': 55}, 'daily': {'temperature_2m_max': [9.9], 'temperature_2m_min': [-1.1], 'precipitation_probability_max': [20]}})
+    wreq, ext = [], []
+    page.route('**/weather.json*', lambda route: (wreq.append(route.request.url), route.fulfill(status=200, content_type='application/json', body=wj_mock))[1])
+    page.route('**/api.open-meteo.com/**', lambda route: (ext.append(route.request.url), route.abort())[1])
+    page.evaluate("() => { try { localStorage.removeItem('fd_weather_v1'); } catch (e) {} }")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(700)
+    wtxt = page.evaluate("() => document.querySelector('#weatherBox').textContent.replace(/\\s+/g, ' ')")
+    check('7.7°' in wtxt and '구름 조금' in wtxt and '15:15 기준' in wtxt and '남양주 다산동' in wtxt, 'ipad: weather.json 1순위 로드 → 7.7° 구름 조금 · 15:15 기준', wtxt)
+    check(any('weather.json?t=' in u for u in wreq) and len(ext) == 0, 'ipad: weather.json 만 요청 · Open-Meteo 외부 요청 0건', (wreq[:1], ext[:1]))
+    page.unroute('**/weather.json*'); page.unroute('**/api.open-meteo.com/**')
+    ctx.close()
+
+    # 8-3) index: weather.json 실패(깨진 JSON) → Open-Meteo 폴백
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    om = []
+    om_body = json.dumps({'current': {'time': '2026-12-22T15:15', 'temperature_2m': 3.3, 'apparent_temperature': 1.0, 'weather_code': 1, 'relative_humidity_2m': 40}, 'daily': {'temperature_2m_max': [5.5], 'temperature_2m_min': [-2.2], 'precipitation_probability_max': [10]}})
+    page.route('**/weather.json*', lambda route: route.fulfill(status=200, content_type='application/json', body='not-json'))
+    page.route('**/api.open-meteo.com/**', lambda route: (om.append(route.request.url), route.fulfill(status=200, content_type='application/json', body=om_body))[1])
+    page.evaluate("() => { try { localStorage.removeItem('fd_weather_v1'); } catch (e) {} }")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(800)
+    wtxt2 = page.evaluate("() => document.querySelector('#weatherBox').textContent.replace(/\\s+/g, ' ')")
+    check('3.3°' in wtxt2 and any('open-meteo.com' in u for u in om), 'index: weather.json 실패 → Open-Meteo 폴백으로 3.3° 표시', (wtxt2, len(om)))
+    ctx.close()
+
+    # 8-4) index·ipad 공통: 헤더 확대 · 아빠 일정 · 엄마 2줄 · 단독 보기 2×3 · 버튼 정중앙 · 중앙 토스트
+    for file in ['index.html', 'ipad.html']:
+        tag = 'index' if file == 'index.html' else 'ipad'
+        ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file)
+        cs = page.evaluate("() => ({ hm: parseFloat(getComputedStyle(document.querySelector('#clockHM')).fontSize), date: parseFloat(getComputedStyle(document.querySelector('#clockDate')).fontSize), hbtn: Math.round(document.querySelector('.hd-grid .hbtn').getBoundingClientRect().height), topbar: Math.round(document.querySelector('.topbar').getBoundingClientRect().height), callout: Math.round(document.querySelector('#calloutBar').getBoundingClientRect().height) })")
+        check(cs['hm'] >= 44 and cs['date'] >= 16 and cs['hbtn'] >= 29 and cs['topbar'] >= 66 and cs['callout'] >= 30, '%s: 헤더·배너 확대 (시계 44px+ · 날짜 16px+ · 버튼 29px+ · 헤더 66px+ · 배너 30px+)' % tag, cs)
+        dt = page.evaluate("() => ({ d: document.querySelector('#clockDate').getBoundingClientRect(), c: document.querySelector('#hdTime') ? null : null })")
+        dtf = page.evaluate("() => { const d = document.querySelector('#clockDate'); const h = document.querySelector('#clockHM'); const db = d.getBoundingClientRect(), hb = h.getBoundingClientRect(); return { dateVisible: db.width > 0 && db.height > 0, nowrap: getComputedStyle(d).whiteSpace === 'nowrap', below: db.bottom <= hb.top + 2 }; }")
+        check(dtf['dateVisible'] and dtf['nowrap'] and dtf['below'], '%s: 날짜가 시계 위 한 줄로 깔끔' % tag, dtf)
+        dad = page.inner_text('#dadPanel').replace('\n', ' ')
+        check('아빠 일정' in dad and '출근 07:40' in dad and '귀가 18:30' in dad, '%s: 아빠 일정 칸 샘플 2개 표시' % tag, dad)
+        sb = box(page, '#suppliesPanel'); dbx = box(page, '#dadPanel'); mb2 = box(page, '#momTodayPanel')
+        check(sb['y'] < dbx['y'] < mb2['y'] and abs(dbx['h'] - sb['h']) < 50, '%s: 왼쪽 컬럼 [복장&준비물 → 아빠 일정 → 엄마 체크리스트] 순서 · 비슷한 높이' % tag, [(round(b['y']), round(b['h'])) for b in (sb, dbx, mb2)])
+        ml = page.evaluate("() => { const l = document.querySelector('#momTodayList'); const lb = l.getBoundingClientRect(); const rows = [...document.querySelectorAll('#momTodayList .mt-row')]; const vis = rows.filter(r => { const b = r.getBoundingClientRect(); return b.top >= lb.top - 1 && b.bottom <= lb.bottom + 1; }).length; return { vis: vis, client: l.clientHeight, scroll: l.scrollHeight, more: (document.querySelector('.mt-more') || {}).textContent || '' }; }")
+        check(ml['vis'] == 2 and ml['scroll'] > ml['client'] and '+2개 더' in ml['more'], '%s: 엄마 체크리스트 2줄 표시 + 스크롤 + "+2개 더 · 전체 보기"' % tag, ml)
+        # 아빠 일정 편집 모달
+        page.locator('#dadPanel [data-dad-open]').click(); page.wait_for_timeout(250)
+        check(visible(page, '#dadModal') and '출근 07:40' in page.inner_text('#dadBody'), '%s: 아빠 일정 [편집] → 편집 모달' % tag)
+        page.fill('#dadInput', '당직'); page.wait_for_timeout(80)
+        page.locator('#dadBody [data-dad-item-add]').click(); page.wait_for_timeout(200)
+        page.locator('#dadBody [data-dad-save]').click(); page.wait_for_timeout(400)
+        st = state_of(page)
+        ds = st.get('family', {}).get('dadSchedule', [])
+        check(len(ds) == 3 and ds[2]['text'] == '당직' and st['family'].get('dadScheduleU', 0) > 0 and '당직' in page.inner_text('#dadPanel'), '%s: 아빠 일정 추가·저장 → family.dadSchedule 3개 · 패널 반영' % tag, [x.get('text') for x in ds])
+        pg2 = page.reload(wait_until='networkidle'); page.wait_for_timeout(500)
+        check('당직' in page.inner_text('#dadPanel') and len(state_of(page)['family']['dadSchedule']) == 3, '%s: 아빠 일정 리로드 후 유지' % tag)
+        # 단독 보기 2행 × 3열 정렬
+        page.click('#btnLayout'); page.wait_for_timeout(150)
+        page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(350)
+        page.keyboard.press('Escape'); page.wait_for_timeout(100)
+        ob = page.evaluate("() => [...document.querySelectorAll('.kidcol.view-on .actgrid .actbtn')].filter(e => e.getBoundingClientRect().height > 0).map(e => { const b = e.getBoundingClientRect(); return { t: e.querySelector('.act-title').textContent.trim(), x: Math.round(b.x), y: Math.round(b.y) }; })")
+        order = [o['t'] for o in sorted(ob, key=lambda o: (round(o['y'] / 10.0), o['x']))]
+        row_ys = sorted(set(round(o['y'] / 10.0) for o in ob))
+        check(order == ['한글책 +1', '영어책 +1', '보상상점', 'AR', '1프로연산', '성장기록'] and len(row_ys) == 2, '%s: 단독 보기 2행×3열 — 한글책·영어책·보상상점 / AR·1프로연산·성장기록' % tag, (len(row_ys), order))
+        ctr = page.evaluate("() => { const b = document.querySelector('.kidcol.view-on .act-reward'); const i = b.querySelector('.act-open-in'); const rb = b.getBoundingClientRect(), ri = i.getBoundingClientRect(); const g = document.querySelector('.kidcol.view-on .act-growth'); const gi = g.querySelector('.act-open-in'); const gb = g.getBoundingClientRect(), gri = gi.getBoundingClientRect(); const s = document.querySelector('.kidcol.view-on .rt-start'); const sl = s.querySelector('.rt-lbl'); const sb2 = s.getBoundingClientRect(), si = sl.getBoundingClientRect(); const dn = document.querySelector('.kidcol.view-on .rt-done'); const dl = dn.querySelector('.rt-lbl'); const dnb = dn.getBoundingClientRect(), dli = dl.getBoundingClientRect(); const c = (a, bb) => [Math.round(Math.abs((a.top + a.bottom) / 2 - (bb.top + bb.bottom) / 2)), Math.round(Math.abs((a.left + a.right) / 2 - (bb.left + bb.right) / 2))]; return { reward: c(ri, rb), growth: c(gri, gb), start: c(si, sb2), done: c(dli, dnb) }; }")
+        check(all(v[0] <= 2 and v[1] <= 2 for v in ctr.values()), '%s: 보상상점·성장기록·▶ 시작·완료 내용 가로·세로 정중앙' % tag, ctr)
+        # 중앙 대형 토스트 (+ ↩ 취소)
+        page.locator('.kidcol.view-on .act-ko').click(); page.wait_for_timeout(500)
+        tsel = '#toast .toast-in' if file == 'ipad.html' else '#toast'
+        tb = box(page, tsel)
+        tinfo = page.evaluate("(s) => { const e = document.querySelector(s); const cs = getComputedStyle(e); return { fs: parseFloat(cs.fontSize), pe: cs.pointerEvents, txt: e.innerText.replace(/\\n/g, ' ') }; }", tsel)
+        check(tb is not None and abs(tb['x'] + tb['w'] / 2 - 512) <= 14 and abs(tb['y'] + tb['h'] / 2 - 339) <= 14 and tb['w'] >= 300 and tinfo['fs'] >= 22, '%s: 토스트 → 화면 정중앙 대형 팝업 (가로·세로 중앙 · 폭 300px+ · 글자 22px+)' % tag, {k: (round(v) if isinstance(v, float) else v) for k, v in tb.items()} if tb else None)
+        check('↩ 취소' in tinfo['txt'], '%s: 중앙 토스트에 ↩ 취소 버튼 유지' % tag, tinfo['txt'][:50])
+        ctx.close()
+
+    # 8-5) ipad 1024×768 홈 화면 풀스크린(standalone): padding-top 24px · docH=768
+    ctx, page = new_page(browser, 1024, 768, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html')
+    pt0 = page.evaluate("() => getComputedStyle(document.getElementById('app')).paddingTop")
+    ctx.add_init_script("Object.defineProperty(navigator,'standalone',{get:function(){return true;}});")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
+    ds768 = dims(page)
+    pt1 = page.evaluate("() => getComputedStyle(document.getElementById('app')).paddingTop")
+    check(pt0 == '6px' and pt1 == '24px' and ds768['docH'] == 768 and ds768['docW'] == 1024, 'ipad 768: 사파리 padding-top 6px / 풀스크린(standalone) 24px · docH=768 스크롤 0', (pt0, pt1, ds768))
+    check(page.evaluate("() => document.querySelector('.topbar').getBoundingClientRect().top") >= 23, 'ipad 풀스크린: 상태바(≈20px) 아래로 헤더가 내려옴')
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_3col_768_full.png'))
+    ctx.close()
+    # 8-6) 중앙 토스트 전용 스크린샷
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html')
+    page.locator('.kidcol[data-kid="k1"] .act-ko').click(); page.wait_for_timeout(600)
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_toast_center_678.png'))
+    ctx.close()
+
+    # 8-7) 아이 모드 ↔ 엄마 모드 (편집 연필·추가·7일 표·설정 표시/숨김)
+    for file in ['index.html', 'ipad.html']:
+        tag = 'index' if file == 'index.html' else 'ipad'
+        ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file, mode='kids')
+        kedit = page.evaluate("() => [...document.querySelectorAll('.kedit, .dt-add, .mt-add, .mt-edit, .mt-all, .cb-edit, .sup-edit-ico, .sup-open-table')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).length")
+        check(kedit == 0 and 'kids-mode' in (page.get_attribute('#app', 'class') or '') and not visible(page, '#btnSettings'), '%s 아이 모드: 편집 연필·추가·7일 표·전체보기 0개 · 설정 숨김' % tag, kedit)
+        check('on' in (page.get_attribute('#btnKidsMode', 'class') or '') and 'on' not in (page.get_attribute('#btnMomMode', 'class') or ''), '%s 아이 모드 버튼 활성' % tag)
+        page.click('#calloutBar'); page.wait_for_timeout(150)
+        check(not visible(page, '#cheerModal'), '%s 아이 모드: 배너 탭해도 편집 모달 안 열림' % tag)
+        page.locator('#dadPanel').click(); page.wait_for_timeout(120)
+        check(not visible(page, '#dadModal'), '%s 아이 모드: 아빠 일정 탭해도 편집 모달 안 열림' % tag)
+        page.locator('#suppliesPanel .sup-kcard[data-kid="k1"] .sup-kcard-head').click(); page.wait_for_timeout(120)
+        check(not visible(page, '#supModal'), '%s 아이 모드: 7일 표 안 열림' % tag)
+        page.locator('#suppliesPanel .sup-kcard[data-kid="k1"] .sup-cell').first.click(); page.wait_for_timeout(120)
+        check(page.locator('#suppliesPanel .sup-cell.editing input').count() == 0, '%s 아이 모드: 준비물 칸 인라인 편집 안 열림' % tag)
+        # 아이 기능은 그대로 동작
+        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-start').click(); page.wait_for_timeout(150)
+        check(state_of(page).get('running', {}).get('k1') is not None, '%s 아이 모드: ▶ 시작 동작' % tag)
+        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-done').click(); page.wait_for_timeout(200)
+        check(state_of(page)['kids'][0]['points'] == 10, '%s 아이 모드: 완료 +10P 동작' % tag, state_of(page)['kids'][0].get('points'))
+        page.locator('.kidcol[data-kid="k1"] .act-ko').click(); page.wait_for_timeout(250)
+        check('한글책' in page.inner_text('#toast'), '%s 아이 모드: 한글책 +1 동작' % tag)
+        # 엄마 모드 전환 → 연필·추가·설정 표시, 같은 3컬럼 화면 유지
+        page.click('#btnMomMode'); page.wait_for_timeout(250)
+        kedit2 = page.evaluate("() => [...document.querySelectorAll('.kedit, .dt-add, .mt-add, .mt-edit, .cb-edit, .sup-edit-ico')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).length")
+        check(kedit2 >= 6 and visible(page, '#btnSettings') and 'mode-mom' in (page.evaluate("() => document.body.className") or ''), '%s 엄마 모드: 연필·추가·설정 표시' % tag, kedit2)
+        check(visible(page, '#board') and visible(page, '#leftCol') and not visible(page, '#momPanel'), '%s 엄마 모드: 3컬럼 화면 그대로 (편집만 가능)' % tag)
+        if file == 'ipad.html':
+            page.screenshot(path=os.path.join(OUT, 'v22_ipad_mom_mode_678.png'))
+        ctx.close()
+
+    # 8-8) 화면구성 5개 주제 체크박스 (기기별 fd_layout_sections_v1)
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html', mode='kids')
+    page.click('#btnLayout'); page.wait_for_timeout(200)
+    page.screenshot(path=os.path.join(OUT, 'v22_ipad_layout_pop_678.png'))
+    labels = page.locator('#layoutPop [data-lay]').all_inner_texts()
+    check(len(labels) == 5 and all(any(k in t for t in labels) for k in ['복장', '아빠', '엄마', '첫째', '둘째']), 'ipad 화면구성 팝오버: 5개 체크박스 (복장&준비물·아빠·엄마·첫째·둘째)', labels)
+    check(all(page.get_attribute('#layoutPop [data-lay="%s"]' % k, 'aria-checked') == 'true' for k in ['supplies', 'dad', 'mom', 'k1', 'k2']), '처음엔 5개 모두 체크')
+    w0 = box(page, '.kidcol[data-kid="k1"]')['w']
+    for k in ['supplies', 'dad', 'mom']:
+        page.locator('#layoutPop [data-lay="%s"]' % k).click(); page.wait_for_timeout(150)
+    w1 = box(page, '.kidcol[data-kid="k1"]')['w']
+    check(not visible(page, '#leftCol') and visible(page, '.kidcol[data-kid="k1"]') and visible(page, '.kidcol[data-kid="k2"]') and w1 > w0 + 80, '왼쪽 3주제 모두 해제 → 왼쪽 컬럼 숨김 · 아이 카드가 전체 폭으로 확장', (round(w0), round(w1)))
+    stl = page.evaluate("() => JSON.parse(localStorage.getItem('fd_layout_sections_v1') || '{}')")
+    check(stl.get('supplies') is False and stl.get('dad') is False and stl.get('mom') is False and stl.get('k1') is True and stl.get('k2') is True, 'localStorage.fd_layout_sections_v1 저장', stl)
+    page.keyboard.press('Escape'); page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
+    check(not visible(page, '#leftCol') and visible(page, '.kidcol[data-kid="k1"]'), '리로드 후 화면구성 유지 (왼쪽 숨김)')
+    page.click('#btnLayout'); page.wait_for_timeout(150)
+    for k in ['supplies', 'dad', 'mom']:
+        page.locator('#layoutPop [data-lay="%s"]' % k).click(); page.wait_for_timeout(120)
+    check(visible(page, '#leftCol') and visible(page, '#suppliesPanel') and visible(page, '#dadPanel') and visible(page, '#momTodayPanel'), '복장&준비물·아빠·엄마 다시 체크 → 왼쪽 컬럼 복귀')
+    page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', '둘째 해제 → 첫째 단독 보기 (기존 단독 보기 레이아웃)')
+    page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(200)
+    # 마지막 1개는 해제 불가
+    for k in ['supplies', 'dad', 'mom', 'k2']:
+        page.locator('#layoutPop [data-lay="%s"]' % k).click(); page.wait_for_timeout(120)
+    page.locator('#layoutPop [data-lay="k1"]').click(); page.wait_for_timeout(200)
+    stl2 = page.evaluate("() => JSON.parse(localStorage.getItem('fd_layout_sections_v1') || '{}')")
+    check(stl2.get('k1') is True and '최소 1개' in page.inner_text('#toast'), '마지막 1개 해제 시도 → 막고 안내 토스트', (stl2.get('k1'), page.inner_text('#toast')[:40]))
     ctx.close()
 
     browser.close()
@@ -597,8 +780,8 @@ print('\n================ V21 V1.5 RESULT: %d/%d PASS ================' % (passe
 for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
-with open(os.path.join(OUT, 'v21_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 V1.5 (sw v21) · 손그림 와이어프레임 개편 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+with open(os.path.join(OUT, 'v22_features_report.txt'), 'w', encoding='utf-8') as f:
+    f.write('우리집 가족 대시보드 V1.5 (sw v22) · 손그림 와이어프레임 개편 검증 (sw v22) (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

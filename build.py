@@ -100,6 +100,18 @@ IPAD_ERROR_GUARD = r"""<script>
       if (ev && (ev.message || ev.lineno)) show(ev.message, ev.filename, ev.lineno, ev.colno);
     }, false);
   } catch (e2) {}
+  /* 홈 화면 풀스크린(standalone)에서는 iOS 상태바(~20px)가 상단을 덮으므로 html.standalone 클래스 부여 → padding-top 24px */
+  try {
+    var standalone = false;
+    try { standalone = (navigator.standalone === true); } catch (e3) {}
+    try {
+      if (!standalone && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) standalone = true;
+    } catch (e4) {}
+    if (standalone) {
+      var de = document.documentElement;
+      de.className = de.className ? (de.className + ' standalone') : 'standalone';
+    }
+  } catch (e5) {}
 })();
 </script>
 """

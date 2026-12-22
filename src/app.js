@@ -282,6 +282,7 @@
       family: {
         memo: '이번 주 준비물: 수요일 체육복 · 금요일 도서관 책 반납',
         memoU: 0, cheer: '', cheerU: 0,
+        dadSchedule: [{ id: 'dad1', text: '출근 07:40' }, { id: 'dad2', text: '귀가 18:30' }], dadScheduleU: 0,
         ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }]
       },
       supplies: defaultSampleSupplies(),
@@ -291,7 +292,7 @@
         todayFrom: '04:00', tomorrowFrom: '13:00'
       },
       running: {},
-      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false },
+      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false, mode: 'kids' },
       meta: { updatedAt: 0, deviceId: '' },
       momItems: MOM_DEFAULT_ITEMS.map(x => Object.assign({}, x)),
       supChecks: {}, supUnchecks: {}, tombstones: {}, notified: {}, settingsU: {}
@@ -376,6 +377,7 @@
       id: x.id || uid('d'), emoji: String(x.emoji || '📌').slice(0, 4), label: String(x.label || '기념일').slice(0, 24), date: String(x.date || '')
     }));
     out.ui = Object.assign({}, d.ui, s.ui || {});
+    out.ui.mode = (out.ui.mode === 'mom') ? 'mom' : 'kids';
     delete out.cloud;   // 예전 클라우드 설정은 더 이상 쓰지 않음(방 코드는 localStorage 별도 키에만 보관)
     out.meta = Object.assign({}, d.meta, s.meta || {});
     out.running = (s.running && typeof s.running === 'object') ? s.running : {};
@@ -579,6 +581,7 @@
     return s || CHEER_SAMPLE;
   }
   function openCheerModal() {
+    if (!isMomMode()) return;
     const body = $('#cheerBody'); if (!body) return;
     const cur = String((state.family && state.family.cheer) || '');
     body.innerHTML = '<p class="note">' + FD.icon('mail', 14) + ' 거실 화면 위 배너에 바로 보여요. 가족에게 남기고 싶은 메모·편지·응원 한 줄을 적어 주세요.</p>' +
@@ -600,20 +603,67 @@
   }
 
   /* 화면구성 팝오버 [둘 다 | 첫째 | 둘째] */
+  /* V1.6: 화면구성 = 5개 주제 체크박스 (복장&준비물 · 아빠 · 엄마 · 첫째 · 둘째) — 기기별 localStorage.fd_layout_sections_v1 */
+  const LAYOUT_KEY = 'fd_layout_sections_v1';
+  let layoutSections = { supplies: true, dad: true, mom: true, k1: true, k2: true };
+  function loadLayoutSections() {
+    try {
+      const j = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
+      if (j && typeof j === 'object') {
+        layoutSections = { supplies: j.supplies !== false, dad: j.dad !== false, mom: j.mom !== false, k1: j.k1 !== false, k2: j.k2 !== false };
+      }
+    } catch (e) {}
+  }
+  function saveLayoutSections() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutSections)); } catch (e) {} }
+  function sectionOn(key) { return layoutSections[key] !== false; }
+  function layoutOnCount() { return ['supplies', 'dad', 'mom', 'k1', 'k2'].filter(sectionOn).length; }
   function viewLabel() {
-    if (state.kids.length < 2) return state.kids[0] ? state.kids[0].name : '전체';
-    if (viewModeValid(viewMode) && viewMode !== 'all') { const k = kidById(viewMode); if (k) return k.name; }
-    return '둘 다';
+    const on = ['supplies', 'dad', 'mom', 'k1', 'k2'].filter(sectionOn);
+    if (on.length >= 5) return '전체';
+    if (on.length === 1) {
+      if (on[0] === 'supplies') return '준비물';
+      if (on[0] === 'dad') return '아빠';
+      if (on[0] === 'mom') return '엄마';
+      if (on[0] === 'k1') return (state.kids[0] && state.kids[0].name) || '첫째';
+      return (state.kids[1] && state.kids[1].name) || '둘째';
+    }
+    return on.length + '개';
+  }
+  function applyLayoutSections() {
+    const appEl = $('#app');
+    const leftOn = sectionOn('supplies') || sectionOn('dad') || sectionOn('mom');
+    if (appEl) {
+      appEl.classList.toggle('lay-no-sup', !sectionOn('supplies'));
+      appEl.classList.toggle('lay-no-dad', !sectionOn('dad'));
+      appEl.classList.toggle('lay-no-mom', !sectionOn('mom'));
+      appEl.classList.toggle('lay-no-left', !leftOn);
+      appEl.classList.toggle('lay-no-k1', !sectionOn('k1'));
+      appEl.classList.toggle('lay-no-k2', !sectionOn('k2'));
+      appEl.classList.toggle('lay-no-kids', !(sectionOn('k1') || sectionOn('k2')));
+    }
+    const k1on = sectionOn('k1') && !!kidById('k1'), k2on = sectionOn('k2') && !!kidById('k2');
+    const want = (k1on && k2on) ? 'all' : (k1on ? 'k1' : (k2on ? 'k2' : 'all'));
+    if (want !== viewMode) { viewMode = want; saveViewMode(); }
+    applyViewMode();
+    updateLayoutBtn();
+  }
+  function toggleLayoutSection(key) {
+    if (!layoutSections.hasOwnProperty(key)) return;
+    if (sectionOn(key) && layoutOnCount() <= 1) { toast('화면구성은 최소 1개는 켜 둬야 해요'); return; }
+    layoutSections[key] = !sectionOn(key);
+    saveLayoutSections();
+    applyLayoutSections();
+    renderLayoutPop();
   }
   function renderLayoutPop() {
     const pop = $('#layoutPop'); if (!pop) return;
-    const momOn = state.ui.activeTab === 'mom' || state.ui.activeTab === 'family';
-    const cur = momOn ? '' : (viewModeValid(viewMode) ? viewMode : 'all');
-    let h = '<div class="lp-title">화면구성</div>';
-    h += '<button type="button" class="lp-item' + (cur === 'all' ? ' on' : '') + '" data-view="all" role="menuitemradio" aria-checked="' + (cur === 'all' ? 'true' : 'false') + '">' + FD.icon('eyes', 14) + ' ' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
-    state.kids.forEach(k => {
-      h += '<button type="button" class="lp-item' + (cur === k.id ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="menuitemradio" aria-checked="' + (cur === k.id ? 'true' : 'false') + '">' + FD.iconFromEmoji(k.avatar || '🐰', 14) + ' ' + esc(k.name) + '</button>';
-    });
+    const chk = k => '<span class="lp-box" aria-hidden="true">' + (sectionOn(k) ? FD.icon('check', 12) : '') + '</span>';
+    const item = (k, ic, label) => '<button type="button" class="lp-item lp-check' + (sectionOn(k) ? ' on' : '') + '" data-lay="' + esc(k) + '" role="menuitemcheckbox" aria-checked="' + (sectionOn(k) ? 'true' : 'false') + '">' + chk(k) + ic + ' ' + label + '</button>';
+    let h = '<div class="lp-title">화면구성 <span class="lp-hint">볼 주제를 체크</span></div>';
+    h += item('supplies', FD.icon('backpack', 15), '복장 &amp; 준비물');
+    h += item('dad', FD.icon('dad', 15), '아빠');
+    h += item('mom', FD.icon('mom', 15), '엄마');
+    state.kids.slice(0, 2).forEach(k => { h += item(k.id, FD.iconFromEmoji(k.avatar || '🐰', 15), esc(k.name)); });
     pop.innerHTML = h;
   }
   function updateLayoutBtn() {
@@ -928,6 +978,7 @@
     const board = $('#board'); if (!board) return;
     const single = viewMode !== 'all' && viewModeValid(viewMode);
     board.classList.toggle('view-single', single);
+    document.body.classList.toggle('view-single-on', single);
     board.dataset.view = single ? viewMode : 'all';
     $$('#board .kidcol').forEach(col => col.classList.toggle('view-on', single && col.dataset.kid === viewMode));
     updateLayoutBtn();
@@ -982,8 +1033,8 @@
       '</span>' +
       '<span class="rt-meta"><span class="rt-min">' + (+r.min || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
       '<span class="rt-btns">' +
-        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">' + FD.icon('play', 12) + ' 시작</button>' +
-        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
+        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 12) + ' 시작</span></button>' +
+        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료"><span class="rt-lbl">완료</span></button>' +
       '</span>' +
       '<i class="rt-bar"><b></b></i>' +
       '</li>';
@@ -1025,10 +1076,10 @@
       '</button>' +
       row2 +
       '<button type="button" class="actbtn act-open act-reward" data-reward-open="' + esc(kid.id) + '">' +
-        '<span class="act-ico" aria-hidden="true">' + FD.icon('gift', 22) + '</span><span class="act-txt"><b class="act-title">보상상점</b></span>' +
+        '<span class="act-open-in"><span class="act-ico" aria-hidden="true">' + FD.icon('gift', 22) + '</span><span class="act-txt"><b class="act-title">보상상점</b></span></span>' +
       '</button>' +
       '<button type="button" class="actbtn act-open act-growth" data-growth-open="' + esc(kid.id) + '">' +
-        '<span class="act-ico" aria-hidden="true">' + FD.icon('sprout', 22) + '</span><span class="act-txt"><b class="act-title">성장기록</b></span>' +
+        '<span class="act-open-in"><span class="act-ico" aria-hidden="true">' + FD.icon('sprout', 22) + '</span><span class="act-txt"><b class="act-title">성장기록</b></span></span>' +
       '</button>' +
     '</div>';
   }
@@ -1040,7 +1091,7 @@
     const cls = 'kidcol' + (state.ui.activeTab === kid.id ? ' active' : '');
     const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode);
     const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
-    const schHtml = sch.map(x => '<li class="sl" data-sid="' + esc(x.id) + '"><span class="sl-time">' + esc(x.time) + '</span><span class="sl-text">' + esc(x.text) + '</span></li>').join('');
+    const schHtml = sch.length ? ('<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + sch.map(x => '<td class="sch-c sch-t" data-sid="' + esc(x.id) + '">' + esc(x.time) + '</td>').join('') + '</tr><tr class="sch-row-n">' + sch.map(x => '<td class="sch-c sch-n sl" data-sid="' + esc(x.id) + '">' + esc(x.text) + '</td>').join('') + '</tr></tbody></table>') : '';
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '" style="--kc:' + c.main + ';--kc-deep:' + c.deep + ';--kc-soft1:' + hexToRgba(c.main, 0.13) + ';--kc-soft2:' + hexToRgba(c.main, 0.34) + ';--kc-line:' + hexToRgba(c.main, 0.7) + '">' +
       '<header class="khead">' +
         '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
@@ -1053,11 +1104,11 @@
       '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
       '<div class="kdays">' +
         '<div class="kday-sec sched-sec">' +
-          '<div class="ksec-head"><h3>' + FD.icon('bus', 15) + ' 오늘 일정</h3><span class="ksec-count" data-scount>' + sch.length + '개</span></div>' +
-          '<ul class="slist" data-slist>' + (schHtml || '<li class="sl sched-empty">등록된 일정이 없어요</li>') + '</ul>' +
+          '<div class="ksec-head"><h3>' + FD.icon('bus', 15) + ' 일정</h3><span class="ksec-count" data-scount>' + sch.length + '개</span></div>' +
+          (schHtml || '<p class="sch-empty">등록된 일정이 없어요</p>') +
         '</div>' +
         '<div class="kday-sec krout-sec">' +
-          '<div class="ksec-head"><h3>오늘 루틴</h3><span class="ksec-count" data-rcount>' + st.doneCount + '/' + st.total + '</span></div>' +
+          '<div class="ksec-head"><h3>' + FD.icon('star', 15) + ' 오늘의 미션</h3><span class="ksec-count" data-rcount>' + st.doneCount + '/' + st.total + '</span></div>' +
           '<ul class="rlist" data-rlist>' + (st.sorted.length ? st.sorted.map(routRowHTML).join('') : '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
         '</div>' +
       '</div>' +
@@ -1300,6 +1351,7 @@
   }
 
   function openSupEditor(el, kind, kidId, sid, day) {
+    if (!isMomMode()) return;
     if (supEdit) { const prev = supEdit; supEdit = null; commitSupEdit(prev); }   // 다른 칸 편집 먼저 저장
     const row = supRowRef(kidId, sid); if (!row) return;
     const orig = kind === 'label' ? String(row.label || '') : String(row[day] || '');
@@ -1393,6 +1445,7 @@
     renderFamilyBar();
     renderFamilyPanel();
     renderMomPanel();
+    applyLayoutSections();
     updateSoundBtn();
     tick(true);
   }
@@ -1549,13 +1602,14 @@
         li.classList.toggle('timeup', timeupSet.has(kid.id + '|' + r.id));
         const sb = li.querySelector('.rt-start'), db = li.querySelector('.rt-done');
         if (sb) {
-          const sbHtml = isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작';
+          const sbHtml = '<span class="rt-lbl">' + (isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작') + '</span>';
           if (sb._fdh !== sbHtml) { sb._fdh = sbHtml; sb.innerHTML = sbHtml; }
           sb.classList.toggle('running', isRun);
         }
         if (db) {
           const dbTxt = done ? '✓ 완료' : '완료';
-          if (db.textContent !== dbTxt) db.textContent = dbTxt;
+          const dbl = db.querySelector('.rt-lbl') || db;
+          if (dbl.textContent !== dbTxt) dbl.textContent = dbTxt;
         }
         const tm = li.querySelector('.rt-timer'), bar = li.querySelector('.rt-bar b'), mn = li.querySelector('.rt-min');
         if (isRun) {
@@ -1574,7 +1628,7 @@
       const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
       let pastIdx = -1, nowIdx = -1;
       sch.forEach((x, i) => { const tm = toMin(x.time); if (tm <= m) { pastIdx = i; if (m - tm <= 90) nowIdx = i; } });
-      col.querySelectorAll('.sl').forEach(li => {
+      col.querySelectorAll('.sch-c').forEach(li => {
         const i = sch.findIndex(x => x.id === li.dataset.sid);
         if (i < 0) return;
         li.classList.toggle('now', i === nowIdx);
@@ -1880,6 +1934,27 @@
     toast('일정을 삭제했어요');
   }
 
+  /* V1.6: 아이 모드 / 엄마 모드 = 편집(연필·추가·7일 표·설정) 가능 여부.
+     두 모드 모두 같은 3컬럼 화면을 쓰고, 엄마 전체 일정 화면은 엄마 체크리스트 [전체 보기]로 연다. */
+  function isMomMode() { return !!(state.ui && state.ui.mode === 'mom'); }
+  function applyEditMode() {
+    const appEl = $('#app');
+    if (appEl) appEl.classList.toggle('kids-mode', !isMomMode());
+    document.body.classList.toggle('mode-mom', isMomMode());
+    document.body.classList.toggle('mode-kids', !isMomMode());
+    const kb = $('#btnKidsMode'), mb = $('#btnMomMode');
+    if (kb) { kb.classList.toggle('on', !isMomMode()); kb.setAttribute('aria-pressed', !isMomMode() ? 'true' : 'false'); }
+    if (mb) { mb.classList.toggle('on', isMomMode()); mb.setAttribute('aria-pressed', isMomMode() ? 'true' : 'false'); }
+  }
+  function setEditMode(mode) {
+    state.ui.mode = (mode === 'mom') ? 'mom' : 'kids';
+    if (!isMomMode() && (state.ui.activeTab === 'mom' || state.ui.activeTab === 'family')) {
+      state.ui.activeTab = (state.ui.lastTab && state.kids.some(k => k.id === state.ui.lastTab)) ? state.ui.lastTab : (state.kids[0] ? state.kids[0].id : 'k1');
+    }
+    saveLocal();
+    renderAll();
+    updateDynamic(new Date());
+  }
   function renderModeBar() {
     const bar = $('#modeBar');
     if (bar) {
@@ -1890,12 +1965,7 @@
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
     }
-    const momNow = state.ui.activeTab === 'mom', famNow = state.ui.activeTab === 'family';
-    $$('.hbtn[data-hd]').forEach(b => {
-      const on = b.dataset.hd === 'mom' ? momNow : (!momNow && !famNow);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    applyEditMode();
   }
 
   /* ② 가로 3컬럼 왼쪽 아래: 오늘의 엄마 체크리스트 (+ 추가 · 전체 보기) */
@@ -1937,7 +2007,81 @@
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
-      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>');
+      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>') +
+      (todays.length > 2 ? '<p class="mt-more">+' + (todays.length - 2) + '개 더 · 전체 보기</p>' : '');
+  }
+
+  /* ② 왼쪽 컬럼 가운데: 오늘 아빠 일정 (복장&준비물과 비슷한 컴팩트 높이 · 탭하면 편집 모달) */
+  const DAD_PRESETS = ['출근', '귀가', '저녁 약속', '당직', '회식', '야근'];
+  let dadDraft = null;
+  function dadList() {
+    const f = state.family || {};
+    const arr = Array.isArray(f.dadSchedule) ? f.dadSchedule : [];
+    const out = [];
+    arr.forEach((x, i) => {
+      const t = String((x && x.text) || '').trim();
+      if (t) out.push({ id: (x && x.id) || ('dad' + i), text: t });
+    });
+    return out;
+  }
+  function renderDadPanel() {
+    const p = $('#dadPanel'); if (!p) return;
+    p.hidden = false;
+    const list = dadList();
+    let h = '<div class="dt-head">' +
+      '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠 일정</h3>' +
+      '<span class="dt-sum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
+      '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
+      '</div>';
+    if (list.length) {
+      h += '<ul class="dt-list">' + list.map(it => '<li class="dt-item"><i class="dt-dot"></i><span class="dt-txt">' + esc(it.text) + '</span></li>').join('') + '</ul>';
+    } else {
+      h += '<p class="dt-empty">오늘 아빠 일정이 없어요.<br>[편집]으로 출근·귀가·당직을 넣어 보세요.</p>';
+    }
+    p.innerHTML = h;
+  }
+  function renderDadModal() {
+    const body = $('#dadBody'); if (!body) return;
+    let h = '<p class="note">' + FD.icon('info', 13) + ' 오늘 아빠 일정을 짧게 적어 두면 왼쪽 [아빠 일정] 칸에 바로 보여요. (예: 출근 07:40 · 귀가 18:30 · 당직)</p>';
+    h += '<ul class="dad-edit-list">';
+    if (!dadDraft || !dadDraft.length) h += '<li class="dad-edit-empty">아직 일정이 없어요. 아래에 적거나 빠른 칩을 눌러 추가해 보세요.</li>';
+    (dadDraft || []).forEach(it => {
+      h += '<li class="dad-edit-row"><span class="dad-edit-txt">' + esc(it.text) + '</span>' +
+        '<button type="button" class="dad-edit-del" data-dad-del="' + esc(it.id) + '" aria-label="' + esc(it.text) + ' 삭제">✕</button></li>';
+    });
+    h += '</ul>';
+    h += '<div class="dad-add-row"><input id="dadInput" type="text" maxlength="24" placeholder="예: 출근 07:40"><button type="button" class="btn btn-soft btn-sm" data-dad-item-add>' + FD.icon('plus', 12) + ' 추가</button></div>';
+    h += '<div class="dad-presets">' + DAD_PRESETS.map(t => '<button type="button" class="dad-chip" data-dad-preset="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>';
+    h += '<div class="panel-foot"><button type="button" class="btn btn-soft" data-dad-clear>비우기</button><span class="grow"></span><button type="button" class="btn btn-soft" data-dad-cancel>취소</button><button type="button" class="btn btn-primary" data-dad-save>' + FD.icon('check', 14) + ' 저장</button></div>';
+    body.innerHTML = h;
+  }
+  function openDadModal() {
+    if (!isMomMode()) return;
+    dadDraft = dadList().map(it => ({ id: it.id, text: it.text }));
+    renderDadModal();
+    const m = $('#dadModal'); if (m) m.hidden = false;
+  }
+  function closeDadModal() { const m = $('#dadModal'); if (m) m.hidden = true; dadDraft = null; }
+  function dadDraftAdd(text) {
+    text = String(text || '').trim().slice(0, 24);
+    if (!dadDraft) dadDraft = [];
+    if (!text) return false;
+    if (dadDraft.length >= 6) { toast('아빠 일정은 최대 6개까지 넣을 수 있어요'); return false; }
+    dadDraft.push({ id: uid('dad'), text: text });
+    renderDadModal();
+    return true;
+  }
+  function saveDadModal() {
+    const now = Date.now();
+    const list = (dadDraft || []).map(it => ({ id: it.id, text: String(it.text).slice(0, 24) }));
+    if (!state.family) state.family = {};
+    state.family.dadSchedule = list;
+    state.family.dadScheduleU = now;
+    state.family.u = now;
+    closeDadModal();
+    touch();
+    renderDadPanel();
+    toast(list.length ? '아빠 일정을 저장했어요 (' + list.length + '개)' : '아빠 일정을 비웠어요');
   }
 
   function renderMomPanel() {
@@ -1947,6 +2091,7 @@
     p.hidden = !isMom;
     const appEl = $('#app'); if (appEl) appEl.classList.toggle('mom-active', isMom);
     renderModeBar();
+    renderDadPanel();
     renderMomToday();
     if (!isMom) return;
     const now = new Date();
@@ -2023,6 +2168,7 @@
     return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
   }
   function openMomEdit(id) {
+    if (!isMomMode()) return;
     const it = id ? state.momItems.find(x => x.id === id) : null;
     momEdit.id = it ? it.id : null;
     const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '' };
@@ -2185,8 +2331,13 @@
     toast('📅 엄마 일정 캘린더(.ics) 파일을 저장했어요');
   }
 
-  /* ---------------- weather (Open-Meteo · 남양주 다산동) ---------------- */
+  /* ---------------- weather (같은 출처 weather.json 1순위 → Open-Meteo 폴백 · 남양주 다산동) ---------------- */
+  const WEATHER_PLACE = '남양주 다산동';
+  const WEATHER_LAT = 37.6249, WEATHER_LON = 127.1520;
   const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=37.6249&longitude=127.1520&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  /* GitHub Actions가 30분마다 갱신하는 같은 출처 ./weather.json (외부 TLS/CORS 없이 항상 최신) */
+  const WEATHER_JSON = './weather.json';
+  const WEATHER_JSON_BUCKET = 30 * 60 * 1000;
   const WMO = {
     0: ['☀️', '맑음'], 1: ['🌤️', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'],
     45: ['🌫️', '안개'], 48: ['🌫️', '서리 안개'],
@@ -2199,33 +2350,65 @@
   let weather = null;
   let wFetching = false;
 
+  /* 설정에 다른 지역 좌표(weatherLat/weatherLon)가 있으면 내장 weather.json 대신 그 좌표로 직접 조회 */
+  function weatherLocOverride() {
+    try {
+      const s = (state && state.settings) ? state.settings : {};
+      const lat = parseFloat(s.weatherLat), lon = parseFloat(s.weatherLon);
+      if (!isNaN(lat) && !isNaN(lon) && (Math.abs(lat - WEATHER_LAT) > 0.0001 || Math.abs(lon - WEATHER_LON) > 0.0001)) {
+        return { lat: lat, lon: lon, place: s.weatherPlace || '내 지역' };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function weatherApiUrl(loc) {
+    if (!loc) return WEATHER_URL;
+    return 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon + '&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  }
+  function weatherJsonUrl() {
+    return WEATHER_JSON + '?t=' + Math.floor(Date.now() / WEATHER_JSON_BUCKET);
+  }
+
   function loadWeatherCache() {
     try { const j = JSON.parse(localStorage.getItem(WEATHER_KEY) || 'null'); return (j && typeof j === 'object') ? j : null; } catch (e) { return null; }
   }
   function saveWeatherCache() { try { localStorage.setItem(WEATHER_KEY, JSON.stringify(weather)); } catch (e) {} }
 
   async function fetchWeather() {
-    try {
-      let r = await fetch(WEATHER_URL, { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      const cur = j.current || {}, daily = j.daily || {};
-      if (cur.temperature_2m === undefined) throw new Error('no data');
-      weather = {
-        ok: true,
-        temp: Math.round(cur.temperature_2m * 10) / 10,
-        feels: cur.apparent_temperature,
-        code: cur.weather_code,
-        hum: cur.relative_humidity_2m,
-        max: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
-        min: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
-        pop: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null,
-        time: String(cur.time || '').slice(11, 16),
-        fetchedAt: Date.now()
-      };
-    } catch (e) {
-      weather = Object.assign({}, weather || {}, { ok: false, errAt: Date.now() });
+    const loc = weatherLocOverride();
+    const sources = loc ? ['direct'] : ['local', 'direct'];
+    let loaded = false;
+    for (const source of sources) {
+      try {
+        const url = source === 'local' ? weatherJsonUrl() : weatherApiUrl(loc);
+        const r = await fetch(url, { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        const cur = j.current || {}, daily = j.daily || {};
+        if (cur.temperature_2m === undefined || cur.temperature_2m === null) throw new Error('no data');
+        if (source === 'local') {
+          const dstr = String(cur.time || '').slice(0, 10);
+          if (dstr && dstr !== todayKey()) throw new Error('stale');
+        }
+        weather = {
+          ok: true,
+          temp: Math.round(cur.temperature_2m * 10) / 10,
+          feels: cur.apparent_temperature,
+          code: cur.weather_code,
+          hum: cur.relative_humidity_2m,
+          max: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
+          min: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
+          pop: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null,
+          time: String(cur.time || '').slice(11, 16),
+          place: j.location || (loc ? loc.place : WEATHER_PLACE),
+          src: source,
+          fetchedAt: Date.now()
+        };
+        loaded = true;
+        break;
+      } catch (e) { /* weather.json 실패 → Open-Meteo 직접 요청으로 폴백 */ }
     }
+    if (!loaded) weather = Object.assign({}, weather || {}, { ok: false, errAt: Date.now() });
     saveWeatherCache();
     renderWeather();
   }
@@ -2259,7 +2442,7 @@
     box.innerHTML = '<span class="w-ico">' + FD.iconFromEmoji(info[0], 24) + '</span>' +
       '<div class="w-main"><span class="w-temp">' + weather.temp + '°</span><span class="w-desc">' + info[1] + (off ? ' · 오프라인' : '') + '</span></div>' +
       '<div class="w-sub"><span class="w-range">최고 ' + (weather.max == null ? '-' : weather.max) + '° · 최저 ' + (weather.min == null ? '-' : weather.min) + '°' + (weather.pop ? ' · 강수 ' + weather.pop + '%' : '') + '</span>' +
-      '<span class="w-loc">남양주 다산동 · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
+      '<span class="w-loc">' + esc(weather.place || WEATHER_PLACE) + ' · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
   }
 
   /* ---------------- night mode ---------------- */
@@ -2662,6 +2845,7 @@
   }
 
   function openSettings(tab, kidId) {
+    if (!isMomMode()) return;
     settingsUI.open = true;
     settingsUI.tab = tab || 'kids';
     if (kidId) settingsUI.kidId = kidId;
@@ -3819,9 +4003,9 @@
     document.addEventListener('fullscreenchange', updateFullBtn);
     // V1.5 헤더 2×3 버튼: 아이 모드 · 엄마 모드 · 화면구성 팝오버
     const bKids = $('#btnKidsMode');
-    if (bKids) bKids.addEventListener('click', () => { setLayoutPop(false); setMode('kids'); });
+    if (bKids) bKids.addEventListener('click', () => { setLayoutPop(false); setEditMode('kids'); });
     const bMom = $('#btnMomMode');
-    if (bMom) bMom.addEventListener('click', () => { setLayoutPop(false); setMode('mom'); });
+    if (bMom) bMom.addEventListener('click', () => { setLayoutPop(false); setEditMode('mom'); });
     const bLay = $('#btnLayout');
     if (bLay) bLay.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -3831,9 +4015,8 @@
     const lp = $('#layoutPop');
     if (lp) lp.addEventListener('click', (e) => {
       e.stopPropagation();
-      const b = e.target.closest('button[data-view]'); if (!b) return;
-      setViewMode(b.dataset.view);
-      setLayoutPop(false);
+      const b = e.target.closest('button[data-lay]'); if (!b) return;
+      toggleLayoutSection(b.dataset.lay);
     });
     document.addEventListener('click', (e) => {
       const pop = $('#layoutPop'); if (!pop || pop.hidden) return;
@@ -3851,6 +4034,38 @@
         if (b.dataset.cheerCancel !== undefined) { closeCheerModal(); return; }
         if (b.dataset.cheerClear !== undefined) { const ta = $('#cheerInput'); if (ta) { ta.value = ''; ta.focus(); } return; }
         if (b.dataset.cheerSave !== undefined) { const ta = $('#cheerInput'); saveCheer(ta ? ta.value : ''); return; }
+      });
+    }
+    // 아빠 일정: 왼쪽 [편집] → 편집 모달
+    const dadP = $('#dadPanel');
+    if (dadP) dadP.addEventListener('click', (e) => {
+      const ob = e.target.closest ? e.target.closest('[data-dad-open]') : null;
+      if (ob) openDadModal();
+    });
+    const dadM = $('#dadModal');
+    if (dadM) {
+      dadM.addEventListener('click', (e) => {
+        if (e.target === dadM || (e.target && e.target.id === 'dadClose')) { closeDadModal(); return; }
+        const b = e.target.closest ? e.target.closest('button') : null;
+        if (!b) return;
+        if (b.dataset.dadCancel !== undefined) { closeDadModal(); return; }
+        if (b.dataset.dadSave !== undefined) { saveDadModal(); return; }
+        if (b.dataset.dadClear !== undefined) { dadDraft = []; renderDadModal(); return; }
+        if (b.dataset.dadItemAdd !== undefined) { const inp = $('#dadInput'); if (inp && dadDraftAdd(inp.value)) { inp.value = ''; } return; }
+        if (b.dataset.dadPreset !== undefined) { dadDraftAdd(b.dataset.dadPreset); return; }
+        if (b.dataset.dadDel !== undefined) {
+          const did = b.dataset.dadDel;
+          if (dadDraft) { const k = dadDraft.findIndex(x => x.id === did); if (k >= 0) dadDraft.splice(k, 1); }
+          renderDadModal();
+          return;
+        }
+      });
+      dadM.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target && e.target.id === 'dadInput') {
+          e.preventDefault();
+          const inp2 = $('#dadInput');
+          if (inp2 && dadDraftAdd(inp2.value)) { inp2.value = ''; try { inp2.focus(); } catch (err) {} }
+        }
       });
     }
     // AR · 1프로연산 개수 입력 모달
@@ -3872,7 +4087,7 @@
       state.settings.sound = !state.settings.sound;
       saveLocal();
       updateSoundBtn();
-      if (state.settings.sound) { ensureAudio(); chime('start'); }
+      if (state.settings.sound) { ensureAudio(); chime('start'); try { playClip('start_letsgo'); } catch (eSW) {} }
       if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
     });
 
@@ -4041,6 +4256,10 @@
     const sup = $('#suppliesPanel');
     const supModalEl = $('#supModal');
     const supClick = (e) => {
+      /* 아이 모드: 준비물 ◯ 체크만 허용, 편집(칸·줄 이름·7일 표·추가/삭제)은 엄마 모드에서만 */
+      const chk0 = e.target.closest('[data-sup-chk]');
+      if (chk0) { const cell0 = chk0.closest('.sup-cell'); if (cell0) { e.stopPropagation(); toggleSupCheck(cell0.dataset.kid, cell0.dataset.sid, cell0.dataset.day, cell0.dataset.date || ''); } return; }
+      if (!isMomMode()) return;
       const openBtn = e.target.closest('[data-sup-open-table]');
       if (openBtn) { supModalOpen = true; renderSupplies(); return; }
       const closeBtn = e.target.closest('[data-sup-close-table]');
@@ -4087,6 +4306,7 @@
       if (e.key === 'Escape') {
         if (supModalOpen) { supModalOpen = false; renderSupplies(); return; }
         const lm = $('#learnModal'); if (lm && !lm.hidden) { closeLearnModal(); return; }
+        const dm = $('#dadModal'); if (dm && !dm.hidden) { closeDadModal(); return; }
         const cm = $('#cheerModal'); if (cm && !cm.hidden) { closeCheerModal(); return; }
         const lpop = $('#layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         const dpe = $('#dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
@@ -4379,6 +4599,7 @@
   function init() {
     loadPin();
     loadState();
+    loadLayoutSections();
     loadViewMode();
     weather = loadWeatherCache();
     preloadVoiceClips();

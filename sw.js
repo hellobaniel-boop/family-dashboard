@@ -5,12 +5,13 @@
    - 그 밖의 같은 출처 파일은 캐시 우선 → 빠르게 뜸
    - 날씨(Open-Meteo)·클라우드 동기화(Firebase) 같은 외부 요청은 그대로 통과
 */
-const VERSION = 'v21';
+const VERSION = 'v22';
 const CACHE = 'family-dash-' + VERSION;
 const CORE = [
   './',
   './index.html',
   './ipad.html',
+  './weather.json',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -70,6 +71,28 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return; // 날씨 API 등 외부 요청은 그대로 통과
+
+  // 0) 날씨 JSON(weather.json): 항상 최신 파일 — network-first + cache bypass, 오프라인일 때만 마지막 캐시
+  if (/\/weather\.json$/i.test(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(req.url, { cache: 'no-store' });
+          if (fresh && fresh.ok) {
+            const cache = await caches.open(CACHE);
+            cache.put('./weather.json', fresh.clone());
+            return fresh;
+          }
+          throw new Error('HTTP ' + (fresh ? fresh.status : 0));
+        } catch (err) {
+          const cache = await caches.open(CACHE);
+          const hit = await cache.match('./weather.json', { ignoreSearch: true });
+          return hit || Response.error();
+        }
+      })()
+    );
+    return;
+  }
 
   // 1) 페이지 이동: 네트워크 우선, 실패하면 캐시
   if (req.mode === 'navigate') {

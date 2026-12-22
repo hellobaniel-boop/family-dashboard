@@ -1894,6 +1894,189 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .sup-krow .sup-cell{font-size:11px}
   #app #board.board.v15 .kidcol{padding:7px 8px 8px}
 }
+
+/* ============================================================
+   V1.6 (sw v22) · 헤더·배너 비율 확대 + 단독 보기 2행×3열 정렬
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px){
+  .topbar.v15{padding:4px 0}
+  .hd-left{gap:16px}
+  .hd-clock .clock-date{font-size:16px; font-weight:800; margin-bottom:2px}
+  .hd-time .hd-period{font-size:13.5px; padding:3px 9px}
+  .hd-time .clock-hm{font-size:48px}
+  .hd-time .clock-sec{font-size:19px}
+  .topbar.v15 .weather{padding:5px 12px; border-radius:13px; gap:8px}
+  .topbar.v15 .weather .w-ico{font-size:24px}
+  .topbar.v15 .weather .w-temp{font-size:26px}
+  .topbar.v15 .weather .w-desc{font-size:12.5px}
+  .hd-grid{gap:5px}
+  .hbtn{height:30px; padding:0 11px; font-size:12px; border-radius:10px}
+  .callout.memobanner{min-height:32px; padding:2px 12px; border-radius:12px}
+  .callout.memobanner #calloutText{font-size:18px}
+  .callout.memobanner .cb-label{font-size:11px; padding:2px 8px}
+}
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
+  .hd-time .clock-hm{font-size:46px}
+  .hd-time .clock-sec{font-size:18px}
+  .hd-clock .clock-date{font-size:16px}
+  .topbar.v15 .weather .w-temp{font-size:24px}
+  .hbtn{height:29px; padding:0 9px; font-size:11.5px}
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  .hd-time .clock-hm{font-size:54px}
+  .hd-time .clock-sec{font-size:21px}
+  .hd-clock .clock-date{font-size:18px}
+}
+/* 단독 보기: 2행 × 3열 — 책 두 개 + 보상상점 / 학습 두 개 + 성장기록 */
+.board.view-single .act-ko{order:1}
+.board.view-single .act-en{order:2}
+.board.view-single .act-reward{order:3}
+.board.view-single .act-ar, .board.view-single .act-video{order:4}
+.board.view-single .act-calc, .board.view-single .act-todo{order:5}
+.board.view-single .act-growth{order:6}
+@media (orientation: landscape) and (min-width: 900px){
+}
+@media (orientation: landscape) and (min-width: 1200px){
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 토스트 → 화면 정중앙 대형 알림 팝업
+   ============================================================ */
+.toast{ left:50%; right:auto; top:50%; bottom:auto; z-index:9999; min-width:340px; max-width:78vw; width:auto;
+  padding:26px 38px; border-radius:26px; background:var(--ink); color:#FFF6DD; border:3px solid #F6DA7F;
+  font-size:26px; font-weight:800; line-height:1.4; text-align:center; word-break:keep-all; white-space:normal;
+  box-shadow:0 18px 50px rgba(20,30,24,.45); opacity:0; pointer-events:none;
+  transform:translate(-50%, -46%) scale(.95); transition:opacity .2s, transform .2s; }
+.toast.on{ opacity:1; transform:translate(-50%, -50%) scale(1); }
+.toast .toast-msg{ display:inline-block; vertical-align:middle; }
+.toast .toast-act{ display:inline-block; margin-left:14px; min-height:0; padding:10px 22px; border-radius:999px; background:#F6DA7F; color:#1E3D2E; font-size:20px; font-weight:800; white-space:nowrap; vertical-align:middle; pointer-events:auto; }
+.toast.has-action{ pointer-events:none; }
+@media (max-width: 599px){
+  .toast{ min-width:0; width:86vw; padding:22px 20px; font-size:21px; border-radius:22px; }
+  .toast .toast-act{ font-size:17px; padding:8px 16px; margin-left:8px; }
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 버튼 정중앙 보정 + 아빠 일정 칸 + 엄마 체크리스트 2줄
+   ============================================================ */
+.rt-start .rt-lbl, .rt-done .rt-lbl{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); display:block; text-align:center; line-height:1.1; white-space:nowrap; }
+.rt-start, .rt-done{ position:relative; text-align:center; padding:0; }
+.act-open{ padding:0 6px; }
+.act-open-in{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); display:block; text-align:center; white-space:nowrap; }
+.act-open-in .act-ico{ display:inline-block; vertical-align:middle; margin-right:4px; }
+.act-open-in .act-txt{ display:inline-block; vertical-align:middle; }
+.act-open-in .act-title{ display:inline-block; }
+
+/* 아빠 일정 칸 */
+.dadtoday{ display:flex; flex-direction:column; }
+.leftcol.v15 .dadtoday{ flex:0 0 auto; padding:6px 10px 8px; border-radius:16px; background:#EEF4FC; border:1px solid rgba(110,150,200,.4); overflow:hidden; min-height:0; }
+.dt-head{ display:flex; align-items:center; gap:5px; min-height:24px; flex:0 0 auto; }
+.dt-title{ font-family:var(--display); font-weight:400; font-size:16px; line-height:1; color:var(--ink); white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
+.dt-sum{ font-size:10px; font-weight:800; color:#3D5E86; background:rgba(198,226,250,.75); border-radius:999px; padding:2px 8px; margin-left:auto; white-space:nowrap; }
+.dt-add{ font-size:11px; font-weight:800; padding:4px 9px; border-radius:8px; background:var(--butter); color:var(--ink); white-space:nowrap; }
+.dt-list{ list-style:none; margin:5px 0 0; padding:0; flex:1 1 auto; min-height:0; overflow-y:auto; }
+.dt-item{ display:flex; align-items:center; min-height:23px; padding:2px 0; font-size:13.5px; font-weight:700; color:#2B4A66; }
+.dt-dot{ display:inline-block; width:6px; height:6px; border-radius:50%; background:#8FB4DC; margin-right:6px; flex:0 0 auto; }
+.dt-txt{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.dt-empty{ font-size:11.5px; color:#5F7F9F; font-weight:600; line-height:1.5; padding:5px 2px 2px; margin:0; }
+.mt-more{ flex:0 0 auto; margin:2px 0 0; text-align:right; font-size:10.5px; font-weight:800; color:#8A6A1E; }
+
+/* 아빠 일정 편집 모달 */
+.dad-modal-card{ width:min(430px, 100%); }
+.dad-edit-list{ list-style:none; margin:8px 0; padding:0; max-height:190px; overflow-y:auto; }
+.dad-edit-row{ display:flex; align-items:center; min-height:36px; padding:4px 8px; border:1px solid rgba(110,150,200,.4); background:#F4F8FD; border-radius:10px; margin-bottom:5px; font-size:14px; font-weight:700; color:var(--ink); }
+.dad-edit-txt{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dad-edit-del{ flex:0 0 auto; padding:2px 9px; border-radius:8px; background:rgba(30,61,46,.08); font-size:12px; font-weight:800; color:var(--ink); }
+.dad-edit-empty{ font-size:12.5px; color:#5F7F9F; font-weight:600; padding:8px 2px; }
+.dad-add-row{ display:flex; align-items:center; gap:6px; }
+.dad-add-row input{ flex:1 1 auto; min-width:0; height:38px; padding:0 10px; border-radius:10px; border:1.5px solid rgba(30,61,46,.16); font-size:14px; font-weight:600; }
+.dad-presets{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.dad-chip{ padding:5px 10px; border-radius:999px; background:#EEF4FC; border:1px solid rgba(110,150,200,.45); color:#2B4A66; font-size:12px; font-weight:800; }
+@media (orientation: landscape) and (min-width: 900px){
+  .leftcol.v15 .dadtoday{ height:148px; }
+  .leftcol.v15 .momtoday .mt-list{ max-height:82px; }
+  .leftcol.v15 .momtoday .mt-more{ margin-top:auto; }
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 아이 카드 두 섹션 라인 박스 + [버스] 일정 2행 시간표
+   ============================================================ */
+#board.board.v15 .kday-sec{ border:1.5px solid var(--kc-soft2, rgba(30,61,46,.2)); border-radius:14px; background:rgba(255,255,255,.72); padding:2px 8px 6px; }
+#board.board.v15 .kdays{ gap:6px; }
+#board.board.v15 .kday-sec .ksec-head{ margin:2px 2px 3px; }
+.schtbl{ width:100%; table-layout:fixed; border-collapse:collapse; margin:0; }
+.schtbl td{ display:table-cell; vertical-align:middle; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25; background:transparent; border:0; border-left:1px solid rgba(30,61,46,.12); border-radius:0; margin:0; box-shadow:none; }
+.schtbl .sch-row-t td{ padding:2px 4px 0; height:18px; font-size:12px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.schtbl .sch-row-n td{ padding:0 4px 2px; height:19px; font-size:12px; font-weight:800; color:var(--ink2); }
+.schtbl .sch-c{ border-left:1px solid rgba(30,61,46,.12); }
+.schtbl .sch-row-t td:first-child, .schtbl .sch-row-n td:first-child{ border-left:0; }
+.schtbl .sch-c.past{ opacity:.42; }
+.schtbl .sch-c.next{ background:transparent; box-shadow:none; }
+.schtbl .sch-c.now{ background:#FBF1CF; color:var(--ink); box-shadow:none; border-radius:0; }
+.schtbl .sch-row-t td.now{ box-shadow:inset 0 3px 0 #E1B63C; border-radius:8px 8px 0 0; padding-top:3px; }
+.schtbl .sch-row-n td.now{ border-radius:0 0 8px 8px; color:var(--ink); }
+.sch-empty{ margin:2px 2px 3px; font-size:11.5px; font-weight:600; color:var(--ink3); padding:6px 2px; text-align:center; }
+@media (orientation: landscape) and (min-width: 900px){
+  #board.board.view-single .schtbl .sch-row-t td{ font-size:13px; height:20px; padding:2px 3px 0; }
+  #board.board.view-single .schtbl .sch-row-n td{ font-size:13px; height:auto; min-height:21px; padding:0 3px 3px; white-space:normal; word-break:keep-all; line-height:1.15; }
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 아이 모드 / 엄마 모드 (편집 가능 여부)
+   ============================================================ */
+#app.kids-mode .kedit,
+#app.kids-mode .dt-add,
+#app.kids-mode .mt-add,
+#app.kids-mode .mt-edit,
+#app.kids-mode .mt-all,
+#app.kids-mode .cb-edit,
+#app.kids-mode #btnSettings,
+#app.kids-mode .sup-edit-ico,
+#app.kids-mode .sup-open-table,
+#app.kids-mode .rt-ex,
+#app.kids-mode .mr-edit,
+#app.kids-mode .mompanel .mbtn,
+#app.kids-mode .mompanel .mr-del{ display:none !important; }
+#app.kids-mode .sup-kcard-head{ cursor:default; }
+
+/* ============================================================
+   V1.6 (sw v22) · 화면구성 = 5개 주제 체크박스 + 주제별 표시/숨김
+   ============================================================ */
+.layoutpop.lp-check, #layoutPop .lp-check{ gap:6px; }
+.lp-hint{ font-weight:700; color:var(--ink3); margin-left:5px; font-size:10px; }
+.lp-check .lp-box{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:5px; border:1.5px solid rgba(30,61,46,.32); background:#FFFDF7; flex:0 0 auto; }
+.lp-check.on .lp-box{ background:var(--ink); border-color:var(--ink); }
+.lp-check.on .lp-box .ti g{ stroke:#FFF4D6; }
+
+#app.lay-no-sup #suppliesPanel{ display:none !important; }
+#app.lay-no-dad #dadPanel{ display:none !important; }
+#app.lay-no-mom #momTodayPanel{ display:none !important; }
+#app.lay-no-left .leftcol.v15{ display:none !important; }
+#app.lay-no-k1 .kidcol[data-kid="k1"]{ display:none !important; }
+#app.lay-no-k2 .kidcol[data-kid="k2"]{ display:none !important; }
+#app.lay-no-kids #board.board.v15{ display:none !important; }
+#app.lay-no-kids .leftcol.v15{ flex:1 1 auto; width:auto; max-width:none; }
+
+/* ============================================================
+   V1.6 (sw v22) · 투아이 아이콘 확대
+   ============================================================ */
+.ti{ width:1.38em; height:1.38em; }
+.topbar.v15 .weather .w-ico .ti{ width:32px; height:32px; }
+.hbtn .tb-ico .ti{ width:18px; height:18px; }
+.kday-sec .ksec-head h3 .ti{ width:22px; height:22px; }
+.sup-title .ti, .dt-title .ti, .mt-title .ti{ width:20px; height:20px; }
+.actbtn .act-ico svg{ width:24px; height:24px; }
+.act-open-in .act-ico .ti{ width:25px; height:25px; }
+.rt-lbl .ti{ width:15px; height:15px; }
+.kavatar .ti{ width:30px; height:30px; }
+.mt-add .ti, .dt-add .ti, .mt-all .ti, .mt-edit .ti, .kedit .ti{ width:15px; height:15px; }
+@media (orientation: landscape) and (min-width: 1200px){
+  .topbar.v15 .weather .w-ico .ti{ width:34px; height:34px; }
+  .hbtn .tb-ico .ti{ width:19px; height:19px; }
+  .kday-sec .ksec-head h3 .ti{ width:23px; height:23px; }
+  .actbtn .act-ico svg{ width:25px; height:25px; }
+  .kavatar .ti{ width:32px; height:32px; }
+}
 </style>
 </head>
 <body>
@@ -1938,6 +2121,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   <div class="stage v15" id="stage">
     <aside class="leftcol v15" id="leftCol" aria-label="오늘 요약">
       <section class="supplies v15sup" id="suppliesPanel" aria-label="복장 &amp; 준비물"></section>
+      <section class="dadtoday" id="dadPanel" aria-label="아빠 일정"></section>
       <section class="momtoday momcheck" id="momTodayPanel" aria-label="엄마 체크리스트"></section>
     </aside>
 
@@ -1968,6 +2152,14 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   <div class="modal-card cheer-modal-card" role="dialog" aria-modal="true" aria-labelledby="cheerTitle">
     <header class="modal-head"><h2 id="cheerTitle"><span data-ico="mail" data-isize="20"></span> 메모 · 편지 · 응원한줄</h2><button class="modal-close" id="cheerClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="cheerBody"></div>
+  </div>
+</div>
+
+<!-- 아빠 일정 편집 모달 -->
+<div class="modal" id="dadModal" hidden>
+  <div class="modal-card dad-modal-card" role="dialog" aria-modal="true" aria-labelledby="dadTitle">
+    <header class="modal-head"><h2 id="dadTitle"><span data-ico="dad" data-isize="20"></span> 아빠 일정</h2><button class="modal-close" id="dadClose" type="button" aria-label="닫기">✕</button></header>
+    <div class="modal-body" id="dadBody"></div>
   </div>
 </div>
 
@@ -2316,6 +2508,16 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     if (!st.tombstones || typeof st.tombstones !== 'object') st.tombstones = {};
     if (!st.notified || typeof st.notified !== 'object') st.notified = {};
     if (!st.settingsU || typeof st.settingsU !== 'object') st.settingsU = {};
+    /* V1.6: 아빠 일정(오늘의 짧은 일정 목록) — 없/있으면 정규화 */
+    if (!st.family || typeof st.family !== 'object') st.family = {};
+    var dsch = Array.isArray(st.family.dadSchedule) ? st.family.dadSchedule : [];
+    var dschOut = [];
+    for (var di = 0; di < dsch.length && dschOut.length < 6; di++) {
+      var dtx = String((dsch[di] && dsch[di].text) || '').replace(/^\s+|\s+$/g, '').slice(0, 24);
+      if (dtx) dschOut.push({ id: (dsch[di] && dsch[di].id) || ('dad' + di), text: dtx });
+    }
+    st.family.dadSchedule = dschOut;
+    st.family.dadScheduleU = +st.family.dadScheduleU || 0;
     if (MODES.indexOf(st.settings && st.settings.scheduleMode) < 0) {
       if (st.settings) st.settings.scheduleMode = 'auto';
     }
@@ -2851,6 +3053,10 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     if ((+fb.cheerU || 0) >= (+fa.cheerU || 0)) fam.cheer = fb.cheer || '';
     else fam.cheer = fa.cheer || '';
     fam.cheerU = Math.max(+fa.cheerU || 0, +fb.cheerU || 0);
+    /* V1.6: 아빠 일정도 최신 저장 우선(LWW) — 기기끼리 동기화 */
+    if ((+fb.dadScheduleU || 0) >= (+fa.dadScheduleU || 0)) fam.dadSchedule = clone(Array.isArray(fb.dadSchedule) ? fb.dadSchedule : []);
+    else fam.dadSchedule = clone(Array.isArray(fa.dadSchedule) ? fa.dadSchedule : []);
+    fam.dadScheduleU = Math.max(+fa.dadScheduleU || 0, +fb.dadScheduleU || 0);
     fam.ddays = mergeByKey(fa.ddays, fb.ddays, out, 'dday:', []);
     out.family = fam;
 
@@ -3117,6 +3323,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     home: '<path d="M5.2 20V10.4h13.6V20z" fill="#FCF6E8"/><path d="M2.8 11.6 12 4l9.2 7.6-1.7 2.1L12 7.5l-7.5 6.2z" fill="#F6DA7F"/><path d="M10.2 20v-4.3a1.8 1.8 0 0 1 3.6 0V20z" fill="#F2B8A6"/>',
     baby: '<circle cx="12" cy="13.4" r="7.4" fill="#FCF6E8"/><path d="M12.4 6.2c.2-1.7 1.9-2.5 3.1-1.5" stroke-width="1.9"/><circle cx="9.4" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.6" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.1 16c1.1 1.2 2.7 1.2 3.8 0" stroke-width="1.7"/><circle cx="7.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/>',
     mom: '<circle cx="17.6" cy="6.8" r="2.6" fill="#C5B9E4"/><circle cx="11.4" cy="13.4" r="6.6" fill="#FCF6E8"/><path d="M4.8 12.9a6.6 6.6 0 0 1 13.2 0c-1.8-1.8-4-2.7-6.6-2.7s-4.8.9-6.6 2.7z" fill="#C5B9E4"/><circle cx="9.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="13.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10 16.2c.9.9 1.9.9 2.8 0" stroke-width="1.5"/><circle cx="7.6" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="15.2" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/>',
+    dad: '<path d="M4.4 20.2c0-4 3.3-6.4 7.6-6.4s7.6 2.4 7.6 6.4z" fill="#C6E2FA"/><circle cx="12" cy="9.2" r="4.3" fill="#FCF6E8"/><path d="M7.8 8.7c.3-2.6 2-4.1 4.2-4.1s3.9 1.5 4.2 4.1c-1.2-1.1-2.6-1.6-4.2-1.6s-3 .5-4.2 1.6z" fill="#C6E2FA"/><circle cx="10.3" cy="9.6" r="0.85" fill="#1E3D2E" stroke="none"/><circle cx="13.7" cy="9.6" r="0.85" fill="#1E3D2E" stroke="none"/><path d="M10.8 11.2c.8.8 1.6.8 2.4 0" stroke-width="1.4"/><path d="M12 14v4M10.6 14.1l1.4 1.3 1.4-1.3" stroke-width="1.5"/>',
     kid: '<circle cx="5.6" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="18.4" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="12" cy="13.3" r="6.2" fill="#FCF6E8"/><path d="M5.8 12.9a6.2 6.2 0 0 1 12.4 0c-1.7-1.7-3.8-2.6-6.2-2.6s-4.5.9-6.2 2.6z" fill="#F6DA7F"/><circle cx="9.8" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="14.2" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10.5 16.1c.9.9 2.1.9 3 0" stroke-width="1.5"/><circle cx="8" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="16" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/>',
     moon: '<path d="M14.2 3.9a8.4 8.4 0 1 0 5.9 14.2A9.3 9.3 0 0 1 14.2 3.9z" fill="#F6DA7F"/><path d="M18.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FCF6E8" stroke-width="1.2"/>',
     sun: '<circle cx="12" cy="12" r="4.5" fill="#F6DA7F"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/>',
@@ -3284,7 +3491,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     var s = Math.round(Number(size) || 18);
     if (s < 8) s = 8;
     return '<svg class="ti ti-' + name + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle">' +
-      '<g fill="none" stroke="#1E3D2E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g></svg>';
+      '<g fill="none" stroke="#1E3D2E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + body + '</g></svg>';
   }
   function tiIconFromEmoji(emoji, size) {
     var raw = String(emoji == null ? '' : emoji);
@@ -3595,6 +3802,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       family: {
         memo: '이번 주 준비물: 수요일 체육복 · 금요일 도서관 책 반납',
         memoU: 0, cheer: '', cheerU: 0,
+        dadSchedule: [{ id: 'dad1', text: '출근 07:40' }, { id: 'dad2', text: '귀가 18:30' }], dadScheduleU: 0,
         ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }]
       },
       supplies: defaultSampleSupplies(),
@@ -3604,7 +3812,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         todayFrom: '04:00', tomorrowFrom: '13:00'
       },
       running: {},
-      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false },
+      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false, mode: 'kids' },
       meta: { updatedAt: 0, deviceId: '' },
       momItems: MOM_DEFAULT_ITEMS.map(x => Object.assign({}, x)),
       supChecks: {}, supUnchecks: {}, tombstones: {}, notified: {}, settingsU: {}
@@ -3689,6 +3897,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       id: x.id || uid('d'), emoji: String(x.emoji || '📌').slice(0, 4), label: String(x.label || '기념일').slice(0, 24), date: String(x.date || '')
     }));
     out.ui = Object.assign({}, d.ui, s.ui || {});
+    out.ui.mode = (out.ui.mode === 'mom') ? 'mom' : 'kids';
     delete out.cloud;   // 예전 클라우드 설정은 더 이상 쓰지 않음(방 코드는 localStorage 별도 키에만 보관)
     out.meta = Object.assign({}, d.meta, s.meta || {});
     out.running = (s.running && typeof s.running === 'object') ? s.running : {};
@@ -3892,6 +4101,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     return s || CHEER_SAMPLE;
   }
   function openCheerModal() {
+    if (!isMomMode()) return;
     const body = $('#cheerBody'); if (!body) return;
     const cur = String((state.family && state.family.cheer) || '');
     body.innerHTML = '<p class="note">' + FD.icon('mail', 14) + ' 거실 화면 위 배너에 바로 보여요. 가족에게 남기고 싶은 메모·편지·응원 한 줄을 적어 주세요.</p>' +
@@ -3913,20 +4123,67 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   }
 
   /* 화면구성 팝오버 [둘 다 | 첫째 | 둘째] */
+  /* V1.6: 화면구성 = 5개 주제 체크박스 (복장&준비물 · 아빠 · 엄마 · 첫째 · 둘째) — 기기별 localStorage.fd_layout_sections_v1 */
+  const LAYOUT_KEY = 'fd_layout_sections_v1';
+  let layoutSections = { supplies: true, dad: true, mom: true, k1: true, k2: true };
+  function loadLayoutSections() {
+    try {
+      const j = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
+      if (j && typeof j === 'object') {
+        layoutSections = { supplies: j.supplies !== false, dad: j.dad !== false, mom: j.mom !== false, k1: j.k1 !== false, k2: j.k2 !== false };
+      }
+    } catch (e) {}
+  }
+  function saveLayoutSections() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutSections)); } catch (e) {} }
+  function sectionOn(key) { return layoutSections[key] !== false; }
+  function layoutOnCount() { return ['supplies', 'dad', 'mom', 'k1', 'k2'].filter(sectionOn).length; }
   function viewLabel() {
-    if (state.kids.length < 2) return state.kids[0] ? state.kids[0].name : '전체';
-    if (viewModeValid(viewMode) && viewMode !== 'all') { const k = kidById(viewMode); if (k) return k.name; }
-    return '둘 다';
+    const on = ['supplies', 'dad', 'mom', 'k1', 'k2'].filter(sectionOn);
+    if (on.length >= 5) return '전체';
+    if (on.length === 1) {
+      if (on[0] === 'supplies') return '준비물';
+      if (on[0] === 'dad') return '아빠';
+      if (on[0] === 'mom') return '엄마';
+      if (on[0] === 'k1') return (state.kids[0] && state.kids[0].name) || '첫째';
+      return (state.kids[1] && state.kids[1].name) || '둘째';
+    }
+    return on.length + '개';
+  }
+  function applyLayoutSections() {
+    const appEl = $('#app');
+    const leftOn = sectionOn('supplies') || sectionOn('dad') || sectionOn('mom');
+    if (appEl) {
+      appEl.classList.toggle('lay-no-sup', !sectionOn('supplies'));
+      appEl.classList.toggle('lay-no-dad', !sectionOn('dad'));
+      appEl.classList.toggle('lay-no-mom', !sectionOn('mom'));
+      appEl.classList.toggle('lay-no-left', !leftOn);
+      appEl.classList.toggle('lay-no-k1', !sectionOn('k1'));
+      appEl.classList.toggle('lay-no-k2', !sectionOn('k2'));
+      appEl.classList.toggle('lay-no-kids', !(sectionOn('k1') || sectionOn('k2')));
+    }
+    const k1on = sectionOn('k1') && !!kidById('k1'), k2on = sectionOn('k2') && !!kidById('k2');
+    const want = (k1on && k2on) ? 'all' : (k1on ? 'k1' : (k2on ? 'k2' : 'all'));
+    if (want !== viewMode) { viewMode = want; saveViewMode(); }
+    applyViewMode();
+    updateLayoutBtn();
+  }
+  function toggleLayoutSection(key) {
+    if (!layoutSections.hasOwnProperty(key)) return;
+    if (sectionOn(key) && layoutOnCount() <= 1) { toast('화면구성은 최소 1개는 켜 둬야 해요'); return; }
+    layoutSections[key] = !sectionOn(key);
+    saveLayoutSections();
+    applyLayoutSections();
+    renderLayoutPop();
   }
   function renderLayoutPop() {
     const pop = $('#layoutPop'); if (!pop) return;
-    const momOn = state.ui.activeTab === 'mom' || state.ui.activeTab === 'family';
-    const cur = momOn ? '' : (viewModeValid(viewMode) ? viewMode : 'all');
-    let h = '<div class="lp-title">화면구성</div>';
-    h += '<button type="button" class="lp-item' + (cur === 'all' ? ' on' : '') + '" data-view="all" role="menuitemradio" aria-checked="' + (cur === 'all' ? 'true' : 'false') + '">' + FD.icon('eyes', 14) + ' ' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
-    state.kids.forEach(k => {
-      h += '<button type="button" class="lp-item' + (cur === k.id ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="menuitemradio" aria-checked="' + (cur === k.id ? 'true' : 'false') + '">' + FD.iconFromEmoji(k.avatar || '🐰', 14) + ' ' + esc(k.name) + '</button>';
-    });
+    const chk = k => '<span class="lp-box" aria-hidden="true">' + (sectionOn(k) ? FD.icon('check', 12) : '') + '</span>';
+    const item = (k, ic, label) => '<button type="button" class="lp-item lp-check' + (sectionOn(k) ? ' on' : '') + '" data-lay="' + esc(k) + '" role="menuitemcheckbox" aria-checked="' + (sectionOn(k) ? 'true' : 'false') + '">' + chk(k) + ic + ' ' + label + '</button>';
+    let h = '<div class="lp-title">화면구성 <span class="lp-hint">볼 주제를 체크</span></div>';
+    h += item('supplies', FD.icon('backpack', 15), '복장 &amp; 준비물');
+    h += item('dad', FD.icon('dad', 15), '아빠');
+    h += item('mom', FD.icon('mom', 15), '엄마');
+    state.kids.slice(0, 2).forEach(k => { h += item(k.id, FD.iconFromEmoji(k.avatar || '🐰', 15), esc(k.name)); });
     pop.innerHTML = h;
   }
   function updateLayoutBtn() {
@@ -4241,6 +4498,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     const board = $('#board'); if (!board) return;
     const single = viewMode !== 'all' && viewModeValid(viewMode);
     board.classList.toggle('view-single', single);
+    document.body.classList.toggle('view-single-on', single);
     board.dataset.view = single ? viewMode : 'all';
     $$('#board .kidcol').forEach(col => col.classList.toggle('view-on', single && col.dataset.kid === viewMode));
     updateLayoutBtn();
@@ -4295,8 +4553,8 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       '</span>' +
       '<span class="rt-meta"><span class="rt-min">' + (+r.min || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
       '<span class="rt-btns">' +
-        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">' + FD.icon('play', 12) + ' 시작</button>' +
-        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
+        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 12) + ' 시작</span></button>' +
+        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료"><span class="rt-lbl">완료</span></button>' +
       '</span>' +
       '<i class="rt-bar"><b></b></i>' +
       '</li>';
@@ -4338,10 +4596,10 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       '</button>' +
       row2 +
       '<button type="button" class="actbtn act-open act-reward" data-reward-open="' + esc(kid.id) + '">' +
-        '<span class="act-ico" aria-hidden="true">' + FD.icon('gift', 22) + '</span><span class="act-txt"><b class="act-title">보상상점</b></span>' +
+        '<span class="act-open-in"><span class="act-ico" aria-hidden="true">' + FD.icon('gift', 22) + '</span><span class="act-txt"><b class="act-title">보상상점</b></span></span>' +
       '</button>' +
       '<button type="button" class="actbtn act-open act-growth" data-growth-open="' + esc(kid.id) + '">' +
-        '<span class="act-ico" aria-hidden="true">' + FD.icon('sprout', 22) + '</span><span class="act-txt"><b class="act-title">성장기록</b></span>' +
+        '<span class="act-open-in"><span class="act-ico" aria-hidden="true">' + FD.icon('sprout', 22) + '</span><span class="act-txt"><b class="act-title">성장기록</b></span></span>' +
       '</button>' +
     '</div>';
   }
@@ -4353,7 +4611,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     const cls = 'kidcol' + (state.ui.activeTab === kid.id ? ' active' : '');
     const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode);
     const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
-    const schHtml = sch.map(x => '<li class="sl" data-sid="' + esc(x.id) + '"><span class="sl-time">' + esc(x.time) + '</span><span class="sl-text">' + esc(x.text) + '</span></li>').join('');
+    const schHtml = sch.length ? ('<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + sch.map(x => '<td class="sch-c sch-t" data-sid="' + esc(x.id) + '">' + esc(x.time) + '</td>').join('') + '</tr><tr class="sch-row-n">' + sch.map(x => '<td class="sch-c sch-n sl" data-sid="' + esc(x.id) + '">' + esc(x.text) + '</td>').join('') + '</tr></tbody></table>') : '';
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '" style="--kc:' + c.main + ';--kc-deep:' + c.deep + ';--kc-soft1:' + hexToRgba(c.main, 0.13) + ';--kc-soft2:' + hexToRgba(c.main, 0.34) + ';--kc-line:' + hexToRgba(c.main, 0.7) + '">' +
       '<header class="khead">' +
         '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
@@ -4366,11 +4624,11 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
       '<div class="kdays">' +
         '<div class="kday-sec sched-sec">' +
-          '<div class="ksec-head"><h3>' + FD.icon('bus', 15) + ' 오늘 일정</h3><span class="ksec-count" data-scount>' + sch.length + '개</span></div>' +
-          '<ul class="slist" data-slist>' + (schHtml || '<li class="sl sched-empty">등록된 일정이 없어요</li>') + '</ul>' +
+          '<div class="ksec-head"><h3>' + FD.icon('bus', 15) + ' 일정</h3><span class="ksec-count" data-scount>' + sch.length + '개</span></div>' +
+          (schHtml || '<p class="sch-empty">등록된 일정이 없어요</p>') +
         '</div>' +
         '<div class="kday-sec krout-sec">' +
-          '<div class="ksec-head"><h3>오늘 루틴</h3><span class="ksec-count" data-rcount>' + st.doneCount + '/' + st.total + '</span></div>' +
+          '<div class="ksec-head"><h3>' + FD.icon('star', 15) + ' 오늘의 미션</h3><span class="ksec-count" data-rcount>' + st.doneCount + '/' + st.total + '</span></div>' +
           '<ul class="rlist" data-rlist>' + (st.sorted.length ? st.sorted.map(routRowHTML).join('') : '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
         '</div>' +
       '</div>' +
@@ -4613,6 +4871,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   }
 
   function openSupEditor(el, kind, kidId, sid, day) {
+    if (!isMomMode()) return;
     if (supEdit) { const prev = supEdit; supEdit = null; commitSupEdit(prev); }   // 다른 칸 편집 먼저 저장
     const row = supRowRef(kidId, sid); if (!row) return;
     const orig = kind === 'label' ? String(row.label || '') : String(row[day] || '');
@@ -4706,6 +4965,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     renderFamilyBar();
     renderFamilyPanel();
     renderMomPanel();
+    applyLayoutSections();
     updateSoundBtn();
     tick(true);
   }
@@ -4862,13 +5122,14 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         li.classList.toggle('timeup', timeupSet.has(kid.id + '|' + r.id));
         const sb = li.querySelector('.rt-start'), db = li.querySelector('.rt-done');
         if (sb) {
-          const sbHtml = isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작';
+          const sbHtml = '<span class="rt-lbl">' + (isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작') + '</span>';
           if (sb._fdh !== sbHtml) { sb._fdh = sbHtml; sb.innerHTML = sbHtml; }
           sb.classList.toggle('running', isRun);
         }
         if (db) {
           const dbTxt = done ? '✓ 완료' : '완료';
-          if (db.textContent !== dbTxt) db.textContent = dbTxt;
+          const dbl = db.querySelector('.rt-lbl') || db;
+          if (dbl.textContent !== dbTxt) dbl.textContent = dbTxt;
         }
         const tm = li.querySelector('.rt-timer'), bar = li.querySelector('.rt-bar b'), mn = li.querySelector('.rt-min');
         if (isRun) {
@@ -4887,7 +5148,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
       let pastIdx = -1, nowIdx = -1;
       sch.forEach((x, i) => { const tm = toMin(x.time); if (tm <= m) { pastIdx = i; if (m - tm <= 90) nowIdx = i; } });
-      col.querySelectorAll('.sl').forEach(li => {
+      col.querySelectorAll('.sch-c').forEach(li => {
         const i = sch.findIndex(x => x.id === li.dataset.sid);
         if (i < 0) return;
         li.classList.toggle('now', i === nowIdx);
@@ -5193,6 +5454,27 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     toast('일정을 삭제했어요');
   }
 
+  /* V1.6: 아이 모드 / 엄마 모드 = 편집(연필·추가·7일 표·설정) 가능 여부.
+     두 모드 모두 같은 3컬럼 화면을 쓰고, 엄마 전체 일정 화면은 엄마 체크리스트 [전체 보기]로 연다. */
+  function isMomMode() { return !!(state.ui && state.ui.mode === 'mom'); }
+  function applyEditMode() {
+    const appEl = $('#app');
+    if (appEl) appEl.classList.toggle('kids-mode', !isMomMode());
+    document.body.classList.toggle('mode-mom', isMomMode());
+    document.body.classList.toggle('mode-kids', !isMomMode());
+    const kb = $('#btnKidsMode'), mb = $('#btnMomMode');
+    if (kb) { kb.classList.toggle('on', !isMomMode()); kb.setAttribute('aria-pressed', !isMomMode() ? 'true' : 'false'); }
+    if (mb) { mb.classList.toggle('on', isMomMode()); mb.setAttribute('aria-pressed', isMomMode() ? 'true' : 'false'); }
+  }
+  function setEditMode(mode) {
+    state.ui.mode = (mode === 'mom') ? 'mom' : 'kids';
+    if (!isMomMode() && (state.ui.activeTab === 'mom' || state.ui.activeTab === 'family')) {
+      state.ui.activeTab = (state.ui.lastTab && state.kids.some(k => k.id === state.ui.lastTab)) ? state.ui.lastTab : (state.kids[0] ? state.kids[0].id : 'k1');
+    }
+    saveLocal();
+    renderAll();
+    updateDynamic(new Date());
+  }
   function renderModeBar() {
     const bar = $('#modeBar');
     if (bar) {
@@ -5203,12 +5485,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
     }
-    const momNow = state.ui.activeTab === 'mom', famNow = state.ui.activeTab === 'family';
-    $$('.hbtn[data-hd]').forEach(b => {
-      const on = b.dataset.hd === 'mom' ? momNow : (!momNow && !famNow);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    applyEditMode();
   }
 
   /* ② 가로 3컬럼 왼쪽 아래: 오늘의 엄마 체크리스트 (+ 추가 · 전체 보기) */
@@ -5250,7 +5527,81 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
-      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>');
+      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>') +
+      (todays.length > 2 ? '<p class="mt-more">+' + (todays.length - 2) + '개 더 · 전체 보기</p>' : '');
+  }
+
+  /* ② 왼쪽 컬럼 가운데: 오늘 아빠 일정 (복장&준비물과 비슷한 컴팩트 높이 · 탭하면 편집 모달) */
+  const DAD_PRESETS = ['출근', '귀가', '저녁 약속', '당직', '회식', '야근'];
+  let dadDraft = null;
+  function dadList() {
+    const f = state.family || {};
+    const arr = Array.isArray(f.dadSchedule) ? f.dadSchedule : [];
+    const out = [];
+    arr.forEach((x, i) => {
+      const t = String((x && x.text) || '').trim();
+      if (t) out.push({ id: (x && x.id) || ('dad' + i), text: t });
+    });
+    return out;
+  }
+  function renderDadPanel() {
+    const p = $('#dadPanel'); if (!p) return;
+    p.hidden = false;
+    const list = dadList();
+    let h = '<div class="dt-head">' +
+      '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠 일정</h3>' +
+      '<span class="dt-sum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
+      '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
+      '</div>';
+    if (list.length) {
+      h += '<ul class="dt-list">' + list.map(it => '<li class="dt-item"><i class="dt-dot"></i><span class="dt-txt">' + esc(it.text) + '</span></li>').join('') + '</ul>';
+    } else {
+      h += '<p class="dt-empty">오늘 아빠 일정이 없어요.<br>[편집]으로 출근·귀가·당직을 넣어 보세요.</p>';
+    }
+    p.innerHTML = h;
+  }
+  function renderDadModal() {
+    const body = $('#dadBody'); if (!body) return;
+    let h = '<p class="note">' + FD.icon('info', 13) + ' 오늘 아빠 일정을 짧게 적어 두면 왼쪽 [아빠 일정] 칸에 바로 보여요. (예: 출근 07:40 · 귀가 18:30 · 당직)</p>';
+    h += '<ul class="dad-edit-list">';
+    if (!dadDraft || !dadDraft.length) h += '<li class="dad-edit-empty">아직 일정이 없어요. 아래에 적거나 빠른 칩을 눌러 추가해 보세요.</li>';
+    (dadDraft || []).forEach(it => {
+      h += '<li class="dad-edit-row"><span class="dad-edit-txt">' + esc(it.text) + '</span>' +
+        '<button type="button" class="dad-edit-del" data-dad-del="' + esc(it.id) + '" aria-label="' + esc(it.text) + ' 삭제">✕</button></li>';
+    });
+    h += '</ul>';
+    h += '<div class="dad-add-row"><input id="dadInput" type="text" maxlength="24" placeholder="예: 출근 07:40"><button type="button" class="btn btn-soft btn-sm" data-dad-item-add>' + FD.icon('plus', 12) + ' 추가</button></div>';
+    h += '<div class="dad-presets">' + DAD_PRESETS.map(t => '<button type="button" class="dad-chip" data-dad-preset="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>';
+    h += '<div class="panel-foot"><button type="button" class="btn btn-soft" data-dad-clear>비우기</button><span class="grow"></span><button type="button" class="btn btn-soft" data-dad-cancel>취소</button><button type="button" class="btn btn-primary" data-dad-save>' + FD.icon('check', 14) + ' 저장</button></div>';
+    body.innerHTML = h;
+  }
+  function openDadModal() {
+    if (!isMomMode()) return;
+    dadDraft = dadList().map(it => ({ id: it.id, text: it.text }));
+    renderDadModal();
+    const m = $('#dadModal'); if (m) m.hidden = false;
+  }
+  function closeDadModal() { const m = $('#dadModal'); if (m) m.hidden = true; dadDraft = null; }
+  function dadDraftAdd(text) {
+    text = String(text || '').trim().slice(0, 24);
+    if (!dadDraft) dadDraft = [];
+    if (!text) return false;
+    if (dadDraft.length >= 6) { toast('아빠 일정은 최대 6개까지 넣을 수 있어요'); return false; }
+    dadDraft.push({ id: uid('dad'), text: text });
+    renderDadModal();
+    return true;
+  }
+  function saveDadModal() {
+    const now = Date.now();
+    const list = (dadDraft || []).map(it => ({ id: it.id, text: String(it.text).slice(0, 24) }));
+    if (!state.family) state.family = {};
+    state.family.dadSchedule = list;
+    state.family.dadScheduleU = now;
+    state.family.u = now;
+    closeDadModal();
+    touch();
+    renderDadPanel();
+    toast(list.length ? '아빠 일정을 저장했어요 (' + list.length + '개)' : '아빠 일정을 비웠어요');
   }
 
   function renderMomPanel() {
@@ -5260,6 +5611,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     p.hidden = !isMom;
     const appEl = $('#app'); if (appEl) appEl.classList.toggle('mom-active', isMom);
     renderModeBar();
+    renderDadPanel();
     renderMomToday();
     if (!isMom) return;
     const now = new Date();
@@ -5336,6 +5688,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
   }
   function openMomEdit(id) {
+    if (!isMomMode()) return;
     const it = id ? state.momItems.find(x => x.id === id) : null;
     momEdit.id = it ? it.id : null;
     const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '' };
@@ -5498,8 +5851,13 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     toast('📅 엄마 일정 캘린더(.ics) 파일을 저장했어요');
   }
 
-  /* ---------------- weather (Open-Meteo · 남양주 다산동) ---------------- */
+  /* ---------------- weather (같은 출처 weather.json 1순위 → Open-Meteo 폴백 · 남양주 다산동) ---------------- */
+  const WEATHER_PLACE = '남양주 다산동';
+  const WEATHER_LAT = 37.6249, WEATHER_LON = 127.1520;
   const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=37.6249&longitude=127.1520&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  /* GitHub Actions가 30분마다 갱신하는 같은 출처 ./weather.json (외부 TLS/CORS 없이 항상 최신) */
+  const WEATHER_JSON = './weather.json';
+  const WEATHER_JSON_BUCKET = 30 * 60 * 1000;
   const WMO = {
     0: ['☀️', '맑음'], 1: ['🌤️', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'],
     45: ['🌫️', '안개'], 48: ['🌫️', '서리 안개'],
@@ -5512,33 +5870,65 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   let weather = null;
   let wFetching = false;
 
+  /* 설정에 다른 지역 좌표(weatherLat/weatherLon)가 있으면 내장 weather.json 대신 그 좌표로 직접 조회 */
+  function weatherLocOverride() {
+    try {
+      const s = (state && state.settings) ? state.settings : {};
+      const lat = parseFloat(s.weatherLat), lon = parseFloat(s.weatherLon);
+      if (!isNaN(lat) && !isNaN(lon) && (Math.abs(lat - WEATHER_LAT) > 0.0001 || Math.abs(lon - WEATHER_LON) > 0.0001)) {
+        return { lat: lat, lon: lon, place: s.weatherPlace || '내 지역' };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function weatherApiUrl(loc) {
+    if (!loc) return WEATHER_URL;
+    return 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon + '&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  }
+  function weatherJsonUrl() {
+    return WEATHER_JSON + '?t=' + Math.floor(Date.now() / WEATHER_JSON_BUCKET);
+  }
+
   function loadWeatherCache() {
     try { const j = JSON.parse(localStorage.getItem(WEATHER_KEY) || 'null'); return (j && typeof j === 'object') ? j : null; } catch (e) { return null; }
   }
   function saveWeatherCache() { try { localStorage.setItem(WEATHER_KEY, JSON.stringify(weather)); } catch (e) {} }
 
   async function fetchWeather() {
-    try {
-      let r = await fetch(WEATHER_URL, { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      const cur = j.current || {}, daily = j.daily || {};
-      if (cur.temperature_2m === undefined) throw new Error('no data');
-      weather = {
-        ok: true,
-        temp: Math.round(cur.temperature_2m * 10) / 10,
-        feels: cur.apparent_temperature,
-        code: cur.weather_code,
-        hum: cur.relative_humidity_2m,
-        max: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
-        min: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
-        pop: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null,
-        time: String(cur.time || '').slice(11, 16),
-        fetchedAt: Date.now()
-      };
-    } catch (e) {
-      weather = Object.assign({}, weather || {}, { ok: false, errAt: Date.now() });
+    const loc = weatherLocOverride();
+    const sources = loc ? ['direct'] : ['local', 'direct'];
+    let loaded = false;
+    for (const source of sources) {
+      try {
+        const url = source === 'local' ? weatherJsonUrl() : weatherApiUrl(loc);
+        const r = await fetch(url, { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        const cur = j.current || {}, daily = j.daily || {};
+        if (cur.temperature_2m === undefined || cur.temperature_2m === null) throw new Error('no data');
+        if (source === 'local') {
+          const dstr = String(cur.time || '').slice(0, 10);
+          if (dstr && dstr !== todayKey()) throw new Error('stale');
+        }
+        weather = {
+          ok: true,
+          temp: Math.round(cur.temperature_2m * 10) / 10,
+          feels: cur.apparent_temperature,
+          code: cur.weather_code,
+          hum: cur.relative_humidity_2m,
+          max: daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0] * 10) / 10 : null,
+          min: daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
+          pop: daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null,
+          time: String(cur.time || '').slice(11, 16),
+          place: j.location || (loc ? loc.place : WEATHER_PLACE),
+          src: source,
+          fetchedAt: Date.now()
+        };
+        loaded = true;
+        break;
+      } catch (e) { /* weather.json 실패 → Open-Meteo 직접 요청으로 폴백 */ }
     }
+    if (!loaded) weather = Object.assign({}, weather || {}, { ok: false, errAt: Date.now() });
     saveWeatherCache();
     renderWeather();
   }
@@ -5572,7 +5962,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     box.innerHTML = '<span class="w-ico">' + FD.iconFromEmoji(info[0], 24) + '</span>' +
       '<div class="w-main"><span class="w-temp">' + weather.temp + '°</span><span class="w-desc">' + info[1] + (off ? ' · 오프라인' : '') + '</span></div>' +
       '<div class="w-sub"><span class="w-range">최고 ' + (weather.max == null ? '-' : weather.max) + '° · 최저 ' + (weather.min == null ? '-' : weather.min) + '°' + (weather.pop ? ' · 강수 ' + weather.pop + '%' : '') + '</span>' +
-      '<span class="w-loc">남양주 다산동 · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
+      '<span class="w-loc">' + esc(weather.place || WEATHER_PLACE) + ' · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
   }
 
   /* ---------------- night mode ---------------- */
@@ -5975,6 +6365,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   }
 
   function openSettings(tab, kidId) {
+    if (!isMomMode()) return;
     settingsUI.open = true;
     settingsUI.tab = tab || 'kids';
     if (kidId) settingsUI.kidId = kidId;
@@ -7132,9 +7523,9 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     document.addEventListener('fullscreenchange', updateFullBtn);
     // V1.5 헤더 2×3 버튼: 아이 모드 · 엄마 모드 · 화면구성 팝오버
     const bKids = $('#btnKidsMode');
-    if (bKids) bKids.addEventListener('click', () => { setLayoutPop(false); setMode('kids'); });
+    if (bKids) bKids.addEventListener('click', () => { setLayoutPop(false); setEditMode('kids'); });
     const bMom = $('#btnMomMode');
-    if (bMom) bMom.addEventListener('click', () => { setLayoutPop(false); setMode('mom'); });
+    if (bMom) bMom.addEventListener('click', () => { setLayoutPop(false); setEditMode('mom'); });
     const bLay = $('#btnLayout');
     if (bLay) bLay.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -7144,9 +7535,8 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     const lp = $('#layoutPop');
     if (lp) lp.addEventListener('click', (e) => {
       e.stopPropagation();
-      const b = e.target.closest('button[data-view]'); if (!b) return;
-      setViewMode(b.dataset.view);
-      setLayoutPop(false);
+      const b = e.target.closest('button[data-lay]'); if (!b) return;
+      toggleLayoutSection(b.dataset.lay);
     });
     document.addEventListener('click', (e) => {
       const pop = $('#layoutPop'); if (!pop || pop.hidden) return;
@@ -7164,6 +7554,38 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         if (b.dataset.cheerCancel !== undefined) { closeCheerModal(); return; }
         if (b.dataset.cheerClear !== undefined) { const ta = $('#cheerInput'); if (ta) { ta.value = ''; ta.focus(); } return; }
         if (b.dataset.cheerSave !== undefined) { const ta = $('#cheerInput'); saveCheer(ta ? ta.value : ''); return; }
+      });
+    }
+    // 아빠 일정: 왼쪽 [편집] → 편집 모달
+    const dadP = $('#dadPanel');
+    if (dadP) dadP.addEventListener('click', (e) => {
+      const ob = e.target.closest ? e.target.closest('[data-dad-open]') : null;
+      if (ob) openDadModal();
+    });
+    const dadM = $('#dadModal');
+    if (dadM) {
+      dadM.addEventListener('click', (e) => {
+        if (e.target === dadM || (e.target && e.target.id === 'dadClose')) { closeDadModal(); return; }
+        const b = e.target.closest ? e.target.closest('button') : null;
+        if (!b) return;
+        if (b.dataset.dadCancel !== undefined) { closeDadModal(); return; }
+        if (b.dataset.dadSave !== undefined) { saveDadModal(); return; }
+        if (b.dataset.dadClear !== undefined) { dadDraft = []; renderDadModal(); return; }
+        if (b.dataset.dadItemAdd !== undefined) { const inp = $('#dadInput'); if (inp && dadDraftAdd(inp.value)) { inp.value = ''; } return; }
+        if (b.dataset.dadPreset !== undefined) { dadDraftAdd(b.dataset.dadPreset); return; }
+        if (b.dataset.dadDel !== undefined) {
+          const did = b.dataset.dadDel;
+          if (dadDraft) { const k = dadDraft.findIndex(x => x.id === did); if (k >= 0) dadDraft.splice(k, 1); }
+          renderDadModal();
+          return;
+        }
+      });
+      dadM.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target && e.target.id === 'dadInput') {
+          e.preventDefault();
+          const inp2 = $('#dadInput');
+          if (inp2 && dadDraftAdd(inp2.value)) { inp2.value = ''; try { inp2.focus(); } catch (err) {} }
+        }
       });
     }
     // AR · 1프로연산 개수 입력 모달
@@ -7185,7 +7607,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       state.settings.sound = !state.settings.sound;
       saveLocal();
       updateSoundBtn();
-      if (state.settings.sound) { ensureAudio(); chime('start'); }
+      if (state.settings.sound) { ensureAudio(); chime('start'); try { playClip('start_letsgo'); } catch (eSW) {} }
       if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
     });
 
@@ -7354,6 +7776,10 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     const sup = $('#suppliesPanel');
     const supModalEl = $('#supModal');
     const supClick = (e) => {
+      /* 아이 모드: 준비물 ◯ 체크만 허용, 편집(칸·줄 이름·7일 표·추가/삭제)은 엄마 모드에서만 */
+      const chk0 = e.target.closest('[data-sup-chk]');
+      if (chk0) { const cell0 = chk0.closest('.sup-cell'); if (cell0) { e.stopPropagation(); toggleSupCheck(cell0.dataset.kid, cell0.dataset.sid, cell0.dataset.day, cell0.dataset.date || ''); } return; }
+      if (!isMomMode()) return;
       const openBtn = e.target.closest('[data-sup-open-table]');
       if (openBtn) { supModalOpen = true; renderSupplies(); return; }
       const closeBtn = e.target.closest('[data-sup-close-table]');
@@ -7400,6 +7826,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       if (e.key === 'Escape') {
         if (supModalOpen) { supModalOpen = false; renderSupplies(); return; }
         const lm = $('#learnModal'); if (lm && !lm.hidden) { closeLearnModal(); return; }
+        const dm = $('#dadModal'); if (dm && !dm.hidden) { closeDadModal(); return; }
         const cm = $('#cheerModal'); if (cm && !cm.hidden) { closeCheerModal(); return; }
         const lpop = $('#layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         const dpe = $('#dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
@@ -7692,6 +8119,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   function init() {
     loadPin();
     loadState();
+    loadLayoutSections();
     loadViewMode();
     weather = loadWeatherCache();
     preloadVoiceClips();

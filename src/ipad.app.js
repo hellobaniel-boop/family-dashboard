@@ -278,6 +278,7 @@
       family: {
         memo: '이번 주 준비물: 수요일 체육복 · 금요일 도서관 책 반납',
         memoU: 0, cheer: '', cheerU: 0,
+        dadSchedule: [{ id: 'dad1', text: '출근 07:40' }, { id: 'dad2', text: '귀가 18:30' }], dadScheduleU: 0,
         ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }]
       },
       supplies: defaultSampleSupplies(),
@@ -287,7 +288,7 @@
         todayFrom: '04:00', tomorrowFrom: '13:00'
       },
       running: {},
-      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false },
+      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false, mode: 'kids' },
       meta: { updatedAt: 0, deviceId: '' },
       momItems: clone(MOM_DEFAULT_ITEMS),
       supChecks: {}, supUnchecks: {}, tombstones: {}, notified: {}, settingsU: {}
@@ -392,6 +393,7 @@
     }
     out.family.ddays = dds;
     out.ui = extend(extend({}, d.ui), s.ui || {});
+    out.ui.mode = (out.ui.mode === 'mom') ? 'mom' : 'kids';
     out.meta = extend(extend({}, d.meta), s.meta || {});
     out.running = (s.running && typeof s.running === 'object') ? s.running : {};
     var kids = (Object.prototype.toString.call(s.kids) === '[object Array]' && s.kids.length) ? s.kids.slice(0, 4) : d.kids;
@@ -529,7 +531,7 @@
     kid.u = now;
     unlockMediaOnce();
     chime('done');
-    try { playClip('done_good'); } catch (eL0) {}
+    voiceLine('굿!');
     touch();
     renderBoard();
     updateDynamic(new Date());
@@ -577,7 +579,7 @@
     kid.u = now;
     unlockMediaOnce();
     chime(on ? 'done' : 'soft');
-    if (on) { try { playClip('done_good'); } catch (eL1) {} }
+    if (on) voiceLine('굿!');
     touch();
     renderBoard();
     updateDynamic(new Date());
@@ -648,6 +650,7 @@
     return v || CHEER_SAMPLE;
   }
   function openCheerModal() {
+    if (!isMomMode()) return;
     var body = id('cheerBody');
     if (!body) return;
     var cur = String((state.family && state.family.cheer) || '');
@@ -671,21 +674,76 @@
   }
 
   /* 화면구성 팝오버 [둘 다 | 첫째 | 둘째] */
+  /* V1.6: 화면구성 = 5개 주제 체크박스 (복장&준비물 · 아빠 · 엄마 · 첫째 · 둘째) — 기기별 localStorage.fd_layout_sections_v1 */
+  var LAYOUT_KEY = 'fd_layout_sections_v1';
+  var layoutSections = { supplies: true, dad: true, mom: true, k1: true, k2: true };
+  function loadLayoutSections() {
+    try {
+      var j = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
+      if (j && typeof j === 'object') {
+        layoutSections = {
+          supplies: j.supplies !== false, dad: j.dad !== false, mom: j.mom !== false,
+          k1: j.k1 !== false, k2: j.k2 !== false
+        };
+      }
+    } catch (eLY1) {}
+  }
+  function saveLayoutSections() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutSections)); } catch (eLY2) {} }
+  function sectionOn(key) { return layoutSections[key] !== false; }
+  function layoutOnCount() {
+    var keys = ['supplies', 'dad', 'mom', 'k1', 'k2'], n = 0;
+    for (var i = 0; i < keys.length; i++) if (sectionOn(keys[i])) n++;
+    return n;
+  }
   function viewLabel() {
-    if (state.kids.length < 2) return state.kids[0] ? state.kids[0].name : '전체';
-    if (viewModeValid(viewMode) && viewMode !== 'all') { var k = kidById(viewMode); if (k) return k.name; }
-    return '둘 다';
+    var keys = ['supplies', 'dad', 'mom', 'k1', 'k2'], on = [], i;
+    for (i = 0; i < keys.length; i++) if (sectionOn(keys[i])) on.push(keys[i]);
+    if (on.length >= 5) return '전체';
+    if (on.length === 1) {
+      if (on[0] === 'supplies') return '준비물';
+      if (on[0] === 'dad') return '아빠';
+      if (on[0] === 'mom') return '엄마';
+      if (on[0] === 'k1') return (state.kids[0] && state.kids[0].name) || '첫째';
+      return (state.kids[1] && state.kids[1].name) || '둘째';
+    }
+    return on.length + '개';
+  }
+  function applyLayoutSections() {
+    var appEl = id('app');
+    var leftOn = sectionOn('supplies') || sectionOn('dad') || sectionOn('mom');
+    if (appEl) {
+      toggleClass(appEl, 'lay-no-sup', !sectionOn('supplies'));
+      toggleClass(appEl, 'lay-no-dad', !sectionOn('dad'));
+      toggleClass(appEl, 'lay-no-mom', !sectionOn('mom'));
+      toggleClass(appEl, 'lay-no-left', !leftOn);
+      toggleClass(appEl, 'lay-no-k1', !sectionOn('k1'));
+      toggleClass(appEl, 'lay-no-k2', !sectionOn('k2'));
+      toggleClass(appEl, 'lay-no-kids', !(sectionOn('k1') || sectionOn('k2')));
+    }
+    var k1on = sectionOn('k1') && !!kidById('k1'), k2on = sectionOn('k2') && !!kidById('k2');
+    var want = (k1on && k2on) ? 'all' : (k1on ? 'k1' : (k2on ? 'k2' : 'all'));
+    if (want !== viewMode) { viewMode = want; saveViewMode(); }
+    applyViewMode();
+    updateLayoutBtn();
+  }
+  function toggleLayoutSection(key) {
+    if (!layoutSections.hasOwnProperty(key)) return;
+    if (sectionOn(key) && layoutOnCount() <= 1) { toast('화면구성은 최소 1개는 켜 둬야 해요'); return; }
+    layoutSections[key] = !sectionOn(key);
+    saveLayoutSections();
+    applyLayoutSections();
+    renderLayoutPop();
   }
   function renderLayoutPop() {
     var pop = id('layoutPop');
     if (!pop) return;
-    var momOn = state.ui.activeTab === 'mom' || state.ui.activeTab === 'family';
-    var cur = momOn ? '' : (viewModeValid(viewMode) ? viewMode : 'all');
-    var h = '<div class="lp-title">화면구성</div>';
-    h += '<button type="button" class="lp-item' + (cur === 'all' ? ' on' : '') + '" data-view="all" role="menuitemradio" aria-checked="' + (cur === 'all' ? 'true' : 'false') + '">' + FD.icon('eyes', 14) + ' ' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
-    for (var i = 0; i < state.kids.length; i++) {
-      var k = state.kids[i], on = cur === k.id;
-      h += '<button type="button" class="lp-item' + (on ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="menuitemradio" aria-checked="' + (on ? 'true' : 'false') + '">' + FD.iconFromEmoji(k.avatar || '🐰', 14) + ' ' + esc(k.name) + '</button>';
+    var h = '<div class="lp-title">화면구성 <span class="lp-hint">볼 주제를 체크</span></div>';
+    h += '<button type="button" class="lp-item lp-check' + (sectionOn('supplies') ? ' on' : '') + '" data-lay="supplies" role="menuitemcheckbox" aria-checked="' + (sectionOn('supplies') ? 'true' : 'false') + '"><span class="lp-box" aria-hidden="true">' + (sectionOn('supplies') ? FD.icon('check', 12) : '') + '</span>' + FD.icon('backpack', 15) + ' 복장 &amp; 준비물</button>';
+    h += '<button type="button" class="lp-item lp-check' + (sectionOn('dad') ? ' on' : '') + '" data-lay="dad" role="menuitemcheckbox" aria-checked="' + (sectionOn('dad') ? 'true' : 'false') + '"><span class="lp-box" aria-hidden="true">' + (sectionOn('dad') ? FD.icon('check', 12) : '') + '</span>' + FD.icon('dad', 15) + ' 아빠</button>';
+    h += '<button type="button" class="lp-item lp-check' + (sectionOn('mom') ? ' on' : '') + '" data-lay="mom" role="menuitemcheckbox" aria-checked="' + (sectionOn('mom') ? 'true' : 'false') + '"><span class="lp-box" aria-hidden="true">' + (sectionOn('mom') ? FD.icon('check', 12) : '') + '</span>' + FD.icon('mom', 15) + ' 엄마</button>';
+    for (var i = 0; i < state.kids.length && i < 2; i++) {
+      var k = state.kids[i], kk = k.id, kon = sectionOn(kk);
+      h += '<button type="button" class="lp-item lp-check' + (kon ? ' on' : '') + '" data-lay="' + esc(kk) + '" role="menuitemcheckbox" aria-checked="' + (kon ? 'true' : 'false') + '"><span class="lp-box" aria-hidden="true">' + (kon ? FD.icon('check', 12) : '') + '</span>' + FD.iconFromEmoji(k.avatar || '🐰', 15) + ' ' + esc(k.name) + '</button>';
     }
     pop.innerHTML = h;
   }
@@ -908,8 +966,8 @@
   var clipArrays = {};     /* key → ArrayBuffer (XHR 원본) */
   var clipState = {};      /* '' | 'get' | 'array' | 'decode' | 'ok' */
   var clipTries = {};
-  var pendingClip = '';
-  var pendingClipAt = 0;
+  var pendingQueue = [];   /* [{ key:'done_good', at:ms }] — 디코딩 끝나는 즉시 재생 대기 (4초) */
+  var audioDiag = { errors: 0, lastErr: '', unlocks: 0, warned: false };
   var silentBuf = null;
   var activeSources = [];
   var audioUnlocked = false;
@@ -968,13 +1026,22 @@
       try { decoded.__fdKey = key; } catch (e16) {}
       decodedClips[key] = decoded;
       clipState[key] = 'ok';
-      if (pendingClip === key && (Date.now() - pendingClipAt) < 4000) {
-        pendingClip = '';
-        playDecodedClip(key);
+      clipTries[key] = 0;
+      /* 디코딩 완료 즉시 — 이 클립을 기다리던 재생 요청(4초 이내)이 있으면 바로 재생 (iOS 9 첫 탭 대응) */
+      var nowMs = Date.now(), wasPending = false, keep = [], pi;
+      for (pi = 0; pi < pendingQueue.length; pi++) {
+        var pq = pendingQueue[pi];
+        if (nowMs - pq.at >= 4000) continue;
+        if (pq.key === key) wasPending = true;
+        else keep.push(pq);
       }
+      pendingQueue = keep;
+      if (wasPending) playDecodedClip(key);
     };
     var onErr = function () {
       clipState[key] = '';
+      audioDiag.errors += 1;
+      audioDiag.lastErr = key;
       /* Safari 9 는 실패한 버퍼를 재사용하지 못하므로 원본을 비우고 다음 제스처에 다시 받는다 */
       delete clipArrays[key];
     };
@@ -983,6 +1050,8 @@
       ctx.decodeAudioData(ab, onOk, onErr);
     } catch (e17) {
       clipState[key] = '';
+      audioDiag.errors += 1;
+      audioDiag.lastErr = key;
       delete clipArrays[key];
     }
   }
@@ -1005,6 +1074,12 @@
     }
     return ok + '/' + total;
   }
+  /* 소리 테스트·토글 토스트에 보여 주는 오디오 진단 한 줄 (iOS 9.3.2 디버깅용) */
+  function audioDiagText() {
+    var st = 'none';
+    try { st = ac ? String(ac.state || 'running') : 'none'; } catch (eAG) {}
+    return '음성 클립 ' + clipStatus() + (audioDiag.errors ? ' · 실패 ' + audioDiag.errors : '') + ' · 오디오 ' + st + (audioUnlocked ? ' · 잠금해제' : ' · 잠금');
+  }
   function playDecodedClip(key) {
     var buf = decodedClips[key];
     var ctx = ensureAudio();
@@ -1023,7 +1098,7 @@
     var ctx = ensureAudio();
     if (!ctx) return;
     var wasSuspended = false;
-    try { wasSuspended = (ctx.state === 'suspended'); } catch (e19) {}
+    try { wasSuspended = (ctx.state === 'suspended' || ctx.state === 'interrupted'); } catch (e19) {}
     try { if (wasSuspended && ctx.resume) ctx.resume(); } catch (e20) {}
     if (!audioUnlocked || wasSuspended) {
       try {
@@ -1033,21 +1108,27 @@
         s.connect(ctx.destination);
         if (s.start) s.start(0); else if (s.noteOn) s.noteOn(0);
         audioUnlocked = true;
+        audioDiag.unlocks = (audioDiag.unlocks || 0) + 1;
       } catch (e21) {}
     }
     decodeAllPending();
+    /* 디코딩 오류가 있으면 첫 1회만 조용한 토스트로 알림 (오디오 진단) */
+    if (audioDiag.errors > 0 && !audioDiag.warned) {
+      audioDiag.warned = true;
+      toast('🔇 음성 클립 일부를 못 읽었어요 · ' + audioDiagText());
+    }
   }
   function playClip(key) {
     if (!state.settings.sound) return false;
     if (decodedClips[key]) return playDecodedClip(key);
     var ctx = ensureAudio();
     if (ctx) {
-      if ((clipTries[key] || 0) >= 3) return false; /* 디코딩 3회 실패 → TTS 폴백 */
+      if ((clipTries[key] || 0) >= 5) return false; /* 디코딩 5회 실패 → TTS 폴백 */
       /* 아직 디코딩 중이면 끝나는 즉시 재생 (첫 터치 직후 첫 클릭 대비) */
-      pendingClip = key;
-      pendingClipAt = Date.now();
+      pendingQueue.push({ key: key, at: Date.now() });
+      if (pendingQueue.length > 12) pendingQueue.shift();
       decodeAllPending();
-      if (decodedClips[key]) { pendingClip = ''; return playDecodedClip(key); }
+      if (decodedClips[key]) return playDecodedClip(key);
       return true;
     }
     /* Web Audio 자체를 못 쓰는 브라우저만 기존 <audio> 폴백 */
@@ -1156,6 +1237,7 @@
     if (!board) return;
     var single = viewMode !== 'all' && viewModeValid(viewMode);
     toggleClass(board, 'view-single', single);
+    if (document.body) toggleClass(document.body, 'view-single-on', single);
     board.setAttribute('data-view', single ? viewMode : 'all');
     var cols = qsa('#board .kidcol');
     for (var i = 0; i < cols.length; i++) toggleClass(cols[i], 'view-on', single && attr(cols[i], 'data-kid') === viewMode);
@@ -1214,8 +1296,8 @@
       '</span>' +
       '<span class="rt-meta"><span class="rt-min">' + (parseInt(r.min, 10) || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
       '<span class="rt-btns">' +
-        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작">' + FD.icon('play', 12) + ' 시작</button>' +
-        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료">완료</button>' +
+        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 12) + ' 시작</span></button>' +
+        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료"><span class="rt-lbl">완료</span></button>' +
       '</span>' +
       '<i class="rt-bar"><b></b></i>' +
       '</li>';
@@ -1258,10 +1340,10 @@
       '</button>' +
       row2 +
       '<button type="button" class="actbtn act-open act-reward" data-reward-open="' + esc(kid.id) + '">' +
-        '<span class="act-ico" aria-hidden="true">' + FD.icon('gift', 22) + '</span><span class="act-txt"><b class="act-title">보상상점</b></span>' +
+        '<span class="act-open-in"><span class="act-ico" aria-hidden="true">' + FD.icon('gift', 22) + '</span><span class="act-txt"><b class="act-title">보상상점</b></span></span>' +
       '</button>' +
       '<button type="button" class="actbtn act-open act-growth" data-growth-open="' + esc(kid.id) + '">' +
-        '<span class="act-ico" aria-hidden="true">' + FD.icon('sprout', 22) + '</span><span class="act-txt"><b class="act-title">성장기록</b></span>' +
+        '<span class="act-open-in"><span class="act-ico" aria-hidden="true">' + FD.icon('sprout', 22) + '</span><span class="act-txt"><b class="act-title">성장기록</b></span></span>' +
       '</button>' +
     '</div>';
   }
@@ -1275,9 +1357,15 @@
     for (var i = 0; i < st.sorted.length; i++) rows += routRowHTML(st.sorted[i]);
     var sch = (kid.schedule || []).slice(0);
     sch.sort(function (a, b) { return toMin(a.time) - toMin(b.time); });
+    /* V1.6: 2행 시간표 — 1행 시간 / 2행 일정 이름 (한 일정 = 한 열, 세로 얇은 선 구분) */
     var schHtml = '';
-    for (var j = 0; j < sch.length; j++) {
-      schHtml += '<li class="sl" data-sid="' + esc(sch[j].id) + '"><span class="sl-time">' + esc(sch[j].time) + '</span><span class="sl-text">' + esc(sch[j].text) + '</span></li>';
+    if (sch.length) {
+      var trT = '', trN = '';
+      for (var j = 0; j < sch.length; j++) {
+        trT += '<td class="sch-c sch-t" data-sid="' + esc(sch[j].id) + '">' + esc(sch[j].time) + '</td>';
+        trN += '<td class="sch-c sch-n sl" data-sid="' + esc(sch[j].id) + '">' + esc(sch[j].text) + '</td>';
+      }
+      schHtml = '<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + trT + '</tr><tr class="sch-row-n">' + trN + '</tr></tbody></table>';
     }
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '">' +
       '<header class="khead">' +
@@ -1291,11 +1379,11 @@
       '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
       '<div class="kdays">' +
         '<div class="kday-sec sched-sec">' +
-          '<div class="ksec-head"><h3>' + FD.icon('bus', 15) + ' 오늘 일정</h3><span class="ksec-count" data-scount>' + sch.length + '개</span></div>' +
-          '<ul class="slist" data-slist>' + (schHtml || '<li class="sl sched-empty">등록된 일정이 없어요</li>') + '</ul>' +
+          '<div class="ksec-head"><h3>' + FD.icon('bus', 15) + ' 일정</h3><span class="ksec-count" data-scount>' + sch.length + '개</span></div>' +
+          (schHtml || '<p class="sch-empty">등록된 일정이 없어요</p>') +
         '</div>' +
         '<div class="kday-sec krout-sec">' +
-          '<div class="ksec-head"><h3>오늘 루틴</h3><span class="ksec-count" data-rcount>' + st.doneCount + '/' + st.total + '</span></div>' +
+          '<div class="ksec-head"><h3>' + FD.icon('star', 15) + ' 오늘의 미션</h3><span class="ksec-count" data-rcount>' + st.doneCount + '/' + st.total + '</span></div>' +
           '<ul class="rlist" data-rlist>' + (rows || '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
         '</div>' +
       '</div>' +
@@ -1573,6 +1661,7 @@
   }
 
   function openSupEditor(el, kind, kidId, sid, day) {
+    if (!isMomMode()) return;
     if (supEdit) { var prev = supEdit; supEdit = null; commitSupEdit(prev); }
     var row = supRowRef(kidId, sid);
     if (!row) return;
@@ -1687,6 +1776,7 @@
     renderFamilyBar();
     renderFamilyPanel();
     renderMomPanel();
+    applyLayoutSections();
     updateSoundBtn();
     tick(true);
   }
@@ -1900,13 +1990,14 @@
         toggleClass(li, 'timeup', !!timeupKeys[kid.id + '|' + r.id]);
         var sb = qs('.rt-start', li), db = qs('.rt-done', li);
         if (sb) {
-          var sbHtml = isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작';
+          var sbHtml = '<span class="rt-lbl">' + (isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작') + '</span>';
           if (sb._fdh !== sbHtml) { sb._fdh = sbHtml; sb.innerHTML = sbHtml; }
           toggleClass(sb, 'running', isRun);
         }
         if (db) {
           var dbTxt = done ? '✓ 완료' : '완료';
-          if (db.textContent !== dbTxt) db.textContent = dbTxt;
+          var dbl = qs('.rt-lbl', db) || db;
+          if (dbl.textContent !== dbTxt) dbl.textContent = dbTxt;
         }
         var tm = qs('.rt-timer', li), bar = qs('.rt-bar b', li), mn = qs('.rt-min', li);
         if (isRun) {
@@ -1930,7 +2021,7 @@
         var tmn = toMin(sch[x].time);
         if (tmn <= m) { pastIdx = x; if (m - tmn <= 90) nowIdx = x; }
       }
-      var sls = qsa('.sl', col);
+      var sls = qsa('.sch-c', col);
       for (var y = 0; y < sls.length; y++) {
         var i2 = indexById(sch, attr(sls[y], 'data-sid'));
         if (i2 < 0) continue;
@@ -2125,7 +2216,7 @@
     momStoreSave();
   }
   function previewMomAlert() {
-    ensureAudio();
+    unlockMediaOnce();
     var now = new Date();
     var tk = todayKey(now);
     var m = now.getHours() * 60 + now.getMinutes();
@@ -2173,7 +2264,7 @@
   function toggleMomDone(mid) {
     var it = findById(state.momItems, mid);
     if (!it) return;
-    ensureAudio();
+    unlockMediaOnce();
     var tk = todayKey();
     if (isMomDone(it, tk)) {
       it.done = false; it.doneOn = null;
@@ -2203,6 +2294,27 @@
     toast('일정을 삭제했어요');
   }
 
+  /* V1.6: 아이 모드 / 엄마 모드 = 편집(연필·추가·7일 표·설정) 가능 여부.
+     두 모드 모두 같은 3컬럼 화면을 쓰고, 엄마 전체 일정 화면은 엄마 체크리스트 [전체 보기]로 연다. */
+  function isMomMode() { return !!(state.ui && state.ui.mode === 'mom'); }
+  function applyEditMode() {
+    var appEl = id('app');
+    if (appEl) toggleClass(appEl, 'kids-mode', !isMomMode());
+    if (document.body) { toggleClass(document.body, 'mode-mom', isMomMode()); toggleClass(document.body, 'mode-kids', !isMomMode()); }
+    var kb = id('btnKidsMode'), mb = id('btnMomMode');
+    if (kb) { toggleClass(kb, 'on', !isMomMode()); kb.setAttribute('aria-pressed', !isMomMode() ? 'true' : 'false'); }
+    if (mb) { toggleClass(mb, 'on', isMomMode()); mb.setAttribute('aria-pressed', isMomMode() ? 'true' : 'false'); }
+  }
+  function setEditMode(mode) {
+    state.ui.mode = (mode === 'mom') ? 'mom' : 'kids';
+    if (!isMomMode() && (state.ui.activeTab === 'mom' || state.ui.activeTab === 'family')) {
+      var back = (state.ui.lastTab && kidById(state.ui.lastTab)) ? state.ui.lastTab : (state.kids[0] ? state.kids[0].id : 'k1');
+      state.ui.activeTab = back;
+    }
+    saveLocal();
+    renderAll();
+    updateDynamic(new Date());
+  }
   function renderModeBar() {
     var bar = id('modeBar'), i;
     var mom = state.ui.activeTab === 'mom';
@@ -2214,14 +2326,89 @@
         btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
       }
     }
-    var famNow = state.ui.activeTab === 'family';
-    var hbtns = qsa('.hbtn[data-hd]');
-    for (i = 0; i < hbtns.length; i++) {
-      var hd = attr(hbtns[i], 'data-hd');
-      var hon = hd === 'mom' ? mom : (!mom && !famNow);
-      toggleClass(hbtns[i], 'on', hon);
-      hbtns[i].setAttribute('aria-pressed', hon ? 'true' : 'false');
+    applyEditMode();
+  }
+
+  /* ② 가로 3컬럼 왼쪽 가운데: 오늘 아빠 일정 (복장&준비물과 비슷한 컴팩트 높이 · 탭하면 편집 모달) */
+  var DAD_PRESETS = ['출근', '귀가', '저녁 약속', '당직', '회식', '야근'];
+  var dadDraft = null;
+  function dadList() {
+    var f = state.family || {};
+    var arr = (Object.prototype.toString.call(f.dadSchedule) === '[object Array]') ? f.dadSchedule : [];
+    var out = [], i;
+    for (i = 0; i < arr.length; i++) {
+      var t = String((arr[i] && arr[i].text) || '').replace(/^\s+|\s+$/g, '');
+      if (t) out.push({ id: (arr[i] && arr[i].id) || ('dad' + i), text: t });
     }
+    return out;
+  }
+  function renderDadPanel() {
+    var p = id('dadPanel');
+    if (!p) return;
+    p.hidden = false;
+    var list = dadList(), i;
+    var h = '<div class="dt-head">' +
+      '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠 일정</h3>' +
+      '<span class="dt-sum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
+      '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
+      '</div>';
+    if (list.length) {
+      h += '<ul class="dt-list">';
+      for (i = 0; i < list.length; i++) h += '<li class="dt-item"><i class="dt-dot"></i><span class="dt-txt">' + esc(list[i].text) + '</span></li>';
+      h += '</ul>';
+    } else {
+      h += '<p class="dt-empty">오늘 아빠 일정이 없어요.<br>[편집]으로 출근·귀가·당직을 넣어 보세요.</p>';
+    }
+    p.innerHTML = h;
+  }
+  function renderDadModal() {
+    var body = id('dadBody');
+    if (!body) return;
+    var h = '<p class="note">' + FD.icon('info', 13) + ' 오늘 아빠 일정을 짧게 적어 두면 왼쪽 [아빠 일정] 칸에 바로 보여요. (예: 출근 07:40 · 귀가 18:30 · 당직)</p>';
+    h += '<ul class="dad-edit-list">';
+    if (!dadDraft || !dadDraft.length) h += '<li class="dad-edit-empty">아직 일정이 없어요. 아래에 적거나 빠른 칩을 눌러 추가해 보세요.</li>';
+    for (var i = 0; dadDraft && i < dadDraft.length; i++) {
+      h += '<li class="dad-edit-row"><span class="dad-edit-txt">' + esc(dadDraft[i].text) + '</span>' +
+        '<button type="button" class="dad-edit-del" data-dad-del="' + esc(dadDraft[i].id) + '" aria-label="' + esc(dadDraft[i].text) + ' 삭제">✕</button></li>';
+    }
+    h += '</ul>';
+    h += '<div class="dad-add-row"><input id="dadInput" type="text" maxlength="24" placeholder="예: 출근 07:40"><button type="button" class="btn btn-soft btn-sm" data-dad-item-add>' + FD.icon('plus', 12) + ' 추가</button></div>';
+    h += '<div class="dad-presets">';
+    for (var j = 0; j < DAD_PRESETS.length; j++) h += '<button type="button" class="dad-chip" data-dad-preset="' + esc(DAD_PRESETS[j]) + '">+ ' + esc(DAD_PRESETS[j]) + '</button>';
+    h += '</div>';
+    h += '<div class="panel-foot"><button type="button" class="btn btn-soft" data-dad-clear>비우기</button><span class="grow"></span><button type="button" class="btn btn-soft" data-dad-cancel>취소</button><button type="button" class="btn btn-primary" data-dad-save>' + FD.icon('check', 14) + ' 저장</button></div>';
+    body.innerHTML = h;
+  }
+  function openDadModal() {
+    if (!isMomMode()) return;
+    var list = dadList(), i;
+    dadDraft = [];
+    for (i = 0; i < list.length; i++) dadDraft.push({ id: list[i].id, text: list[i].text });
+    renderDadModal();
+    var m = id('dadModal');
+    if (m) m.hidden = false;
+  }
+  function closeDadModal() { var m = id('dadModal'); if (m) m.hidden = true; dadDraft = null; }
+  function dadDraftAdd(text) {
+    text = String(text || '').replace(/^\s+|\s+$/g, '').slice(0, 24);
+    if (!dadDraft) dadDraft = [];
+    if (!text) return false;
+    if (dadDraft.length >= 6) { toast('아빠 일정은 최대 6개까지 넣을 수 있어요'); return false; }
+    dadDraft.push({ id: uid('dad'), text: text });
+    renderDadModal();
+    return true;
+  }
+  function saveDadModal() {
+    var list = [], i, now = Date.now();
+    for (i = 0; dadDraft && i < dadDraft.length; i++) list.push({ id: dadDraft[i].id, text: String(dadDraft[i].text).slice(0, 24) });
+    if (!state.family) state.family = {};
+    state.family.dadSchedule = list;
+    state.family.dadScheduleU = now;
+    state.family.u = now;
+    closeDadModal();
+    touch();
+    renderDadPanel();
+    toast(list.length ? '아빠 일정을 저장했어요 (' + list.length + '개)' : '아빠 일정을 비웠어요');
   }
 
   /* ② 가로 3컬럼 왼쪽 아래: 오늘의 엄마 체크리스트 (+ 추가 · 전체 보기) */
@@ -2266,7 +2453,8 @@
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
-      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>');
+      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>') +
+      (todays.length > 2 ? '<p class="mt-more">+' + (todays.length - 2) + '개 더 · 전체 보기</p>' : '');
   }
 
   function renderMomPanel() {
@@ -2278,6 +2466,7 @@
     var appEl = id('app');
     if (appEl) toggleClass(appEl, 'mom-active', isMom);
     renderModeBar();
+    renderDadPanel();
     renderMomToday();
     if (!isMom) return;
     var now = new Date();
@@ -2354,6 +2543,7 @@
     return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
   }
   function openMomEdit(mid) {
+    if (!isMomMode()) return;
     var it = mid ? findById(state.momItems, mid) : null;
     momEdit.id = it ? it.id : null;
     var src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '' };
@@ -2441,10 +2631,15 @@
     toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : '＋ 엄마 일정을 추가했어요');
   }
 
-  /* ---------------- weather (Open-Meteo · 남양주 다산동 · XHR) ---------------- */
+  /* ---------------- weather (같은 출처 weather.json 1순위 → Open-Meteo → 프록시 폴백 · 남양주 다산동 · XHR) ---------------- */
+  var WEATHER_PLACE = '남양주 다산동';
+  var WEATHER_LAT = 37.6249, WEATHER_LON = 127.1520;
   var WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=37.6249&longitude=127.1520&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
   /* iOS 9.3.2는 Let's Encrypt(ISRG Root X1, iOS 10+)를 신뢰하지 않아 Open-Meteo 직접 요청의 TLS 검증이 실패해요.
-     → 실패하면 iOS 9가 신뢰하는 루트(GlobalSign 교차서명)를 쓰는 공개 프록시로 같은 Open-Meteo 응답을 1회 재시도 */
+     → 1순위: GitHub Actions가 30분마다 갱신하는 같은 출처 ./weather.json (외부 TLS/CORS 문제 0%)
+     → 실패하면 기존 Open-Meteo 직접 요청 → iOS 9가 신뢰하는 루트(GlobalSign 교차서명) 공개 프록시 1회 재시도 */
+  var WEATHER_JSON = './weather.json';
+  var WEATHER_JSON_BUCKET = 30 * 60 * 1000;
   var WEATHER_PROXY = 'https://api.allorigins.win/get?url=';
   var WMO = {
     0: ['☀️', '맑음'], 1: ['🌤️', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'],
@@ -2457,6 +2652,25 @@
   };
   var weather = null;
   var wLoading = false;
+
+  /* 설정에 다른 지역 좌표(weatherLat/weatherLon)가 있으면 내장 weather.json 대신 그 좌표로 직접 조회 */
+  function weatherLocOverride() {
+    try {
+      var s = (state && state.settings) ? state.settings : {};
+      var lat = parseFloat(s.weatherLat), lon = parseFloat(s.weatherLon);
+      if (!isNaN(lat) && !isNaN(lon) && (Math.abs(lat - WEATHER_LAT) > 0.0001 || Math.abs(lon - WEATHER_LON) > 0.0001)) {
+        return { lat: lat, lon: lon, place: s.weatherPlace || '내 지역' };
+      }
+    } catch (eW0) {}
+    return null;
+  }
+  function weatherApiUrl(loc) {
+    if (!loc) return WEATHER_URL;
+    return 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon + '&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+  }
+  function weatherJsonUrl() {
+    return WEATHER_JSON + '?t=' + Math.floor(Date.now() / WEATHER_JSON_BUCKET);
+  }
 
   function loadWeatherCache() {
     try {
@@ -2471,7 +2685,10 @@
   function loadWeatherNow(opts) {
     if (wLoading) return;
     opts = opts || {};
-    var viaProxy = !!opts.viaProxy;
+    var loc = weatherLocOverride();
+    /* 1순위 local(같은 출처 ./weather.json) → 2순위 direct(Open-Meteo) → 3순위 proxy(allorigins) */
+    var source = opts.source || (loc ? 'direct' : 'local');
+    if (source === 'local' && loc) source = 'direct';
     wLoading = true;
     var done = false;
     function finish() {
@@ -2484,6 +2701,11 @@
     function applyJson(j) {
       var cur = j.current || {}, daily = j.daily || {};
       if (cur.temperature_2m === undefined || cur.temperature_2m === null) throw new Error('no data');
+      /* weather.json 이 어제 파일이면(자동 갱신 중단) 실패로 보고 다음 소스로 폴백 */
+      if (source === 'local') {
+        var dstr = String(cur.time || '').slice(0, 10);
+        if (dstr && dstr !== todayKey()) throw new Error('stale');
+      }
       weather = {
         ok: true,
         temp: Math.round(cur.temperature_2m * 10) / 10,
@@ -2494,16 +2716,24 @@
         min: (daily.temperature_2m_min && daily.temperature_2m_min.length) ? Math.round(daily.temperature_2m_min[0] * 10) / 10 : null,
         pop: (daily.precipitation_probability_max && daily.precipitation_probability_max.length) ? daily.precipitation_probability_max[0] : null,
         time: String(cur.time || '').slice(11, 16),
+        place: j.location || (loc ? loc.place : WEATHER_PLACE),
+        src: source,
         fetchedAt: Date.now()
       };
     }
     function fail() {
       if (done) return;
-      // 1차 실패(Open-Meteo 직접 요청) → iOS 9가 신뢰하는 루트(GlobalSign 교차서명)로 프록시 1회 재시도
-      if (!viaProxy && !opts.noFallback) {
+      // weather.json 실패 → Open-Meteo 직접 요청 → iOS 9가 신뢰하는 루트(GlobalSign 교차서명)로 프록시 1회 재시도
+      if (source === 'local' && !opts.noFallback) {
         done = true;
         wLoading = false;
-        loadWeatherNow({ viaProxy: true, noFallback: true });
+        loadWeatherNow({ source: 'direct' });
+        return;
+      }
+      if (source === 'direct' && !opts.noFallback) {
+        done = true;
+        wLoading = false;
+        loadWeatherNow({ source: 'proxy', noFallback: true });
         return;
       }
       weather = extend(weather || {}, { ok: false, errAt: Date.now() });
@@ -2511,24 +2741,29 @@
     }
     try {
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', viaProxy ? (WEATHER_PROXY + encodeURIComponent(WEATHER_URL)) : WEATHER_URL, true);
+      var url;
+      if (source === 'local') url = weatherJsonUrl();
+      else if (source === 'proxy') url = WEATHER_PROXY + encodeURIComponent(weatherApiUrl(loc));
+      else url = weatherApiUrl(loc);
+      xhr.open('GET', url, true);
+      if (source === 'local') { try { xhr.setRequestHeader('Cache-Control', 'no-cache'); } catch (eW1) {} }
       xhr.timeout = 15000;
       xhr.onreadystatechange = function () {
         if (xhr.readyState !== 4) return;
-        if (xhr.status === 200) {
+        if (xhr.status === 200 || (xhr.status === 0 && source === 'local' && xhr.responseText)) {
           try {
-            var j = viaProxy ? JSON.parse(JSON.parse(xhr.responseText).contents) : JSON.parse(xhr.responseText);
+            var j = source === 'proxy' ? JSON.parse(JSON.parse(xhr.responseText).contents) : JSON.parse(xhr.responseText);
             applyJson(j);
             finish();
             return;
-          } catch (e25) {}
+          } catch (eW2) {}
         }
         fail();
       };
       xhr.onerror = function () { fail(); };
       xhr.ontimeout = function () { fail(); };
       xhr.send(null);
-    } catch (e26) {
+    } catch (eW3) {
       fail();
     }
   }
@@ -2561,7 +2796,7 @@
     box.innerHTML = '<span class="w-ico">' + FD.iconFromEmoji(info[0], 24) + '</span>' +
       '<div class="w-main"><span class="w-temp">' + weather.temp + '°</span><span class="w-desc">' + info[1] + (off ? ' · 오프라인' : '') + '</span></div>' +
       '<div class="w-sub"><span class="w-range">최고 ' + (weather.max == null ? '-' : weather.max) + '° · 최저 ' + (weather.min == null ? '-' : weather.min) + '°' + (weather.pop ? ' · 강수 ' + weather.pop + '%' : '') + '</span>' +
-      '<span class="w-loc">남양주 다산동 · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
+      '<span class="w-loc">' + esc(weather.place || WEATHER_PLACE) + ' · ' + (off ? '저장된 값' : ((weather.time || '') + ' 기준')) + '</span></div>';
   }
 
   /* ---------------- night mode ---------------- */
@@ -2744,14 +2979,14 @@
     var kid = kidById(kidId);
     if (!kid) return;
     if (sub !== 'ko' && sub !== 'en') return;
-    ensureAudio();
+    unlockMediaOnce();
     var log = FD.bookAdd(kid, sub, Date.now());
     if (!log) { toast('책 기록을 저장하지 못했어요'); return; }
     var counts = FD.bookCounts(kid, todayKey());
     var n = sub === 'en' ? counts.en : counts.ko;
     var label = sub === 'en' ? '📘 영어책' : '📕 한글책';
     chime('done');
-    try { playClip('done_good'); } catch (eBK) {}
+    voiceLine('굿!');
     if (btnEl) { var rc = btnEl.getBoundingClientRect(); starBurst(rc.left + rc.width / 2, rc.top + Math.min(rc.height / 2, 28)); }
     touch();
     renderBoard();
@@ -2776,7 +3011,7 @@
     var r = findById(kid.routines, rid);
     if (!r) return;
     var tk = todayKey();
-    ensureAudio();
+    unlockMediaOnce();
     var sid = r.sourceId || r.id;
     if (!kid.completionsByDate) kid.completionsByDate = {};
     if (!kid.unchecksByDate) kid.unchecksByDate = {};
@@ -2838,7 +3073,7 @@
     if (!kid) return;
     var r = findById(kid.routines, rid);
     if (!r) return;
-    ensureAudio();
+    unlockMediaOnce();
     var cur = state.running[kidId];
     var key = kidId + '|' + rid;
     if (cur && cur.rid === rid) {
@@ -2958,6 +3193,7 @@
     updateDynamic(new Date());
   }
   function openSettings(tab, kidId) {
+    if (!isMomMode()) return;
     settingsUI.open = true;
     settingsUI.tab = tab || 'kids';
     if (kidId) settingsUI.kidId = kidId;
@@ -3311,7 +3547,8 @@
       '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음 · 엄마 일정 알림음)</span></label>' +
       '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>짧은 게임 음성 안내 (예: "레츠고!", "클리어!", "허리업!")</span></label>' +
       '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-sound-test>' + FD.icon('soundOn', 13) + ' 소리 테스트</button></div>' +
-      '<p class="note">아이패드는 화면을 한 번 톡 누른 뒤부터 소리가 나요. 「소리 테스트」로 차임벨과 게임 음성(디코딩된 클립 수)을 바로 확인할 수 있어요. 위쪽 소리 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
+      '<p class="note">아이패드는 화면을 한 번 톡 누른 뒤부터 소리가 나요. 「소리 테스트」로 차임벨과 게임 음성(디코딩된 클립 수)을 바로 확인할 수 있어요. 위쪽 소리 버튼으로 언제든 한 번에 끌 수 있어요.</p>' +
+      '<p class="note" id="audioDiag">' + esc(audioDiagText()) + '</p></div>' +
       '<div class="panel" data-panel="supAuto"><h3>' + FD.icon('backpack', 18) + ' 복장 &amp; 준비물 자동 전환 시각</h3>' +
       '<div class="row"><label class="fld inline"><span>오늘로 바뀌는 시각</span><input type="text" maxlength="5" value="' + esc(s.todayFrom || '04:00') + '" data-set="todayFrom" style="width:64px"></label>' +
       '<label class="fld inline"><span>내일로 바뀌는 시각</span><input type="text" maxlength="5" value="' + esc(s.tomorrowFrom || '13:00') + '" data-set="tomorrowFrom" style="width:64px"></label></div>' +
@@ -4185,9 +4422,9 @@
     id('btnSettings').addEventListener('click', function () { openSettings('kids'); });
     /* V1.5 헤더 2×3 버튼: 아이 모드 · 엄마 모드 · 화면구성 팝오버 */
     var bKids = id('btnKidsMode');
-    if (bKids) bKids.addEventListener('click', function () { setLayoutPop(false); setMode('kids'); });
+    if (bKids) bKids.addEventListener('click', function () { setLayoutPop(false); setEditMode('kids'); });
     var bMom = id('btnMomMode');
-    if (bMom) bMom.addEventListener('click', function () { setLayoutPop(false); setMode('mom'); });
+    if (bMom) bMom.addEventListener('click', function () { setLayoutPop(false); setEditMode('mom'); });
     var bLay = id('btnLayout');
     if (bLay) bLay.addEventListener('click', function (e) {
       if (e.stopPropagation) e.stopPropagation();
@@ -4197,10 +4434,9 @@
     var lp = id('layoutPop');
     if (lp) lp.addEventListener('click', function (e) {
       if (e.stopPropagation) e.stopPropagation();
-      var b = closestEl(e.target, 'button[data-view]');
+      var b = closestEl(e.target, 'button[data-lay]');
       if (!b) return;
-      setViewMode(attr(b, 'data-view'));
-      setLayoutPop(false);
+      toggleLayoutSection(attr(b, 'data-lay'));
     });
     document.addEventListener('click', function (e) {
       var pop = id('layoutPop');
@@ -4220,6 +4456,38 @@
       if (hasAttr(b, 'data-cheer-clear')) { var ta = id('cheerInput'); if (ta) { ta.value = ''; ta.focus(); } return; }
       if (hasAttr(b, 'data-cheer-save')) { var ta2 = id('cheerInput'); saveCheer(ta2 ? ta2.value : ''); return; }
     });
+    /* 아빠 일정: 왼쪽 [편집] → 편집 모달 (추가·칩·삭제·저장) */
+    var dadP = id('dadPanel');
+    if (dadP) dadP.addEventListener('click', function (e) {
+      var ob = closestEl(e.target, '[data-dad-open]');
+      if (ob) openDadModal();
+    });
+    var dadM = id('dadModal');
+    if (dadM) {
+      dadM.addEventListener('click', function (e) {
+        if (e.target === dadM || (e.target && e.target.id === 'dadClose')) { closeDadModal(); return; }
+        var b = closestEl(e.target, 'button');
+        if (!b) return;
+        if (hasAttr(b, 'data-dad-cancel')) { closeDadModal(); return; }
+        if (hasAttr(b, 'data-dad-save')) { saveDadModal(); return; }
+        if (hasAttr(b, 'data-dad-clear')) { dadDraft = []; renderDadModal(); return; }
+        if (hasAttr(b, 'data-dad-item-add')) { var dinp = id('dadInput'); if (dinp && dadDraftAdd(dinp.value)) { dinp.value = ''; } return; }
+        if (hasAttr(b, 'data-dad-preset')) { dadDraftAdd(attr(b, 'data-dad-preset')); return; }
+        if (hasAttr(b, 'data-dad-del')) {
+          var did = attr(b, 'data-dad-del');
+          for (var di = 0; dadDraft && di < dadDraft.length; di++) { if (dadDraft[di].id === did) { dadDraft.splice(di, 1); break; } }
+          renderDadModal();
+          return;
+        }
+      });
+      dadM.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.keyCode === 13) && e.target && e.target.id === 'dadInput') {
+          if (e.preventDefault) e.preventDefault();
+          var dinp2 = id('dadInput');
+          if (dinp2 && dadDraftAdd(dinp2.value)) { dinp2.value = ''; try { dinp2.focus(); } catch (eD1) {} }
+        }
+      });
+    }
     /* AR · 1프로연산 개수 입력 모달 */
     var learnM = id('learnModal');
     if (learnM) {
@@ -4241,7 +4509,9 @@
       if (state.settings.sound) {
         unlockMediaOnce();
         chime('start');
-        toast('🔊 소리 켜짐 · 음성 클립 ' + clipStatus());
+        /* 확인용 인사 음성 클립(레츠고!)도 바로 재생 — 소리 테스트 */
+        try { playClip('start_letsgo'); } catch (eSW) {}
+        toast('🔊 소리 켜짐 · ' + audioDiagText());
       } else {
         toast('🔇 소리 꺼짐');
       }
@@ -4429,6 +4699,10 @@
     var sup = id('suppliesPanel');
     var supModalEl = id('supModal');
     var supClick = function (e) {
+      /* 아이 모드: 준비물 ◯ 체크만 허용, 편집(칸·줄 이름·7일 표·추가/삭제)은 엄마 모드에서만 */
+      var chk0 = closestEl(e.target, '[data-sup-chk]');
+      if (chk0) { var cellC0 = closestEl(chk0, '.sup-cell'); if (cellC0) { if (e.stopPropagation) e.stopPropagation(); toggleSupCheck(attr(cellC0, 'data-kid'), attr(cellC0, 'data-sid'), attr(cellC0, 'data-day'), attr(cellC0, 'data-date') || ''); } return; }
+      if (!isMomMode()) return;
       var openBtn = closestEl(e.target, '[data-sup-open-table]');
       if (openBtn) { supModalOpen = true; renderSupplies(); return; }
       var closeBtn = closestEl(e.target, '[data-sup-close-table]');
@@ -4474,6 +4748,7 @@
       if (e.key === 'Escape' || e.keyCode === 27) {
         if (supModalOpen) { supModalOpen = false; renderSupplies(); return; }
         var lm2 = id('learnModal'); if (lm2 && !lm2.hidden) { closeLearnModal(); return; }
+        var dm2 = id('dadModal'); if (dm2 && !dm2.hidden) { closeDadModal(); return; }
         var cm2 = id('cheerModal'); if (cm2 && !cm2.hidden) { closeCheerModal(); return; }
         var lpop = id('layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         var dpe = id('dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
@@ -4741,7 +5016,7 @@
         unlockMediaOnce();
         chime('start');
         var stPlayed = playClip('start_letsgo');
-        toast('🔊 소리 테스트 · 음성 클립 ' + clipStatus() + (stPlayed ? ' · 재생' : ' · 준비 중'));
+        toast('🔊 소리 테스트 · ' + audioDiagText() + (stPlayed ? ' · 재생' : ' · 준비 중'));
         if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
         return;
       }
@@ -4791,6 +5066,7 @@
   function init() {
     loadPin();
     loadState();
+    loadLayoutSections();
     loadViewMode();
     weather = loadWeatherCache();
     preloadVoiceClips();

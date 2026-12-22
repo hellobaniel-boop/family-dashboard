@@ -17,6 +17,7 @@
 import datetime
 import functools
 import http.server
+import json
 import os
 import socketserver
 import sys
@@ -274,7 +275,11 @@ def new_page(browser, w=1280, h=800, **kw):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', timezone_id='Asia/Seoul', **kw)
     ctx.add_init_script(SPY)
     # 이 테스트는 아이들 루틴 타이머 음성 전용 → 시간 점프 중 엄마 일정 알림이 섞이지 않게 샘플 일정을 비워 둠
-    ctx.add_init_script("try { if (!localStorage.getItem('fd_state_v1')) localStorage.setItem('fd_state_v1', JSON.stringify({ v: 1, momItems: [] })); } catch (e) {}")
+    ctx.add_init_script("try { if (!localStorage.getItem('fd_state_v1')) localStorage.setItem('fd_state_v1', JSON.stringify({ v: 1, momItems: [], ui: { mode: 'mom' } })); } catch (e) {}")
+    try:
+        ctx.route('https://api.open-meteo.com/**', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps({'current': {'time': '2026-12-22T15:15', 'temperature_2m': 4.4, 'weather_code': 2}, 'daily': {'temperature_2m_max': [6.6], 'temperature_2m_min': [-3.3], 'precipitation_probability_max': [10]}})))
+    except Exception:
+        pass
     page = ctx.new_page()
     attach(page, 'p%d' % (len(RESULTS) % 97))
     page.clock.install(time=T0)
@@ -301,7 +306,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v21'" in sw_txt, 'sw.js 캐시 VERSION v21')
+    check("const VERSION = 'v22'" in sw_txt, 'sw.js 캐시 VERSION v22')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re

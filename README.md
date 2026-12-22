@@ -1,4 +1,17 @@
-# 우리집 가족 대시보드 · @twoai_mom
+## V1.6 (2026-12-23) · 아이패드 3 날씨 영구 해결 + 헤더·아이콘·모드 정리 (`sw v22`)
+
+- **아이패드 3(iOS 9.3.2) 날씨 영구 해결 — 같은 출처 `./weather.json` + GitHub Actions 30분 자동 갱신**: `.github/workflows/update-weather.yml`(매 30분 `*/30 * * * *` + 수동 `workflow_dispatch`, `permissions: contents: write`)이 `tools/fetch_weather.py`로 Open-Meteo(남양주 다산동)를 받아 `weather.json`에 저장·자동 커밋. `index.html`·`ipad.html`은 **1순위 `./weather.json?t=<30분 버킷>`(동일 출처 XHR/fetch)** → 실패/다른 지역 설정(`settings.weatherLat/Lon`) 시에만 Open-Meteo 직접 → iOS 9는 기존 `allorigins` 프록시 1회 재시도. 어제 날짜(mock 오늘과 불일치) 파일은 stale로 보고 폴백. `sw.js`는 `weather.json`을 CORE 포함 + **network-first·cache bypass**, `VERSION v22`.
+- **상단 헤더·배너 확대**: 시계 12시간제 `48px`(≥1200 `54px`), 날짜 `16.5px`(≥1200 `18px`), 날씨 기온 `25px`, 우측 2×3 버튼 `31px` 높이, 배너 `32px`. 실기기 홈 화면 풀스크린(iOS 상태바 ~20px 겹침)은 `html.standalone`(navigator.standalone / display-mode)에서 **`#app { padding-top: 24px }`**. `1024×678`(사파리)·`1024×768`(풀스크린) 모두 `docH=678/768` 스크롤 0.
+- **화면구성 = 5개 주제 체크박스** (`#layoutPop`, 기기별 `localStorage.fd_layout_sections_v1`): `복장&준비물(supplies)` · `아빠(dad)` · `엄마(mom)` · `첫째(k1)` · `둘째(k2)`. 왼쪽 3주제 모두 해제 시 왼쪽 컬럼 숨김(아이 카드 전체 폭), 한 아이만 체크하면 기존 단독 보기(`fd_view_mode_v1`)로 확장, 마지막 1개는 해제 불가 안내 토스트. 버튼 배지는 `전체`/`N개`/단일 이름.
+- **아이 모드 ↔ 엄마 모드** (`state.ui.mode`, 기본 `kids`): 두 모드 모두 같은 3컬럼 화면. **아이 모드**는 모든 편집 연필(`kedit`·`sup-edit-ico`·`dt-add`·`mt-edit`·`cb-edit`·`mr-edit`)·`+ 추가`·`7일 표`·`전체 보기`·`[설정]` 버튼 숨김 + 배너/준비물/아빠 일정 탭해도 편집 모달 무시(준비물 ◯ 체크와 아이 기능은 그대로). **엄마 모드**는 연필·추가·7일 표·설정 표시, 같은 3컬럼에서 편집 가능. 엄마 전체 일정 화면은 엄마 체크리스트 `[전체 보기]`로 계속 접근.
+- **왼쪽 컬럼 3칸**: `복장 & 준비물` → **`아빠 일정`**(신규, 스카이/라벤더 파스텔, `state.family.dadSchedule`·`dadScheduleU` LWW 동기화, [편집] 모달에서 추가·칩·삭제·저장, 새 `dad` 투아이 아이콘) → `엄마 체크리스트`(가로에선 **2줄**만 보이고 스크롤 + `+N개 더 · 전체 보기` 안내, `.mt-more`).
+- **아이 카드**: 두 섹션을 은은한 둥근 **라인 박스**(1.5px, 아이 포인트 색)로 감싸고 제목을 **`[버스] 일정`** · **`[별] 오늘의 미션`**으로. 일정은 **2행 표**(`table-layout: fixed`): 1행 시간 / 2행 일정 이름, 세로 얇은 선 구분, `지금` 열은 버터 하이라이트(`.sch-c.now`). 지난 항목은 흐리게.
+- **토스트 → 화면 정중앙 대형 팝업**: 딥그린+버터 테두리, `min-width 340px`, `font-size 25~26px`, `border-radius 26px`, `↩ 취소` 버터 알약 버튼(`pointer-events:auto`). 기존 문구·표시 시간·취소 동작 유지.
+- **iOS 9.3.2 버튼 정중앙 보정**: `<button>` 안 `display:flex` 가 세로 중앙을 무시하던 문제 → `▶ 시작`/`완료`는 `.rt-lbl`, `보상상점`/`성장기록`은 `.act-open-in` 내부 span 을 절대 위치 + `translateY(-50%)` 로 가로·세로 정중앙.
+- **투아이 아이콘 확대**: `.ti { width/height: 1.38em }` + 컨텍스트별(날씨 30px, 헤더 버튼 18px, 섹션 제목 21~22px, 아바타 30px, 액션 24~25px, ▶ 15px), stroke-width `1.9 → 2.1`.
+- **단독 보기 2행×3열 정렬**: CSS `order` 로 `한글책 +1 / 영어책 +1 / 보상상점` + `AR / 1프로연산 / 성장기록`(둘째는 영어영상·토도원).
+- **오디오 보강(아이패드 3 차임벨만 나던 문제)**: 디코딩 대기 큐(`pendingQueue`, 4초) + 완료 즉시 재생, 디코딩 실패 카운트·오류 토스트 1회·설정 패널 `audioDiag` 진단, `unlockMediaOnce()`(무음 1샘플 BufferSource 언락 + decodeAllPending)를 모든 버튼 핸들러(시작·완료·AR·1프로연산·한글책·영어책·토글·엄마 알림·미리듣기)에 호출, AR/1프로연산/책/토글은 `voiceLine('굿!')` 으로 클립 재생, `[소리]` 켤 때 `start_letsgo.mp3` 확인음 재생 + 진단 토스트.
+- **검증**: `check_ipad_es5.py` 26/26 PASS, `test_v21_v15.py` 219/219 PASS(`weather.json`, 아빠 일정, 아이/엄마 모드, 화면구성 5체크, 헤더 확대, 768 풀스크린, 중앙 토스트, 시간표·정중앙 포함), `test_start_voice.py` 91/91 PASS. 스크린샷 `downloads/family_dashboard/v22_*.png`.
 
 ## V1.5 (2026-12-22) · 김유정 님 손그림 와이어프레임 개편 (`sw v21`)
 
@@ -282,3 +295,5 @@ LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
 - `audio/` — `speech` CLI로 만든 1단어 음성 MP3 18종 (시작 5 · 응원/스퍼트 3 · 종료/완료 7 · 엄마 알림 3) · 전부 `ko-kr-podcaster-4`
 - `vendor/qrcode.js` — QR 코드 생성기 (qrcode-generator 1.4.4, MIT)
 - 검증 스크린샷: `downloads/family_dashboard/` (`clean_ipad3_1024x768.png` · `clean_index_1280x800.png` 포함)
+
+- **⚠️ 자동 갱신 워크플로우 설치 메모**: GitHub App(Pickle) 토큰에는 `workflows` 권한이 없어 이 대화에서 `.github/workflows/update-weather.yml` 푸시가 거부됐어요(`refusing to allow a GitHub App to create or update workflow ... without workflows permission`). 같은 내용을 `tools/update-weather.workflow.yml` 에 템플릿으로 넣어 두었습니다. GitHub 웹(데스크톱) → `family-dashboard` → **Add file → Create new file** → 이름 `.github/workflows/update-weather.yml` → 이 파일 내용 붙여넣기 → **Commit changes** 한 번만 해 두면 그때부터 30분마다 `weather.json`이 자동 갱신됩니다. (또는 Pickle GitHub 연결에 workflows 권한을 허용하면 자동 반영)

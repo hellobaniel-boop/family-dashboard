@@ -245,6 +245,16 @@
     if (!st.tombstones || typeof st.tombstones !== 'object') st.tombstones = {};
     if (!st.notified || typeof st.notified !== 'object') st.notified = {};
     if (!st.settingsU || typeof st.settingsU !== 'object') st.settingsU = {};
+    /* V1.6: 아빠 일정(오늘의 짧은 일정 목록) — 없/있으면 정규화 */
+    if (!st.family || typeof st.family !== 'object') st.family = {};
+    var dsch = Array.isArray(st.family.dadSchedule) ? st.family.dadSchedule : [];
+    var dschOut = [];
+    for (var di = 0; di < dsch.length && dschOut.length < 6; di++) {
+      var dtx = String((dsch[di] && dsch[di].text) || '').replace(/^\s+|\s+$/g, '').slice(0, 24);
+      if (dtx) dschOut.push({ id: (dsch[di] && dsch[di].id) || ('dad' + di), text: dtx });
+    }
+    st.family.dadSchedule = dschOut;
+    st.family.dadScheduleU = +st.family.dadScheduleU || 0;
     if (MODES.indexOf(st.settings && st.settings.scheduleMode) < 0) {
       if (st.settings) st.settings.scheduleMode = 'auto';
     }
@@ -780,6 +790,10 @@
     if ((+fb.cheerU || 0) >= (+fa.cheerU || 0)) fam.cheer = fb.cheer || '';
     else fam.cheer = fa.cheer || '';
     fam.cheerU = Math.max(+fa.cheerU || 0, +fb.cheerU || 0);
+    /* V1.6: 아빠 일정도 최신 저장 우선(LWW) — 기기끼리 동기화 */
+    if ((+fb.dadScheduleU || 0) >= (+fa.dadScheduleU || 0)) fam.dadSchedule = clone(Array.isArray(fb.dadSchedule) ? fb.dadSchedule : []);
+    else fam.dadSchedule = clone(Array.isArray(fa.dadSchedule) ? fa.dadSchedule : []);
+    fam.dadScheduleU = Math.max(+fa.dadScheduleU || 0, +fb.dadScheduleU || 0);
     fam.ddays = mergeByKey(fa.ddays, fb.ddays, out, 'dday:', []);
     out.family = fam;
 
@@ -1046,6 +1060,7 @@
     home: '<path d="M5.2 20V10.4h13.6V20z" fill="#FCF6E8"/><path d="M2.8 11.6 12 4l9.2 7.6-1.7 2.1L12 7.5l-7.5 6.2z" fill="#F6DA7F"/><path d="M10.2 20v-4.3a1.8 1.8 0 0 1 3.6 0V20z" fill="#F2B8A6"/>',
     baby: '<circle cx="12" cy="13.4" r="7.4" fill="#FCF6E8"/><path d="M12.4 6.2c.2-1.7 1.9-2.5 3.1-1.5" stroke-width="1.9"/><circle cx="9.4" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.6" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.1 16c1.1 1.2 2.7 1.2 3.8 0" stroke-width="1.7"/><circle cx="7.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/>',
     mom: '<circle cx="17.6" cy="6.8" r="2.6" fill="#C5B9E4"/><circle cx="11.4" cy="13.4" r="6.6" fill="#FCF6E8"/><path d="M4.8 12.9a6.6 6.6 0 0 1 13.2 0c-1.8-1.8-4-2.7-6.6-2.7s-4.8.9-6.6 2.7z" fill="#C5B9E4"/><circle cx="9.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="13.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10 16.2c.9.9 1.9.9 2.8 0" stroke-width="1.5"/><circle cx="7.6" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="15.2" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/>',
+    dad: '<path d="M4.4 20.2c0-4 3.3-6.4 7.6-6.4s7.6 2.4 7.6 6.4z" fill="#C6E2FA"/><circle cx="12" cy="9.2" r="4.3" fill="#FCF6E8"/><path d="M7.8 8.7c.3-2.6 2-4.1 4.2-4.1s3.9 1.5 4.2 4.1c-1.2-1.1-2.6-1.6-4.2-1.6s-3 .5-4.2 1.6z" fill="#C6E2FA"/><circle cx="10.3" cy="9.6" r="0.85" fill="#1E3D2E" stroke="none"/><circle cx="13.7" cy="9.6" r="0.85" fill="#1E3D2E" stroke="none"/><path d="M10.8 11.2c.8.8 1.6.8 2.4 0" stroke-width="1.4"/><path d="M12 14v4M10.6 14.1l1.4 1.3 1.4-1.3" stroke-width="1.5"/>',
     kid: '<circle cx="5.6" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="18.4" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="12" cy="13.3" r="6.2" fill="#FCF6E8"/><path d="M5.8 12.9a6.2 6.2 0 0 1 12.4 0c-1.7-1.7-3.8-2.6-6.2-2.6s-4.5.9-6.2 2.6z" fill="#F6DA7F"/><circle cx="9.8" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="14.2" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10.5 16.1c.9.9 2.1.9 3 0" stroke-width="1.5"/><circle cx="8" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="16" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/>',
     moon: '<path d="M14.2 3.9a8.4 8.4 0 1 0 5.9 14.2A9.3 9.3 0 0 1 14.2 3.9z" fill="#F6DA7F"/><path d="M18.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FCF6E8" stroke-width="1.2"/>',
     sun: '<circle cx="12" cy="12" r="4.5" fill="#F6DA7F"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/>',
@@ -1213,7 +1228,7 @@
     var s = Math.round(Number(size) || 18);
     if (s < 8) s = 8;
     return '<svg class="ti ti-' + name + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle">' +
-      '<g fill="none" stroke="#1E3D2E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g></svg>';
+      '<g fill="none" stroke="#1E3D2E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + body + '</g></svg>';
   }
   function tiIconFromEmoji(emoji, size) {
     var raw = String(emoji == null ? '' : emoji);

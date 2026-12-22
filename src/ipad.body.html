@@ -39,6 +39,7 @@
   <div class="stage v15" id="stage">
     <aside class="leftcol v15" id="leftCol" aria-label="오늘 요약">
       <section class="supplies v15sup" id="suppliesPanel" aria-label="복장 &amp; 준비물"></section>
+      <section class="dadtoday" id="dadPanel" aria-label="아빠 일정"></section>
       <section class="momtoday momcheck" id="momTodayPanel" aria-label="엄마 체크리스트"></section>
     </aside>
 
@@ -69,6 +70,14 @@
   <div class="modal-card cheer-modal-card" role="dialog" aria-modal="true" aria-labelledby="cheerTitle">
     <header class="modal-head"><h2 id="cheerTitle"><span data-ico="mail" data-isize="20"></span> 메모 · 편지 · 응원한줄</h2><button class="modal-close" id="cheerClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="cheerBody"></div>
+  </div>
+</div>
+
+<!-- 아빠 일정 편집 모달 -->
+<div class="modal" id="dadModal" hidden>
+  <div class="modal-card dad-modal-card" role="dialog" aria-modal="true" aria-labelledby="dadTitle">
+    <header class="modal-head"><h2 id="dadTitle"><span data-ico="dad" data-isize="20"></span> 아빠 일정</h2><button class="modal-close" id="dadClose" type="button" aria-label="닫기">✕</button></header>
+    <div class="modal-body" id="dadBody"></div>
   </div>
 </div>
 

@@ -1388,3 +1388,212 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .sup-krow .sup-badge { -webkit-flex:0 0 40px; flex:0 0 40px; width:40px; font-size:9px; }
   .sup-krow .sup-cell { font-size:11px; }
 }
+
+/* ============================================================
+   V1.6 (sw v22) · 헤더·배너 비율 확대 + 단독 보기 2행×3열 정렬
+   - 실기기 홈 화면 풀스크린(iOS 상태바 ~20px 겹침): html.standalone 에서 padding-top 24px
+   - 날짜 16.5px · 12시간 시계 48px · 날씨 25px · 2×3 버튼 31px 로 시원하게
+   - 단독 보기 가로: 한글책·영어책·보상상점 / AR(영어영상)·1프로연산(토도원)·성장기록
+   ============================================================ */
+html.standalone #app { padding-top: 24px; }
+
+@media (orientation: landscape) and (min-width: 900px) {
+  #app { padding: 6px 9px 5px; }
+  .topbar.v15 { padding: 4px 0 4px; margin-bottom: 2px; }
+  .hd-clock { margin-right: 16px; }
+  .hd-clock .clock-date { font-size: 16.5px; font-weight: 800; letter-spacing: 0.01em; margin: 0 0 2px 0; }
+  .hd-time .hd-period { font-size: 13.5px; padding: 3px 9px; margin-right: 7px; }
+  .hd-time .clock-hm { font-size: 48px; margin-right: 5px; }
+  .hd-time .clock-sec { font-size: 19px; }
+  .topbar.v15 .weather { padding: 6px 12px; margin-right: 8px; border-radius: 13px; }
+  .topbar.v15 .weather .w-ico { font-size: 24px; margin-right: 6px; }
+  .topbar.v15 .weather .w-temp { font-size: 25px; }
+  .topbar.v15 .weather .w-desc { font-size: 12.5px; }
+  .hd-grid { width: 324px; }
+  .hbtn { width: 104px; height: 31px; margin: 0 3px 4px 0; padding: 0 6px; border-radius: 10px; font-size: 12px; }
+  .callout.memobanner { min-height: 32px; padding: 3px 12px; margin-bottom: 4px; border-radius: 12px; }
+  .callout.memobanner .cb-label { font-size: 11px; padding: 2px 8px; }
+  .callout.memobanner #calloutText { font-size: 16.5px; }
+
+  /* 단독 보기: 2행 × 3열 — 책 두 개 + 보상상점 / 학습 두 개 + 성장기록 */
+  #board.board.view-single .act-ko { -webkit-order: 1; order: 1; }
+  #board.board.view-single .act-en { -webkit-order: 2; order: 2; }
+  #board.board.view-single .act-reward { -webkit-order: 3; order: 3; }
+  #board.board.view-single .act-ar, #board.board.view-single .act-video { -webkit-order: 4; order: 4; }
+  #board.board.view-single .act-calc, #board.board.view-single .act-todo { -webkit-order: 5; order: 5; }
+  #board.board.view-single .act-growth { -webkit-order: 6; order: 6; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  .hd-time .clock-hm { font-size: 54px; }
+  .hd-time .clock-sec { font-size: 21px; }
+  .hd-clock .clock-date { font-size: 18px; }
+  .topbar.v15 .weather .w-temp { font-size: 27px; }
+  .hbtn { height: 33px; }
+}
+@media (orientation: portrait), (max-width: 899px) {
+  .hd-clock .clock-date { font-size: 14px; }
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 토스트 → 화면 정중앙 대형 알림 팝업
+   - 거실에서도 멀리서 보이게: 딥그린 + 버터 테두리 · 25px · 최소 340px
+   - wrapper 는 pointer-events:none, ↩ 취소 버튼 영역만 클릭 가능
+   ============================================================ */
+.toast { position: fixed; left: 50%; top: 50%; right: auto; bottom: auto; width: auto; max-width: 78%; z-index: 9999;
+  opacity: 0; pointer-events: none; text-align: center;
+  -webkit-transform: translate(-50%, -46%) scale(0.95); transform: translate(-50%, -46%) scale(0.95);
+  -webkit-transition: opacity 0.2s, -webkit-transform 0.2s; transition: opacity 0.2s, transform 0.2s; }
+.toast.on { opacity: 1; -webkit-transform: translate(-50%, -50%) scale(1); transform: translate(-50%, -50%) scale(1); }
+.toast .toast-in { display: block; -webkit-box-sizing: border-box; box-sizing: border-box; min-width: 340px; max-width: 100%;
+  padding: 26px 38px; border-radius: 26px; background: #1E3D2E; color: #FFF6DD; border: 3px solid #F6DA7F;
+  font-size: 25px; font-weight: 800; line-height: 1.4; text-align: center; word-break: keep-all;
+  box-shadow: 0 18px 50px rgba(20,30,24,0.45); }
+.toast.has-action .toast-in { pointer-events: none; }
+.toast .toast-msg { vertical-align: middle; }
+.toast .toast-act { display: inline-block; margin-left: 14px; padding: 10px 22px; border-radius: 99px; background: #F6DA7F; color: #1E3D2E;
+  font-size: 20px; font-weight: 800; white-space: nowrap; vertical-align: middle; pointer-events: auto; }
+
+/* ============================================================
+   V1.6 (sw v22) · iOS 9.3.2 버튼 정중앙 보정 + 아빠 일정 칸 + 엄마 체크리스트 2줄
+   - iOS 9.3.2 button 에 flex 배치를 씌우면 세로 중앙 정렬이 무시돼 글자가 위로 붙음
+     → ▶ 시작 / 완료 / 보상상점 / 성장기록 은 내부 span 을 절대 위치 + translateY(-50%) 로 100% 정중앙
+   ============================================================ */
+.rt-start, .rt-done { position: relative; display: inline-block; text-align: center; padding: 0; vertical-align: middle; }
+.rt-start .rt-lbl, .rt-done .rt-lbl { position: absolute; left: 0; right: 0; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); display: block; text-align: center; line-height: 1.1; white-space: nowrap; }
+.rt-start .rt-lbl .ti, .rt-done .rt-lbl .ti { vertical-align: middle; }
+
+.act-open { padding: 0 6px; }
+.act-open-in { position: absolute; left: 0; right: 0; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); display: block; text-align: center; white-space: nowrap; }
+.act-open-in .act-ico { display: inline-block; vertical-align: middle; margin-right: 4px; }
+.act-open-in .act-txt { display: inline-block; vertical-align: middle; }
+.act-open-in .act-title { display: inline-block; }
+
+/* 아빠 일정 칸 (복장&준비물과 비슷한 컴팩트 높이 · 스카이+라벤더 파스텔) */
+.dadtoday { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.leftcol.v15 .dadtoday { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin: 0 0 6px 0; padding: 5px 9px 6px; border-radius: 14px; background: #EEF4FC; border: 1px solid rgba(110,150,200,0.4); overflow: hidden; min-height: 0; }
+.dt-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 22px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.dt-title { font-size: 14.5px; font-weight: 800; line-height: 1; color: #1E3D2E; white-space: nowrap; margin: 0 4px 0 0; }
+.dt-sum { font-size: 10px; font-weight: 800; color: #3D5E86; background: rgba(198,226,250,0.75); border-radius: 99px; padding: 2px 7px; margin-left: auto; white-space: nowrap; }
+.dt-add { margin-left: 4px; font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 8px; background: #F6DA7F; color: #1E3D2E; white-space: nowrap; }
+.dt-list { list-style: none; margin: 4px 0 0 0; padding: 0; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dt-item { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 22px; padding: 2px 0; font-size: 13px; font-weight: 700; color: #2B4A66; }
+.dt-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #8FB4DC; margin-right: 6px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.dt-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dt-empty { font-size: 11px; color: #5F7F9F; font-weight: 600; line-height: 1.5; padding: 5px 2px 2px; margin: 0; }
+
+/* 엄마 체크리스트 더보기 안내 */
+.mt-more { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin: 2px 0 0 0; text-align: right; font-size: 10.5px; font-weight: 800; color: #8A6A1E; }
+
+/* 아빠 일정 편집 모달 */
+.dad-modal-card { width: 420px; max-width: 100%; }
+.dad-edit-list { list-style: none; margin: 8px 0; padding: 0; max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dad-edit-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 34px; padding: 4px 8px; border: 1px solid rgba(110,150,200,0.4); background: #F4F8FD; border-radius: 10px; margin-bottom: 5px; font-size: 14px; font-weight: 700; color: #1E3D2E; }
+.dad-edit-txt { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dad-edit-del { -webkit-flex: 0 0 auto; flex: 0 0 auto; padding: 2px 8px; border-radius: 8px; background: rgba(30,61,46,0.08); font-size: 12px; font-weight: 800; color: #1E3D2E; }
+.dad-edit-empty { font-size: 12.5px; color: #5F7F9F; font-weight: 600; padding: 8px 2px; }
+.dad-add-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.dad-add-row input { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 10px; border-radius: 10px; border: 1.5px solid rgba(30,61,46,0.16); font-size: 14px; font-weight: 600; margin-right: 6px; }
+.dad-presets { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 8px -3px 0 -3px; }
+.dad-chip { margin: 3px; padding: 5px 10px; border-radius: 99px; background: #EEF4FC; border: 1px solid rgba(110,150,200,0.45); color: #2B4A66; font-size: 12px; font-weight: 800; }
+
+/* 가로 900px+: 아빠 일정 높이(복장&준비물과 비슷) · 엄마 체크리스트는 2줄만 보이게 */
+@media (orientation: landscape) and (min-width: 900px) {
+  .leftcol.v15 .dadtoday { height: 148px; }
+  .leftcol.v15 .momtoday .mt-list { max-height: 80px; }
+  .leftcol.v15 .momtoday .mt-more { margin-top: auto; }
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 아이 카드 두 섹션 라인 박스 + [버스] 일정 2행 시간표
+   (1행 시간 · 2행 일정 이름 · 세로 얇은 선 구분 · 지금 열 하이라이트)
+   ============================================================ */
+#board.board.v15 .kday-sec { border: 1.5px solid rgba(30,61,46,0.13); border-radius: 14px; background: #FFFDF8; padding: 2px 7px 5px; }
+#board.board.v15 .kday-sec.sched-sec { margin-bottom: 5px; }
+#board.board.v15 .kidcol.kc-butter .kday-sec { border-color: #E9D08E; }
+#board.board.v15 .kidcol.kc-peach .kday-sec { border-color: #F1BEA8; }
+#board.board.v15 .kidcol.kc-mint .kday-sec { border-color: #B1D9C4; }
+#board.board.v15 .kidcol.kc-lilac .kday-sec { border-color: #CDBFEA; }
+#board.board.v15 .kday-sec .ksec-head { margin: 2px 2px 3px 2px; }
+
+.schtbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0; }
+.schtbl td { display: table-cell; vertical-align: middle; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; background: transparent; border: 0; border-left: 1px solid rgba(30,61,46,0.12); border-radius: 0; margin: 0; box-shadow: none; }
+.schtbl .sch-row-t td { padding: 2px 3px 0 3px; height: 17px; font-size: 11.5px; font-weight: 800; color: #1E3D2E; font-variant-numeric: tabular-nums; }
+.schtbl .sch-row-n td { padding: 0 3px 2px 3px; height: 18px; font-size: 11.5px; font-weight: 800; color: #3B4A40; }
+.schtbl .sch-c { border-left: 1px solid rgba(30,61,46,0.12); }
+.schtbl .sch-row-t td:first-child, .schtbl .sch-row-n td:first-child { border-left: 0; }
+.schtbl .sch-c.past { opacity: 0.42; }
+.schtbl .sch-c.next { background: transparent; box-shadow: none; }
+.schtbl .sch-c.now { background: #FBF1CF; color: #1E3D2E; box-shadow: none; border-radius: 0; }
+.schtbl .sch-row-t td.now { box-shadow: inset 0 3px 0 #E1B63C; border-radius: 7px 7px 0 0; padding-top: 3px; }
+.schtbl .sch-row-n td.now { border-radius: 0 0 7px 7px; color: #1E3D2E; }
+.sch-empty { margin: 2px 2px 3px 2px; font-size: 11px; font-weight: 600; color: #8A958C; padding: 6px 2px; text-align: center; }
+
+@media (orientation: landscape) and (min-width: 900px) {
+  #board.board.view-single .schtbl .sch-row-t td { font-size: 12.5px; height: 19px; padding: 2px 2px 0 2px; }
+  #board.board.view-single .schtbl .sch-row-n td { font-size: 12.5px; height: auto; min-height: 20px; padding: 0 2px 3px 2px; white-space: normal; word-break: keep-all; line-height: 1.15; }
+}
+@media (orientation: portrait), (max-width: 899px) {
+  .schtbl .sch-row-t td { font-size: 12.5px; height: 20px; }
+  .schtbl .sch-row-n td { font-size: 12.5px; height: 21px; }
+}
+
+/* ============================================================
+   V1.6 (sw v22) · 아이 모드 / 엄마 모드
+   - 두 모드 모두 같은 3컬럼 화면 · 차이는 편집(연필·추가·7일 표·설정) 가능 여부
+   - 아이 모드(#app.kids-mode): 연필·추가·7일 표·설정 버튼 숨김
+   ============================================================ */
+#app.kids-mode .kedit,
+#app.kids-mode .dt-add,
+#app.kids-mode .mt-add,
+#app.kids-mode .mt-edit,
+#app.kids-mode .mt-all,
+#app.kids-mode .cb-edit,
+#app.kids-mode #btnSettings,
+#app.kids-mode .sup-edit-ico,
+#app.kids-mode .sup-open-table,
+#app.kids-mode .rt-ex,
+#app.kids-mode .mr-edit,
+#app.kids-mode .mompanel .mbtn,
+#app.kids-mode .mompanel .mr-del { display: none !important; }
+#app.kids-mode .mt-sum { } 
+#app.kids-mode .sup-kcard-head { cursor: default; }
+
+/* ============================================================
+   V1.6 (sw v22) · 화면구성 = 5개 주제 체크박스 + 주제별 표시/숨김
+   ============================================================ */
+#layoutPop { width: 208px; }
+.lp-hint { font-weight: 700; color: #98A39B; margin-left: 5px; font-size: 9.5px; }
+.lp-check .lp-box { display: inline-block; width: 18px; height: 18px; line-height: 16px; text-align: center; border-radius: 5px; border: 1.5px solid rgba(30,61,46,0.32); background: #FFFDF7; margin-right: 6px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.lp-check.on .lp-box { background: #1E3D2E; border-color: #1E3D2E; }
+.lp-check.on .lp-box .ti g { stroke: #FFF4D6; }
+.lp-check .ti { margin-right: 4px; }
+
+#app.lay-no-sup #suppliesPanel { display: none !important; }
+#app.lay-no-dad #dadPanel { display: none !important; }
+#app.lay-no-mom #momTodayPanel { display: none !important; }
+#app.lay-no-left .leftcol.v15 { display: none !important; }
+#app.lay-no-k1 .kidcol[data-kid="k1"] { display: none !important; }
+#app.lay-no-k2 .kidcol[data-kid="k2"] { display: none !important; }
+#app.lay-no-kids #board.board.v15 { display: none !important; }
+#app.lay-no-kids .leftcol.v15 { -webkit-flex: 1 1 auto; flex: 1 1 auto; width: auto; max-width: none; margin: 0; }
+
+/* ============================================================
+   V1.6 (sw v22) · 투아이 아이콘 확대 (거실에서도 무슨 그림인지 한눈에)
+   ============================================================ */
+.ti { width: 1.38em; height: 1.38em; }
+.topbar.v15 .weather .w-ico .ti { width: 30px; height: 30px; }
+.hbtn .tb-ico .ti { width: 18px; height: 18px; }
+.kday-sec .ksec-head h3 .ti { width: 21px; height: 21px; }
+.sup-title .ti, .dt-title .ti, .mt-title .ti { width: 19px; height: 19px; }
+.actbtn .act-ico svg { width: 24px; height: 24px; }
+.act-open-in .act-ico .ti { width: 25px; height: 25px; }
+.rt-lbl .ti { width: 15px; height: 15px; }
+.kavatar .ti { width: 30px; height: 30px; }
+.mt-add .ti, .dt-add .ti, .mt-all .ti, .mt-edit .ti, .kedit .ti { width: 15px; height: 15px; }
+@media (orientation: landscape) and (min-width: 1200px) {
+  .topbar.v15 .weather .w-ico .ti { width: 32px; height: 32px; }
+  .hbtn .tb-ico .ti { width: 19px; height: 19px; }
+  .kday-sec .ksec-head h3 .ti { width: 22px; height: 22px; }
+  .actbtn .act-ico svg { width: 25px; height: 25px; }
+  .kavatar .ti { width: 32px; height: 32px; }
+}
