@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.0';
+  const APP_VERSION = '1.5.3';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -228,11 +228,36 @@
   function normSupplyRow(r) {
     r = r || {};
     const o = { id: r.id || uid('sp'), label: String(r.label == null ? '' : r.label).trim().slice(0, 12) || '메모' };
-    SUPPLY_DAYS.forEach(d => { o[d] = String(r[d] == null ? '' : r[d]).trim().slice(0, 24); });
+    SUPPLY_DAYS.forEach(d => { o[d] = String(r[d] == null ? '' : r[d]).trim().slice(0, 80); });
     o.u = +r.u || 0;
     o.du = (r.du && typeof r.du === 'object') ? r.du : {};
     o.labelU = +r.labelU || 0;
     return o;
+  }
+  /* V1.6 (sw v24): 부모 설정 '복장 & 준비물' 7일 표의 두 핵심 줄(복장·준비물) 보장 · 기존 다른 줄은 그대로 보존 */
+  function supMatchKind(row, kind) {
+    const l = String((row && row.label) || '').replace(/\s+/g, '');
+    if (kind === 'bok') return /복장|옷/.test(l);
+    return /준비/.test(l);
+  }
+  function ensureCoreSupRows(rows, kidId) {
+    if (!Array.isArray(rows)) return rows;
+    let bok = rows.find(r => supMatchKind(r, 'bok')) || null;
+    let jun = rows.find(r => supMatchKind(r, 'jun')) || null;
+    if (!bok) {
+      bok = normSupplyRow({ id: 'spc-' + kidId + '-bok', label: '복장', u: Date.now() });
+      rows.unshift(bok);
+    }
+    if (!jun) {
+      jun = normSupplyRow({ id: 'spc-' + kidId + '-jun', label: '준비물', u: Date.now() });
+      const bi = rows.indexOf(bok);
+      rows.splice(bi + 1, 0, jun);
+    }
+    return rows;
+  }
+  function supCoreRow(kidId, kind) {
+    const rows = (state.supplies && state.supplies[kidId]) || [];
+    return rows.find(r => supMatchKind(r, kind)) || null;
   }
   function supLabelTone(label) {
     const s = String(label || '');
@@ -283,7 +308,11 @@
         memo: '이번 주 준비물: 수요일 체육복 · 금요일 도서관 책 반납',
         memoU: 0, cheer: '', cheerU: 0,
         dadSchedule: [{ id: 'dad1', text: '출근 07:40' }, { id: 'dad2', text: '귀가 18:30' }], dadScheduleU: 0,
-        ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }]
+        ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }],
+        /* V1.6 (sw v24): 주간 일정 7칸(0=일..6=토) · 방학 기간 · 공휴일/휴교일 */
+        weeklyHighlights: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, weeklyHighlightsU: 0,
+        vacationRanges: [], vacationRangesU: 0,
+        holidays: [{ id: 'hol-xmas', date: '2026-12-25', label: '성탄절' }, { id: 'hol-newyear', date: '2027-01-01', label: '신정' }], holidaysU: 0
       },
       supplies: defaultSampleSupplies(),
       settings: {
@@ -317,6 +346,7 @@
       category: cat,
       remindBefore: Math.max(0, Math.min(180, Math.round(+x.remindBefore || 0))),
       repeatDays: days,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? String(x.date).slice(0, 10) : '',
       done: !!x.done,
       doneOn: x.doneOn || null,
       note: String(x.note || '').slice(0, 80),
@@ -390,6 +420,7 @@
       if (src) out.supplies[k.id] = src.slice(0, SUPPLY_MAX_ROWS).map(normSupplyRow);
       else if (defSup[k.id]) out.supplies[k.id] = defSup[k.id].map(x => Object.assign({}, x));
       else out.supplies[k.id] = blankSupplyRows();
+      ensureCoreSupRows(out.supplies[k.id], k.id);
     });
     // 👩 엄마 일정: 기존 저장분에 momItems가 없으면 기본 샘플로 안전 마이그레이션
     out.momItems = Array.isArray(s.momItems) ? s.momItems.map(normMomItem) : d.momItems.map(normMomItem);
@@ -406,7 +437,7 @@
     FD.upgradeState(out);
     out.settings.scheduleMode = FD.MODES.indexOf(out.settings.scheduleMode) >= 0 ? out.settings.scheduleMode : 'auto';
     const tk0 = todayKey();
-    out.kids.forEach(k => FD.rebuildKid(k, tk0, out.settings.scheduleMode));
+    out.kids.forEach(k => FD.rebuildKid(k, tk0, out.settings.scheduleMode, out.family));
     // 알림 중복 방지 기록은 최근 4일만 유지
     const keepFrom = todayKey(new Date(Date.now() - 4 * 86400000));
     Object.keys(out.notified).forEach(k => { if (String(k).slice(0, 10) < keepFrom) delete out.notified[k]; });
@@ -602,25 +633,89 @@
     toast(state.family.cheer ? '메모 · 편지 · 응원한줄을 배너에 올렸어요' : '배너를 예시 문구로 되돌렸어요');
   }
 
+  /* V1.6 (sw v24) · 주간 일정 가로 7칸 바 (월~일) + 엄마 모드 편집 모달 */
+  const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];   // 표시 순서: 월~일 (key 는 0=일..6=토)
+  const WEEK_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  function weeklyHighlights() {
+    if (!state.family.weeklyHighlights || typeof state.family.weeklyHighlights !== 'object') {
+      state.family.weeklyHighlights = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
+    }
+    return state.family.weeklyHighlights;
+  }
+  function renderWeekBar() {
+    const el = $('#weekBar'); if (!el) return;
+    const hl = weeklyHighlights();
+    const today = new Date().getDay();
+    let h = '<span class="wb-label">' + FD.icon('calendar', 14) + ' <b>주간일정</b></span><div class="wb-days">';
+    WEEK_ORDER.forEach(d => {
+      const v = String(hl[d] == null ? '' : hl[d]).trim();
+      const on = d === today;
+      h += '<button type="button" class="wb-cell' + (on ? ' today' : '') + (v ? ' has' : '') + '" data-wb-day="' + d + '"' + (on ? ' aria-current="date"' : '') + ' title="' + esc(WEEK_KO[d] + '요일 주간일정' + (v ? ' · ' + v : '')) + '" aria-label="' + esc(WEEK_KO[d] + '요일 주간일정 ' + (v || '비어 있음')) + '">' +
+        '<span class="wb-d">' + WEEK_KO[d] + '</span><span class="wb-t">' + esc(v) + '</span></button>';
+    });
+    h += '</div>';
+    el.innerHTML = h;
+    el.setAttribute('data-week-ready', '1');
+  }
+  function renderWeekModal() {
+    const body = $('#weekBody'); if (!body) return;
+    const hl = weeklyHighlights();
+    const today = new Date().getDay();
+    const ph = { 1: '예: 방학식', 2: '예: 소아과', 3: '', 4: '', 5: '예: 캠핑', 6: '', 0: '' };
+    let h = '<p class="note">' + FD.icon('info', 13) + ' 이번 주 월~일 한 줄씩 적어 두면 화면 위 <b>주간일정</b> 바에 바로 보여요. 비워 둔 칸은 은은하게 비어 있어요.</p><div class="wk-edit-list">';
+    WEEK_ORDER.forEach(d => {
+      h += '<label class="wk-edit-row' + (d === today ? ' today' : '') + '"><span class="wk-edit-day">' + WEEK_KO[d] + (d === today ? ' <small>오늘</small>' : '') + '</span>' +
+        '<input type="text" data-wk-day="' + d + '" maxlength="16" value="' + esc(hl[d] || '') + '" placeholder="' + esc(ph[d] || '한 줄 메모') + '" aria-label="' + WEEK_KO[d] + '요일 주간일정"></label>';
+    });
+    h += '</div><div class="panel-foot"><button type="button" class="btn btn-soft" data-wk-clear>비우기</button><span class="grow"></span><button type="button" class="btn btn-soft" data-wk-cancel>취소</button><button type="button" class="btn btn-primary" data-wk-save>' + FD.icon('check', 14) + ' 저장</button></div>';
+    body.innerHTML = h;
+    const m = $('#weekModal'); if (m) m.hidden = false;
+    setTimeout(() => { const i = $('#weekBody [data-wk-day="' + today + '"]') || $('#weekBody [data-wk-day]'); if (i) { try { i.focus(); } catch (e) {} } }, 30);
+  }
+  function openWeekModal() {
+    if (!isMomMode()) return;
+    renderWeekModal();
+  }
+  function closeWeekModal() { const m = $('#weekModal'); if (m) m.hidden = true; }
+  function saveWeekModal() {
+    const nx = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
+    let filled = 0;
+    $$('#weekBody [data-wk-day]').forEach(inp => {
+      const v = String(inp.value || '').trim().slice(0, 16);
+      nx[inp.dataset.wkDay] = v;
+      if (v) filled++;
+    });
+    const ts = Date.now();
+    state.family.weeklyHighlights = nx;
+    state.family.weeklyHighlightsU = ts;
+    state.family.u = ts;
+    closeWeekModal();
+    touch();
+    renderWeekBar();
+    toast(filled ? '주간 일정을 저장했어요 (' + filled + '개)' : '주간 일정을 비웠어요');
+  }
+
   /* 화면구성 팝오버 [둘 다 | 첫째 | 둘째] */
-  /* V1.6: 화면구성 = 5개 주제 체크박스 (복장&준비물 · 아빠 · 엄마 · 첫째 · 둘째) — 기기별 localStorage.fd_layout_sections_v1 */
+  /* V1.6: 화면구성 = 주제 체크박스 (주간일정 · 복장&준비물 · 아빠 · 엄마 · 첫째 · 둘째) — 기기별 localStorage.fd_layout_sections_v1 */
   const LAYOUT_KEY = 'fd_layout_sections_v1';
-  let layoutSections = { supplies: true, dad: true, mom: true, k1: true, k2: true };
+  const LAYOUT_KEYS = ['weekly', 'supplies', 'dad', 'mom', 'k1', 'k2'];
+  let layoutSections = { weekly: true, supplies: true, dad: true, mom: true, k1: true, k2: true };
   function loadLayoutSections() {
     try {
       const j = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
       if (j && typeof j === 'object') {
-        layoutSections = { supplies: j.supplies !== false, dad: j.dad !== false, mom: j.mom !== false, k1: j.k1 !== false, k2: j.k2 !== false };
+        layoutSections = { weekly: j.weekly !== false, supplies: j.supplies !== false, dad: j.dad !== false, mom: j.mom !== false, k1: j.k1 !== false, k2: j.k2 !== false };
       }
     } catch (e) {}
   }
   function saveLayoutSections() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutSections)); } catch (e) {} }
   function sectionOn(key) { return layoutSections[key] !== false; }
-  function layoutOnCount() { return ['supplies', 'dad', 'mom', 'k1', 'k2'].filter(sectionOn).length; }
+  function layoutOnCount() { return LAYOUT_KEYS.filter(sectionOn).length; }
   function viewLabel() {
-    const on = ['supplies', 'dad', 'mom', 'k1', 'k2'].filter(sectionOn);
-    if (on.length >= 5) return '전체';
+    const on = LAYOUT_KEYS.filter(sectionOn);
+    if (on.length >= LAYOUT_KEYS.length) return '전체';
     if (on.length === 1) {
+      if (on[0] === 'weekly') return '주간일정';
       if (on[0] === 'supplies') return '준비물';
       if (on[0] === 'dad') return '아빠';
       if (on[0] === 'mom') return '엄마';
@@ -633,6 +728,7 @@
     const appEl = $('#app');
     const leftOn = sectionOn('supplies') || sectionOn('dad') || sectionOn('mom');
     if (appEl) {
+      appEl.classList.toggle('lay-no-week', !sectionOn('weekly'));
       appEl.classList.toggle('lay-no-sup', !sectionOn('supplies'));
       appEl.classList.toggle('lay-no-dad', !sectionOn('dad'));
       appEl.classList.toggle('lay-no-mom', !sectionOn('mom'));
@@ -660,6 +756,7 @@
     const chk = k => '<span class="lp-box" aria-hidden="true">' + (sectionOn(k) ? FD.icon('check', 12) : '') + '</span>';
     const item = (k, ic, label) => '<button type="button" class="lp-item lp-check' + (sectionOn(k) ? ' on' : '') + '" data-lay="' + esc(k) + '" role="menuitemcheckbox" aria-checked="' + (sectionOn(k) ? 'true' : 'false') + '">' + chk(k) + ic + ' ' + label + '</button>';
     let h = '<div class="lp-title">화면구성 <span class="lp-hint">볼 주제를 체크</span></div>';
+    h += item('weekly', FD.icon('calendar', 15), '주간일정');
     h += item('supplies', FD.icon('backpack', 15), '복장 &amp; 준비물');
     h += item('dad', FD.icon('dad', 15), '아빠');
     h += item('mom', FD.icon('mom', 15), '엄마');
@@ -717,11 +814,12 @@
   function ensureDayMode(now, force) {
     now = now || new Date();
     const tk = todayKey(now);
-    const key = tk + '|' + state.settings.scheduleMode;
+    const mi = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
+    const key = tk + '|' + state.settings.scheduleMode + '|' + mi.mode + '|' + mi.label + '|' + (mi.autoWhy || '');
     if (!force && key === lastSynthKey) return false;
     lastSynthKey = key;
     state.kids.forEach(kid => {
-      FD.rebuildKid(kid, tk, state.settings.scheduleMode);
+      FD.rebuildKid(kid, tk, state.settings.scheduleMode, state.family);
       const run = state.running[kid.id];
       if (run && !kid.routines.some(r => r.id === run.rid)) delete state.running[kid.id];
     });
@@ -1090,7 +1188,7 @@
     const st = routineState(kid, new Date());
     const pct = st.total ? Math.round(st.doneCount / st.total * 100) : 0;
     const cls = 'kidcol' + (state.ui.activeTab === kid.id ? ' active' : '');
-    const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode);
+    const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode, state.family);
     const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
     const schHtml = sch.length ? ('<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + sch.map(x => '<td class="sch-c sch-t" data-sid="' + esc(x.id) + '">' + esc(x.time) + '</td>').join('') + '</tr><tr class="sch-row-n">' + sch.map(x => '<td class="sch-c sch-n sl" data-sid="' + esc(x.id) + '">' + esc(x.text) + '</td>').join('') + '</tr></tbody></table>') : '';
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '" style="--kc:' + c.main + ';--kc-deep:' + c.deep + ';--kc-soft1:' + hexToRgba(c.main, 0.13) + ';--kc-soft2:' + hexToRgba(c.main, 0.34) + ';--kc-line:' + hexToRgba(c.main, 0.7) + '">' +
@@ -1235,7 +1333,7 @@
       const dk = FD.dayKeyOfDate(d);
       let kidsHTML = '';
       state.kids.forEach(kid => {
-        const syn = FD.synthesize(kid, dateKey, state.settings.scheduleMode);
+        const syn = FD.synthesize(kid, dateKey, state.settings.scheduleMode, state.family);
         const total = syn.items.length;
         const doneN = syn.items.filter(it => isDone(it, dateKey)).length;
         const sup = ((state.supplies && state.supplies[kid.id]) || []).filter(r => String(r[dk] || '').trim()).map(r => (r.label || '준비물') + ': ' + String(r[dk]).trim());
@@ -1350,11 +1448,12 @@
     const week = supWeek();
     const todayWd = week.find(w => w.isToday);
     const todayCol = todayWd ? todayWd.dayKey : FD.dayKeyOfDate(now);
-    const modeInfo = FD.resolveMode(tk, state.settings.scheduleMode);
+    const modeInfo = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
     const t = supAutoTarget(now);
     p.dataset.daykey = tk;
     p.dataset.todaycol = todayCol;
     p.dataset.scheduleMode = state.settings.scheduleMode;
+    p.dataset.modeLabel = modeInfo.label;
     p.dataset.autoday = t.dateKey;
     p.dataset.autotom = t.tom ? '1' : '0';
     supWideLast = true;
@@ -1365,7 +1464,7 @@
     const supTip = modeInfo.label + ' · ' + (state.settings.tomorrowFrom || '13:00') + '부터 내일';
     let h = '<div class="sup-head">' +
       '<span class="sup-title">' + FD.icon('backpack', 16) + ' 복장 &amp; 준비물</span>' +
-      '<span class="mode-badge" data-mode-badge title="오늘의 일정 모드">' + esc(modeInfo.label) + '</span>' +
+      '<span class="mode-badge' + (modeInfo.autoWhy === 'holiday' ? ' b-hol' : (modeInfo.autoWhy === 'vacation' ? ' b-vac' : '')) + '" data-mode-badge title="' + esc('오늘의 일정 모드' + (modeInfo.autoWhy === 'holiday' ? ' · ' + (modeInfo.holidayLabel || '공휴일') : (modeInfo.autoWhy === 'vacation' ? ' · ' + (modeInfo.vacationLabel || '방학') + ' 기간' : ''))) + '">' + esc(modeInfo.label) + '</span>' +
       '<span class="sup-daywrap" title="' + esc(supTip) + '">' + supDayBadgeHTML(t) + '</span>' +
       '<button type="button" class="sup-toggle sup-open-table" data-sup-open-table aria-label="복장&amp;준비물 7일 표 열기" aria-haspopup="dialog">' + FD.icon('calendar', 13) + ' 7일 표</button>' +
       '</div>' +
@@ -1469,6 +1568,7 @@
     ensureDayMode(new Date(), true);
     renderTabs();
     renderBoard();
+    renderWeekBar();
     renderSupplies();
     renderFamilyBar();
     renderFamilyPanel();
@@ -1579,7 +1679,7 @@
       const hhNow = now.getHours(), mmNow = now.getMinutes();
       col.querySelectorAll('[data-hr]').forEach(t => t.classList.toggle('cur', +t.getAttribute('data-hr') === hhNow % 12));
       col.querySelectorAll('.dial-dot').forEach(t => t.classList.toggle('curmin', +t.getAttribute('data-min') === mmNow));
-      const modeNow = FD.resolveMode(tk, state.settings.scheduleMode);
+      const modeNow = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
       col.querySelectorAll('[data-kmode]').forEach(el => { if (el.textContent !== modeNow.label) el.textContent = modeNow.label; });
 
       const fmtNext = (nx) => {
@@ -1673,6 +1773,8 @@
   function momActiveToday(it, now) {
     now = now || new Date();
     if (!it) return false;
+    /* V1.6 (sw v24): 날짜(date)가 있으면 그 날짜 하루에만 적용 (1회 일정) */
+    if (it.date) return it.date === todayKey(now);
     if (it.repeatDays === 'all') return true;
     if (Array.isArray(it.repeatDays)) {
       if (!it.repeatDays.length) return true; // 오늘만
@@ -1698,6 +1800,11 @@
     if (!it || !it.done) return false;
     if (!state.settings.resetDaily) return true;
     return it.doneOn === tk;
+  }
+  function momDateLabel(it) {
+    const s = String((it && it.date) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    return parseInt(s.slice(5, 7), 10) + '/' + parseInt(s.slice(8, 10), 10);
   }
   function momRepeatLabel(days) {
     if (days === 'all') return '매일';
@@ -1950,6 +2057,7 @@
     it.u = Date.now();
     touch();
     renderMomPanel(); renderFamilyBar();
+    if (momListOpen) renderMomChecklistModal();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
   }
   function deleteMomItem(id) {
@@ -1958,6 +2066,7 @@
     state.momItems = state.momItems.filter(x => x.id !== id);
     touch();
     renderMomPanel(); renderFamilyBar();
+    if (momListOpen) renderMomChecklistModal();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
     toast('일정을 삭제했어요');
   }
@@ -2023,7 +2132,7 @@
       rows += '<li class="' + cls + '" data-mid="' + esc(it.id) + '">' +
         '<span class="mt-time">' + esc(it.time) + '</span>' +
         '<span class="mt-main"><span class="mt-name"><i class="mt-cat" style="background:' + cc + '"></i>' + esc(it.title) + '</span>' +
-          '<span class="mt-note">' + (it.note ? FD.icon('note', 11) + ' ' + esc(it.note) + ' · ' : '') + FD.icon('bell', 11) + ' ' + (rb > 0 ? rb + '분 전' : '정시') + (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : '') + '</span></span>' +
+          '<span class="mt-note">' + (it.note ? FD.icon('note', 11) + ' ' + esc(it.note) + ' · ' : '') + FD.icon('bell', 11) + ' ' + (rb > 0 ? rb + '분 전' : '정시') + (it.date ? ' · <span class="mom-date-badge">' + esc(momDateLabel(it)) + ' 1회</span>' : (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : '')) + '</span></span>' +
         '<button type="button" class="mt-done" data-mom-done="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 완료">' + (done ? '✓' : '완료') + '</button>' +
         '<button type="button" class="mt-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 12) + '</button>' +
         '</li>';
@@ -2036,7 +2145,64 @@
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
       (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>') +
-      (todays.length > 2 ? '<p class="mt-more">+' + (todays.length - 2) + '개 더 · 전체 보기</p>' : '');
+      (todays.length > 2 ? '<button type="button" class="mt-more" data-mt-more>+' + (todays.length - 2) + '개 더 · 전체 보기</button>' : '');
+  }
+
+  /* V1.6 (sw v24) · 엄마 체크리스트 전체 보기 전용 모달 — 아이 화면과 섞지 않고 엄마 항목만 (오늘/전체 · 완료/취소 · 편집 · 추가) */
+  let momListOpen = false;
+  let momListFilter = 'today';
+  function momCheckRowHTML(it, now, tk, m, nextId) {
+    const act = momActiveToday(it, now);
+    const done = isMomDone(it, tk);
+    const tm = toMin(it.time);
+    const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+    const cc = MOM_CAT_COLORS[it.category] || '#F6DA7F';
+    let cls = 'ml-row';
+    if (!act) cls += ' offday'; else if (done) cls += ' done'; else if (tm < m) cls += ' past';
+    if (act && !done && it.id === nextId) cls += ' next';
+    return '<li class="' + cls + '" data-mid="' + esc(it.id) + '">' +
+      '<span class="ml-time">' + esc(it.time) + '</span>' +
+      '<span class="ml-main"><span class="ml-name"><i class="mt-cat" style="background:' + cc + '"></i>' + esc(it.title) + '</span>' +
+        '<span class="ml-sub">' + (it.note ? FD.icon('note', 11) + ' ' + esc(it.note) + ' · ' : '') + FD.icon('bell', 11) + ' ' + (rb > 0 ? rb + '분 전' : '정시') + ' · ' + esc(it.category) +
+          (it.date ? ' · <span class="mom-date-badge">' + esc(momDateLabel(it)) + ' 1회</span>' : (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : ' · 매일')) + '</span></span>' +
+      '<button type="button" class="ml-done' + (done ? ' on' : '') + '" data-mom-done="' + esc(it.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc(it.title) + (done ? ' 완료 취소' : ' 완료') + '">' + (done ? '✓ 완료' : '완료') + '</button>' +
+      '<button type="button" class="ml-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 13) + '</button>' +
+      '</li>';
+  }
+  function renderMomChecklistModal() {
+    const mod = $('#momChecklistModal'); const body = $('#momListBody'); if (!mod || !body) return;
+    const now = new Date(); const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+    const all = momSorted();
+    const todays = all.filter(it => momActiveToday(it, now));
+    let nextId = '', nextMin = 1e9;
+    todays.forEach(it => { if (isMomDone(it, tk)) return; const tm = toMin(it.time); if (tm >= m && tm < nextMin) { nextMin = tm; nextId = it.id; } });
+    const doneCount = todays.filter(it => isMomDone(it, tk)).length;
+    const list = momListFilter === 'all' ? all : todays;
+    let h = '<div class="ml-top"><div class="ml-tabs" role="tablist" aria-label="엄마 체크리스트 범위">' +
+      '<button type="button" class="ml-tab' + (momListFilter === 'today' ? ' on' : '') + '" data-ml-filter="today" role="tab" aria-selected="' + (momListFilter === 'today' ? 'true' : 'false') + '">오늘 ' + todays.length + '</button>' +
+      '<button type="button" class="ml-tab' + (momListFilter === 'all' ? ' on' : '') + '" data-ml-filter="all" role="tab" aria-selected="' + (momListFilter === 'all' ? 'true' : 'false') + '">전체 ' + all.length + '</button>' +
+      '</div>' +
+      '<button type="button" class="ml-add" data-mom-add>' + FD.icon('plus', 12) + ' 추가</button></div>' +
+      '<p class="ml-sum">오늘 완료 <b>' + doneCount + '/' + todays.length + '</b> · ' + esc(fmtDateShort(now)) + '</p>';
+    if (list.length) {
+      h += '<ul class="ml-list">' + list.map(it => momCheckRowHTML(it, now, tk, m, nextId)).join('') + '</ul>';
+    } else {
+      h += '<p class="ml-empty">' + (momListFilter === 'all' ? '아직 엄마 일정이 없어요. <b>＋ 추가</b>로 등원·하원·집안일을 넣어 보세요.' : '오늘 등록된 엄마 일정이 없어요.<br><b>전체</b>에서 다른 요일·날짜 일정을 볼 수 있어요.') + '</p>';
+    }
+    body.innerHTML = h;
+    const sum = $('#momListSum'); if (sum) sum.textContent = '오늘 ' + doneCount + '/' + todays.length;
+    mod.classList.toggle('kids-mode', !isMomMode());
+    mod.hidden = false;
+  }
+  function openMomChecklistModal(filter) {
+    momListFilter = filter === 'all' ? 'all' : 'today';
+    momListOpen = true;
+    renderMomChecklistModal();
+  }
+  function closeMomChecklistModal() {
+    momListOpen = false;
+    const m = $('#momChecklistModal'); if (m) m.hidden = true;
   }
 
   /* ② 왼쪽 컬럼 가운데: 오늘 아빠 일정 (복장&준비물과 비슷한 컴팩트 높이 · 탭하면 편집 모달) */
@@ -2138,6 +2304,7 @@
     renderModeBar();
     renderDadPanel();
     renderMomToday();
+    if (momListOpen) renderMomChecklistModal();
     if (!isMom) return;
     const now = new Date();
     const tk = todayKey(now);
@@ -2171,7 +2338,7 @@
         '<span class="mr-cat" style="background:' + cc + '">' + esc(it.category) + '</span>' +
         '<span class="mr-main"><span class="mr-title">' + esc(it.title) + '</span>' +
           (it.note ? '<span class="mr-note">' + FD.icon('note', 11) + ' ' + esc(it.note) + '</span>' : '') +
-          (it.repeatDays !== 'all' ? '<span class="mr-note">' + esc(momRepeatLabel(it.repeatDays)) + '</span>' : '') +
+          (it.date ? '<span class="mr-note"><span class="mom-date-badge">' + esc(momDateLabel(it)) + ' 1회</span></span>' : (it.repeatDays !== 'all' ? '<span class="mr-note">' + esc(momRepeatLabel(it.repeatDays)) + '</span>' : '')) +
         '</span>' +
         '<span class="mr-remind">' + FD.icon('bell', 11) + ' ' + (rb > 0 ? rb + '분 전' : '정시') + '</span>' +
         '<span class="mr-btns">' +
@@ -2207,16 +2374,23 @@
     const body = $('#momEditBody');
     const tmEl = body && body.querySelector('[data-mf="time"]');
     const rbEl = body && body.querySelector('[data-mf="remindBefore"]');
+    const dtEl = body && body.querySelector('[data-mf="date"]');
     const tm = normTime(tmEl ? tmEl.value : '09:00');
     const rb = Math.max(0, Math.min(180, parseInt((rbEl && rbEl.value) || '0', 10) || 0));
     const am = Math.max(0, toMin(tm) - rb);
-    return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
+    let dtxt = '';
+    const dv = dtEl ? String(dtEl.value || '').slice(0, 10) : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dv)) {
+      const d = FD.dateFromKey(dv);
+      dtxt = ' · ' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ') 1회';
+    }
+    return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + dtxt + ')';
   }
   function openMomEdit(id) {
     if (!isMomMode()) return;
     const it = id ? state.momItems.find(x => x.id === id) : null;
     momEdit.id = it ? it.id : null;
-    const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '' };
+    const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '', date: '' };
     momEdit.days = src.repeatDays === 'all'
       ? [0, 1, 2, 3, 4, 5, 6]
       : (Array.isArray(src.repeatDays) && src.repeatDays.length ? src.repeatDays.slice() : [0, 1, 2, 3, 4, 5, 6]);
@@ -2239,6 +2413,13 @@
         '<label class="fld"><span>카테고리</span><select data-mf="category">' + MOM_CATEGORIES.map(c => '<option value="' + c + '"' + (c === src.category ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
         '<label class="fld"><span>몇 분 전에 알릴까요?</span><input type="number" min="0" max="180" step="5" data-mf="remindBefore" value="' + rb0 + '"></label>' +
       '</div>' +
+      '<div class="fld mom-date-fld"><span>날짜 <small>선택 · 1회 일정 (비우면 아래 반복 요일대로 반복)</small></span>' +
+        '<input type="date" data-mf="date" value="' + esc(src.date || '') + '" aria-label="엄마 일정 날짜 (선택)">' +
+        '<div class="chip-row mom-date-quick">' +
+          '<button type="button" class="kchip" data-mom-dquick="today">오늘</button>' +
+          '<button type="button" class="kchip" data-mom-dquick="tom">내일</button>' +
+          '<button type="button" class="kchip" data-mom-dquick="clear">반복으로</button>' +
+        '</div></div>' +
       '<div class="chip-row mom-quick">' + [0, 10, 30, 60].map(n => '<button type="button" class="kchip' + (rb0 === n ? ' on' : '') + '" data-mom-quick="' + n + '">' + (n === 0 ? '정시' : n + '분 전') + '</button>').join('') + '</div>' +
       '<label class="fld"><span>메모 (선택)</span><input type="text" maxlength="80" data-mf="note" value="' + esc(src.note || '') + '" placeholder="예: 가방 챙기기 · 우산"></label>' +
       '<div class="fld"><span>반복 <small>요일을 눌러 켜고 끄세요</small></span><div class="chip-row mom-days">' +
@@ -2270,20 +2451,23 @@
     const category = MOM_CATEGORIES.indexOf(q('category').value) >= 0 ? q('category').value : '일정';
     const remindBefore = Math.max(0, Math.min(180, parseInt((q('remindBefore') && q('remindBefore').value) || '0', 10) || 0));
     const note = String((q('note') && q('note').value) || '').trim().slice(0, 80);
+    const dateV = q('date') ? String(q('date').value || '').slice(0, 10) : '';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(dateV) ? dateV : '';
     const days = momEdit.days.slice().sort((a, b) => a - b);
     const repeatDays = days.length === 7 ? 'all' : days;
     const wasEdit = !!momEdit.id;
     if (wasEdit) {
       const it = state.momItems.find(x => x.id === momEdit.id);
-      if (it) Object.assign(it, { time: time, title: title, category: category, remindBefore: remindBefore, note: note, repeatDays: repeatDays, u: Date.now() });
+      if (it) Object.assign(it, { time: time, title: title, category: category, remindBefore: remindBefore, note: note, repeatDays: repeatDays, date: date, u: Date.now() });
     } else {
-      state.momItems.push({ id: uid('m'), time: time, title: title, category: category, remindBefore: remindBefore, repeatDays: repeatDays, done: false, doneOn: null, note: note, u: Date.now() });
+      state.momItems.push({ id: uid('m'), time: time, title: title, category: category, remindBefore: remindBefore, repeatDays: repeatDays, date: date, done: false, doneOn: null, note: note, u: Date.now() });
     }
     closeMomEdit();
     touch();
     renderMomPanel(); renderFamilyBar();
+    if (momListOpen) renderMomChecklistModal();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
-    toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : '＋ 엄마 일정을 추가했어요');
+    toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : (date ? '＋ ' + momDateLabel({ date: date }) + ' 1회 엄마 일정을 추가했어요' : '＋ 엄마 일정을 추가했어요'));
   }
 
   /* ---------------- .ics 캘린더 내보내기 (RFC 5545 · Asia/Seoul · VALARM) ---------------- */
@@ -2959,7 +3143,7 @@
   }
   function softRefresh() {
     ensureDayMode(new Date(), true);
-    renderTabs(); renderBoard(); renderSupplies(); renderFamilyBar(); renderFamilyPanel(); renderMomPanel(); updateSoundBtn();
+    renderTabs(); renderBoard(); renderWeekBar(); renderSupplies(); renderFamilyBar(); renderFamilyPanel(); renderMomPanel(); updateSoundBtn();
     updateDynamic(new Date());
   }
 
@@ -2990,6 +3174,7 @@
     if (tabsEl) tabsEl.classList.remove('locked');
     $$('#settingsTabs button').forEach(b => b.classList.toggle('on', b.dataset.stab === settingsUI.tab));
     if (settingsUI.tab === 'kids') body.innerHTML = settingsKidsHTML();
+    else if (settingsUI.tab === 'dad') body.innerHTML = settingsDadHTML();
     else if (settingsUI.tab === 'mom') body.innerHTML = settingsMomHTML();
     else if (settingsUI.tab === 'family') body.innerHTML = settingsFamilyHTML();
     else if (settingsUI.tab === 'sync') body.innerHTML = settingsSyncHTML();
@@ -3111,6 +3296,119 @@
       '</div>';
   }
 
+  /* V1.6 (sw v24) · 가족 일정 모드 패널 — 모드 칩 + 방학 기간(날짜 범위) + 공휴일·휴교일 */
+  function scheduleModePanelHTML(sub) {
+    const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode, state.family);
+    const f = state.family;
+    const vr = Array.isArray(f.vacationRanges) ? f.vacationRanges : [];
+    const hol = Array.isArray(f.holidays) ? f.holidays.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))) : [];
+    const tk = todayKey();
+    let why = '';
+    if (modeInfo.autoWhy === 'holiday') why = ' · ' + (modeInfo.holidayLabel || '공휴일') + ' (공휴일)';
+    else if (modeInfo.autoWhy === 'vacation') why = ' · ' + (modeInfo.vacationLabel || '방학') + ' 기간';
+    let h = '<div class="panel" data-panel="mode"><h3>' + FD.icon('calendar', 18) + ' ' + (sub === 'family' ? '가족 일정 모드 · 방학 · 공휴일' : '일정 모드') + ' <small>토·일은 자동으로 주말 모드</small></h3><div class="chip-row">' +
+      FD.MODES.map(m => '<button type="button" class="kchip mode-chip' + (state.settings.scheduleMode === m ? ' on' : '') + '" data-set-mode="' + m + '">' + (m === 'auto' ? '자동 (요일대로)' : FD.MODE_KO[m]) + '</button>').join('') +
+      '</div><p class="note">오늘 적용: <b>' + esc(modeInfo.label) + '</b>' + esc(why) + '<br>오늘의 하루 루틴 = 아침(요일 예외 반영) + 요일 루틴 + 저녁(요일 예외 반영) + 그 날짜 임시 일정</p>';
+
+    h += '<div class="subsec" data-sub="vacation"><h4 class="sub-h">' + FD.icon('sun', 15) + ' 방학 기간 <small>등록한 기간엔 자동으로 방학 모드 · 끝나면 평일/주말로 복귀</small></h4>';
+    h += '<div class="ed-list vac-list">' + vr.map(r => {
+      const on = tk >= r.start && tk <= r.end;
+      return '<div class="ed-row vac-ed' + (on ? ' on' : '') + '" data-vid="' + esc(r.id) + '">' +
+        '<label class="fld inline vac-d"><span>시작일</span><input type="date" value="' + esc(r.start) + '" data-vf="start" data-vid="' + esc(r.id) + '" aria-label="방학 시작일"></label>' +
+        '<span class="vac-tilde">~</span>' +
+        '<label class="fld inline vac-d"><span>종료일</span><input type="date" value="' + esc(r.end) + '" data-vf="end" data-vid="' + esc(r.id) + '" aria-label="방학 종료일"></label>' +
+        '<input type="text" class="vac-label" maxlength="12" value="' + esc(r.label || '') + '" placeholder="이름 (예: 겨울방학)" data-vf="label" data-vid="' + esc(r.id) + '" aria-label="방학 이름">' +
+        '<button type="button" class="ed-del" data-del-vac="' + esc(r.id) + '" aria-label="방학 기간 삭제">✕</button>' +
+        '</div>';
+    }).join('') + '</div>' +
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-vac>' + FD.icon('plus', 13) + ' 방학 기간 추가</button></div></div>';
+
+    h += '<div class="subsec" data-sub="holidays"><h4 class="sub-h">' + FD.icon('star', 15) + ' 공휴일 · 휴교일 <small>그 날은 자동으로 휴일 모드(주말 루틴)</small></h4>';
+    h += '<div class="ed-list hol-list">' + hol.map(x => {
+      const on = x.date === tk;
+      return '<div class="ed-row hol-ed' + (on ? ' on' : '') + '" data-hid="' + esc(x.id) + '">' +
+        '<input type="date" value="' + esc(x.date) + '" data-hf="date" data-hid="' + esc(x.id) + '" aria-label="공휴일 날짜">' +
+        '<input type="text" maxlength="16" value="' + esc(x.label || '') + '" placeholder="예: 성탄절 · 재량휴업일" data-hf="label" data-hid="' + esc(x.id) + '" aria-label="공휴일 이름">' +
+        '<button type="button" class="ed-del" data-del-hol="' + esc(x.id) + '" aria-label="공휴일 삭제">✕</button>' +
+        '</div>';
+    }).join('') + '</div>' +
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-hol>' + FD.icon('plus', 13) + ' 공휴일 · 휴교일 추가</button></div></div>';
+    h += '</div>';
+    return h;
+  }
+
+  /* V1.6 (sw v24) · 아침·저녁 공통 루틴 — [월~일] 요일 알약으로 적용/제외 토글 */
+  function exSkipped(kid, exId, dayKey) {
+    const ex = (kid.plan && kid.plan.exceptions && kid.plan.exceptions[dayKey]) ? kid.plan.exceptions[dayKey][exId] : null;
+    return !!(ex && !ex.cleared && ex.skip);
+  }
+  function toggleExDay(kidId, exId, dayKey) {
+    const kid = kidById(kidId); if (!kid || !kid.plan) return;
+    kid.plan.exceptions[dayKey] = kid.plan.exceptions[dayKey] || {};
+    const prev = kid.plan.exceptions[dayKey][exId] || {};
+    const wasSkipped = !!(prev.skip && !prev.cleared);
+    const nx = Object.assign({}, prev);
+    nx.u = Date.now();
+    if (wasSkipped) {
+      delete nx.skip; delete nx.cleared;
+      if (nx.time === undefined && nx.title === undefined && nx.min === undefined) nx.cleared = true;
+    } else {
+      nx.skip = true; delete nx.cleared;
+    }
+    kid.plan.exceptions[dayKey][exId] = nx;
+    kid.u = nx.u;
+    if (state.running[kid.id] && state.running[kid.id].rid === exId) delete state.running[kid.id];
+    touch(); softRefresh(); renderSettingsTab(true);
+    toast(FD.DAY_KO[dayKey] + '요일 · ' + (wasSkipped ? '공통 루틴을 다시 적용해요' : '공통 루틴을 제외했어요'));
+  }
+  function exCardHTML(kid, it, sec) {
+    const pills = FD.DAY_KEYS.map(d => {
+      const off = exSkipped(kid, it.id, d);
+      return '<button type="button" class="ex-pill' + (off ? ' off' : ' on') + '" data-exday="' + d + '" data-ex-toggle="' + esc(it.id) + '" data-kid="' + esc(kid.id) + '" aria-pressed="' + (off ? 'false' : 'true') + '" aria-label="' + FD.DAY_KO[d] + '요일 ' + esc(it.title) + (off ? ' 제외됨' : ' 적용') + '" title="' + FD.DAY_KO[d] + '요일 · 누르면 적용/제외">' + FD.DAY_KO[d] + '</button>';
+    }).join('');
+    const exd = settingsUI.exDay || settingsUI.dayKey || FD.dayKeyOfDate(new Date());
+    const dayChips = FD.DAY_KEYS.map(d => '<button type="button" class="kchip mday ex-dchip' + (d === exd ? ' on' : '') + '" data-ex-setday="' + d + '">' + FD.DAY_KO[d] + '</button>').join('');
+    return '<div class="ex-card" data-exid="' + esc(it.id) + '" data-kid="' + esc(kid.id) + '" data-sec="' + sec + '">' +
+      '<div class="ex-chead"><span class="ex-tag ' + (sec === 'morning' ? 'mor' : 'eve') + '">' + (sec === 'morning' ? '아침' : '저녁') + '</span><b class="ex-ctitle">' + esc(it.title) + '</b><span class="ex-cmeta">' + esc(it.time) + ' · ' + (+it.min || 0) + '분</span></div>' +
+      '<div class="ex-pills" role="group" aria-label="' + esc(it.title) + ' 요일별 적용/제외">' + pills + '</div>' +
+      '<details class="ex-detail"><summary>그 요일만 시간·제목 바꾸기</summary><div class="ex-detail-in">' +
+        '<div class="chip-row day-chips">' + dayChips + '</div>' +
+        exRowHTML(kid, it, exd) +
+      '</div></details>' +
+      '</div>';
+  }
+
+  /* V1.6 (sw v24) · 부모 설정 '아빠' 탭 — 메인 카드 [편집] 모달과 같은 state.family.dadSchedule */
+  function settingsDadHTML() {
+    const list = dadList();
+    let h = '<div class="panel" data-panel="dad"><h3>' + FD.icon('dad', 18) + ' 아빠 일정 <small>' + list.length + ' / 6개 · 메인 보드 [아빠 일정] 카드와 같은 데이터</small></h3>' +
+      '<p class="note">오늘 아빠 일정을 짧게 적어 두면 왼쪽 <b>아빠 일정</b> 칸에 바로 보여요. (예: <b>출근 07:40</b> · <b>귀가 18:30</b> · <b>당직</b>)</p>';
+    h += '<div class="ed-list dad-tab-list">' + (list.length ? list.map(it => '<div class="ed-row dad-tab-row" data-dadid="' + esc(it.id) + '">' +
+      '<input type="text" maxlength="24" value="' + esc(it.text) + '" data-dadf="text" data-dadid="' + esc(it.id) + '" placeholder="예: 출근 07:40" aria-label="아빠 일정">' +
+      '<button type="button" class="ed-del" data-dad-del="' + esc(it.id) + '" aria-label="' + esc(it.text) + ' 삭제">✕</button></div>').join('')
+      : '<p class="note">아직 일정이 없어요. 아래에 적거나 빠른 칩을 눌러 추가해 보세요.</p>') + '</div>';
+    h += '<div class="dad-add-row"><input id="dadTabInput" type="text" maxlength="24" placeholder="예: 출근 07:40"><button type="button" class="btn btn-soft btn-sm" data-dad-tab-add>' + FD.icon('plus', 12) + ' 추가</button></div>';
+    h += '<div class="dad-presets">' + DAD_PRESETS.map(t => '<button type="button" class="dad-chip" data-dad-tab-preset="' + esc(t) + '">+ ' + esc(t) + '</button>').join('') + '</div>';
+    h += '<p class="note">메인 화면 <b>아빠 일정 [편집]</b> 모달과 같은 내용이에요. 한쪽에서 고치면 다른 쪽에도 바로 보여요.</p></div>';
+    return h;
+  }
+  function saveDadTab(list) {
+    const now = Date.now();
+    state.family.dadSchedule = (list || []).map(it => ({ id: it.id, text: String(it.text).slice(0, 24) }));
+    state.family.dadScheduleU = now;
+    state.family.u = now;
+    touch(); renderDadPanel(); renderSettingsTab(true);
+  }
+  function addDadTabText(text) {
+    const list = dadList();
+    const v = String(text || '').trim().slice(0, 24);
+    if (!v) return false;
+    if (list.length >= 6) { toast('아빠 일정은 최대 6개까지 넣을 수 있어요'); return false; }
+    list.push({ id: uid('dad'), text: v });
+    saveDadTab(list);
+    return true;
+  }
+
   function settingsKidsHTML() {
     if (!settingsUI.kidId || !state.kids.some(k => k.id === settingsUI.kidId)) settingsUI.kidId = state.kids[0] ? state.kids[0].id : null;
     const kid = kidById(settingsUI.kidId);
@@ -3138,12 +3436,10 @@
       '</div>';
 
     const plan = kid.plan || FD.newPlan();
-    const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode);
+    const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode, state.family);
 
-    // 🗓️ 일정 모드 (자동 · 평일 · 주말 · 방학)
-    h += '<div class="panel" data-panel="mode"><h3>' + FD.icon('calendar', 18) + ' 일정 모드 <small>토·일은 자동으로 주말 모드</small></h3><div class="chip-row">' +
-      FD.MODES.map(m => '<button type="button" class="kchip mode-chip' + (state.settings.scheduleMode === m ? ' on' : '') + '" data-set-mode="' + m + '">' + (m === 'auto' ? '자동 (요일대로)' : FD.MODE_KO[m]) + '</button>').join('') +
-      '</div><p class="note">오늘 적용: <b>' + esc(modeInfo.label) + '</b><br>오늘의 하루 루틴 = 아침(요일 예외 반영) + 요일 루틴 + 저녁(요일 예외 반영) + 그 날짜 임시 일정</p></div>';
+    // 🗓️ 가족 일정 모드 (자동 · 평일 · 주말 · 방학) + 방학 기간 · 공휴일·휴교일
+    h += scheduleModePanelHTML('kids');
 
     // ① 아침 루틴 · ② 저녁 루틴 (매일 공통)
     ['morning', 'evening'].forEach(sec => {
@@ -3162,12 +3458,12 @@
       '<div class="ed-list">' + dayList.map(it => planItemRowHTML(kid, it, 'day', dk)).join('') + '</div>' +
       '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="day" data-day="' + dk + '">' + FD.icon('plus', 13) + ' ' + FD.DAY_KO[dk] + '요일 루틴 추가</button></div></div>';
 
-    // ✎ 요일 예외 (아침·저녁 공통 루틴을 이 요일만 변경/제외)
-    const common = (plan.morning || []).concat(plan.evening || []);
-    h += '<div class="panel" data-panel="exceptions"><h3>' + FD.icon('pencil', 18) + ' ' + FD.DAY_KO[dk] + '요일 아침·저녁 예외 <small>그 요일만 바꾸거나 제외</small></h3>' +
-      (common.length ? '<div class="ed-list">' + common.map(it => exRowHTML(kid, it, dk)).join('') + '</div>'
-        : '<p class="note">아침·저녁 공통 루틴을 먼저 추가하면, 이 요일에만 시간/제목/분을 바꾸거나 제외할 수 있어요.</p>') +
-      '<p class="note">여기서 바꾸면 그 요일에만 적용되고 다른 요일은 그대로예요. ↺ 를 누르면 이 요일 예외가 지워져요.</p></div>';
+    // ✎ 아침·저녁 공통 루틴 — [월~일] 요일 알약으로 적용/제외 체크 (기존 예외 데이터 호환)
+    const common = (plan.morning || []).map(it => ({ it: it, sec: 'morning' })).concat((plan.evening || []).map(it => ({ it: it, sec: 'evening' })));
+    h += '<div class="panel" data-panel="exceptions"><h3>' + FD.icon('pencil', 18) + ' 아침·저녁 공통 루틴 요일 체크 <small>요일 알약을 눌러 적용 / 제외</small></h3>' +
+      (common.length ? '<div class="ex-cards">' + common.map(o => exCardHTML(kid, o.it, o.sec)).join('') + '</div>'
+        : '<p class="note">아침·저녁 공통 루틴을 먼저 추가하면, 각 루틴이 어느 요일에 적용/제외되는지 요일 알약으로 한눈에 켜고 끌 수 있어요.</p>') +
+      '<p class="note">초록 알약 = 그 요일 적용, 빈 알약 = 제외. 요일 알약을 누르면 그 요일만 빼거나 다시 켜요. <b>그 요일만 시간·제목 바꾸기</b>를 펼치면 시간·제목·분을 그 요일만 바꿀 수 있어요.</p></div>';
 
     // ④ 방학 루틴
     const vac = plan.vacation || [];
@@ -3194,14 +3490,34 @@
       '<div class="panel-foot"><button type="button" class="btn btn-sm btn-danger-soft" data-del-kid="' + esc(kid.id) + '"' + (state.kids.length <= 1 ? ' disabled' : '') + '>이 아이 삭제</button></div></div>';
 
     const supRows = (state.supplies && state.supplies[kid.id]) || [];
-    h += '<div class="panel" id="settingsSupplies"><h3>' + FD.icon('backpack', 18) + ' 하루일정&amp;준비물 줄 <small>' + supRows.length + '개 · 줄 이름과 월~일 내용</small></h3><div class="ed-list">' +
-      supRows.map(r => '<div class="ed-row sup-ed" data-spid="' + esc(r.id) + '">' +
-        '<input type="text" maxlength="12" value="' + esc(r.label) + '" data-spf="label" data-kid="' + esc(kid.id) + '" data-spid="' + esc(r.id) + '" placeholder="줄 이름" aria-label="줄 이름">' +
-        SUPPLY_DAYS.map(d => '<input type="text" maxlength="24" value="' + esc(r[d] || '') + '" data-spf="' + d + '" data-kid="' + esc(kid.id) + '" data-spid="' + esc(r.id) + '" placeholder="' + SUPPLY_DAY_KO[d] + '" aria-label="' + SUPPLY_DAY_KO[d] + '요일">').join('') +
-        '<button type="button" class="ed-del" data-del-srow="' + esc(r.id) + '" data-kid="' + esc(kid.id) + '" aria-label="' + esc(r.label) + ' 줄 삭제"' + (supRows.length <= 1 ? ' disabled' : '') + '>✕</button>' +
-      '</div>').join('') +
-      '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-srow>' + FD.icon('plus', 13) + ' 준비물 줄 추가</button></div>' +
-      '<p class="note">메인 보드 표에서 줄 이름 배지·칸을 눌러 바로 수정할 수 있고, 줄 추가·삭제는 여기 부모 설정에서 해요.</p></div>';
+    const bokRow = supRows.find(r => supMatchKind(r, 'bok')) || null;
+    const junRow = supRows.find(r => supMatchKind(r, 'jun') && r !== bokRow) || null;
+    const extraRows = supRows.filter(r => r !== bokRow && r !== junRow);
+    const todayDk = FD.dayKeyOfDate(new Date());
+    h += '<div class="panel" id="settingsSupplies"><h3>' + FD.icon('backpack', 18) + ' 복장 &amp; 준비물 <small>월~일 7일 세로 표 · 복장 1줄 · 준비물 여러 줄</small></h3>';
+    if (bokRow || junRow) {
+      h += '<div class="sup7" data-kid="' + esc(kid.id) + '"><div class="sup7-head"><span class="sup7-dayh">요일</span><span class="sup7-bokh">복장</span><span class="sup7-junh">준비물</span></div>';
+      SUPPLY_DAYS.forEach(d => {
+        h += '<div class="sup7-row' + (d === todayDk ? ' today' : '') + '" data-sup7-day="' + d + '">' +
+          '<span class="sup7-day">' + SUPPLY_DAY_KO[d] + '</span>' +
+          (bokRow ? '<input type="text" class="sup7-bok" maxlength="24" value="' + esc(bokRow[d] || '') + '" placeholder="예: 체육복" data-spf="' + d + '" data-kid="' + esc(kid.id) + '" data-spid="' + esc(bokRow.id) + '" aria-label="' + SUPPLY_DAY_KO[d] + '요일 복장">' : '<span class="sup7-miss">복장 줄 없음</span>') +
+          (junRow ? '<textarea class="sup7-jun" rows="2" maxlength="80" placeholder="예: 줄넘기 · 물통" data-spf="' + d + '" data-kid="' + esc(kid.id) + '" data-spid="' + esc(junRow.id) + '" aria-label="' + SUPPLY_DAY_KO[d] + '요일 준비물">' + esc(junRow[d] || '') + '</textarea>' : '<span class="sup7-miss">준비물 줄 없음</span>') +
+          '</div>';
+      });
+      h += '</div>';
+    } else {
+      h += '<p class="note">복장·준비물 줄이 아직 없어요.</p>';
+    }
+    if (extraRows.length) {
+      h += '<details class="sup7-extra"><summary>기타 줄 보존 <small>' + extraRows.length + '개 · ' + esc(extraRows.map(r => r.label).join(' · ')) + '</small></summary><div class="ed-list">' +
+        extraRows.map(r => '<div class="ed-row sup-ed" data-spid="' + esc(r.id) + '">' +
+          '<input type="text" maxlength="12" value="' + esc(r.label) + '" data-spf="label" data-kid="' + esc(kid.id) + '" data-spid="' + esc(r.id) + '" placeholder="줄 이름" aria-label="줄 이름">' +
+          SUPPLY_DAYS.map(d => '<input type="text" maxlength="24" value="' + esc(r[d] || '') + '" data-spf="' + d + '" data-kid="' + esc(kid.id) + '" data-spid="' + esc(r.id) + '" placeholder="' + SUPPLY_DAY_KO[d] + '" aria-label="' + SUPPLY_DAY_KO[d] + '요일">').join('') +
+          '<button type="button" class="ed-del" data-del-srow="' + esc(r.id) + '" data-kid="' + esc(kid.id) + '" aria-label="' + esc(r.label) + ' 줄 삭제">✕</button>' +
+        '</div>').join('') + '</div></details>';
+    }
+    h += '<div><button type="button" class="btn btn-soft btn-sm" data-add-srow>' + FD.icon('plus', 13) + ' 준비물 줄 추가</button></div>' +
+      '<p class="note">월~일 세로 7행에서 복장(1줄)과 준비물(여러 줄)을 바로 적어요. 메인 보드 카드·7일 표에 그대로 반영되고, 학교일정·학원처럼 다른 줄은 지우지 않고 위 <b>기타 줄 보존</b>에 그대로 남아 있어요.</p></div>';
     return h;
   }
 
@@ -3224,7 +3540,8 @@
 
   function settingsFamilyHTML() {
     const f = state.family;
-    let h = '<div class="panel"><h3>' + FD.icon('basket', 18) + ' 이번 주 메모 · 준비물</h3>' +
+    let h = scheduleModePanelHTML('family');
+    h += '<div class="panel"><h3>' + FD.icon('basket', 18) + ' 이번 주 메모 · 준비물</h3>' +
       '<textarea rows="2" maxlength="200" data-ff="memo" placeholder="예: 수요일 체육복 · 금요일 도서관 책 반납">' + esc(f.memo || '') + '</textarea>' +
       '<p class="note">가로 화면 맨 아래 가족 바에, 세로 화면 「가족」 탭에 크게 보여요.</p></div>';
     h += '<div class="panel"><h3>' + FD.icon('hourglass', 18) + ' D-day <small>' + f.ddays.length + '개</small></h3><div class="ed-list">' +
@@ -3348,9 +3665,34 @@
       const row = supRowRef(d.kid, d.spid);
       if (row) {
         if (d.spf === 'label') { row.label = String(t.value || '').trim().slice(0, 12) || '메모'; row.labelU = nowTs; row.u = nowTs; }
-        else if (SUPPLY_DAYS.indexOf(d.spf) >= 0) { row[d.spf] = String(t.value || '').trim().slice(0, 24); row.du = row.du || {}; row.du[d.spf] = nowTs; row.u = nowTs; }
+        else if (SUPPLY_DAYS.indexOf(d.spf) >= 0) { row[d.spf] = String(t.value || '').trim().slice(0, 80); row.du = row.du || {}; row.du[d.spf] = nowTs; row.u = nowTs; }
         return true;
       }
+    } else if (d.vf !== undefined) {
+      const rs = Array.isArray(state.family.vacationRanges) ? state.family.vacationRanges : (state.family.vacationRanges = []);
+      const r = rs.find(x => x.id === d.vid); if (!r) return false;
+      if (d.vf === 'label') r.label = String(t.value || '').trim().slice(0, 12) || '방학';
+      else if (d.vf === 'start' || d.vf === 'end') {
+        const v = String(t.value || '').slice(0, 10);
+        if (!FD.validDateKey(v)) return false;
+        r[d.vf] = v;
+        if (r.start && r.end && r.start > r.end) { const tmp = r.start; r.start = r.end; r.end = tmp; }
+      }
+      state.family.vacationRangesU = nowTs; state.family.u = nowTs;
+      return true;
+    } else if (d.hf !== undefined) {
+      const hs = Array.isArray(state.family.holidays) ? state.family.holidays : (state.family.holidays = []);
+      const x = hs.find(y => y.id === d.hid); if (!x) return false;
+      if (d.hf === 'date') { const v = String(t.value || '').slice(0, 10); if (!FD.validDateKey(v)) return false; x.date = v; }
+      else if (d.hf === 'label') x.label = String(t.value || '').trim().slice(0, 16);
+      state.family.holidaysU = nowTs; state.family.u = nowTs;
+      return true;
+    } else if (d.dadf !== undefined) {
+      const arr = state.family.dadSchedule || [];
+      const raw = arr.find(x => x.id === d.dadid); if (!raw) return false;
+      raw.text = String(t.value || '').trim().slice(0, 24);
+      state.family.dadScheduleU = nowTs; state.family.u = nowTs;
+      return true;
     } else if (d.mf !== undefined) {
       const it = state.momItems.find(y => y.id === d.mid);
       if (it) {
@@ -3442,11 +3784,14 @@
           s: (k.schedule || []).map(x => [x.time, x.text])
         };
       }),
-      f: { m: f.memo || '', mu: +f.memoU || 0, cm: f.cheer || '', cu: +f.cheerU || 0, d: (f.ddays || []).map(x => [x.emoji || '📌', x.label, x.date, +x.u || 0]) },
+      f: { m: f.memo || '', mu: +f.memoU || 0, cm: f.cheer || '', cu: +f.cheerU || 0, d: (f.ddays || []).map(x => [x.emoji || '📌', x.label, x.date, +x.u || 0]),
+        wh: [0, 1, 2, 3, 4, 5, 6].map(i => String((f.weeklyHighlights || {})[i] || '')), whu: +f.weeklyHighlightsU || 0,
+        vr: (f.vacationRanges || []).map(x => [x.start, x.end, x.label || '']), vru: +f.vacationRangesU || 0,
+        hd: (f.holidays || []).map(x => [x.date, x.label || '']), hdu: +f.holidaysU || 0 },
       mom: state.momItems.map(x => [
         x.time, x.title, x.category, Math.max(0, Math.round(+x.remindBefore || 0)),
         x.repeatDays === 'all' ? 'a' : (Array.isArray(x.repeatDays) ? x.repeatDays.join('') : 'a'),
-        x.note || '', x.doneOn || '', +x.u || 0
+        x.note || '', x.doneOn || '', +x.u || 0, x.date || ''
       ]),
       sp: state.kids.map(k => (state.supplies[k.id] || []).map(r => [r.id, r.label, r.mon || '', r.tue || '', r.wed || '', r.thu || '', r.fri || '', r.sat || '', r.sun || '', +r.u || 0, r.du || 0, +r.labelU || 0])),
       st: {
@@ -3528,11 +3873,24 @@
     out.family.cheerU = +((o.f && o.f.cu) || 0);
     out.family.u = +((o.f && o.f.u) || 0);
     out.family.ddays = ((o.f && o.f.d) || []).map(x => ({ id: uid('d'), emoji: String(x[0] || '📌').slice(0, 4), label: String(x[1] || '기념일').slice(0, 24), date: String(x[2] || ''), u: +x[3] || 0 }));
+    if (o.f && Array.isArray(o.f.wh)) {
+      out.family.weeklyHighlights = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
+      for (let i = 0; i < 7; i++) out.family.weeklyHighlights[i] = String(o.f.wh[i] || '').slice(0, 16);
+      out.family.weeklyHighlightsU = +o.f.whu || 0;
+    }
+    if (o.f && Array.isArray(o.f.vr)) {
+      out.family.vacationRanges = o.f.vr.map(x => ({ id: uid('vr'), start: String(x[0] || ''), end: String(x[1] || ''), label: String(x[2] || '방학') }));
+      out.family.vacationRangesU = +o.f.vru || 0;
+    }
+    if (o.f && Array.isArray(o.f.hd)) {
+      out.family.holidays = o.f.hd.map(x => ({ id: uid('hol'), date: String(x[0] || ''), label: String(x[1] || '') }));
+      out.family.holidaysU = +o.f.hdu || 0;
+    }
     // 👩 엄마 일정
     if (Array.isArray(o.mom)) {
       out.momItems = o.mom.map(x => {
         const rd = (x[4] === 'a' || x[4] === undefined || x[4] === null) ? 'all' : String(x[4]).split('').map(Number).filter(n => n >= 0 && n <= 6);
-        return normMomItem({ time: x[0], title: x[1], category: x[2], remindBefore: x[3], repeatDays: rd, note: x[5], done: !!x[6], doneOn: x[6] || null, u: +x[7] || 0 });
+        return normMomItem({ time: x[0], title: x[1], category: x[2], remindBefore: x[3], repeatDays: rd, note: x[5], done: !!x[6], doneOn: x[6] || null, u: +x[7] || 0, date: x[8] || '' });
       });
     } else {
       out.momItems = makeDefaultState().momItems;
@@ -4053,11 +4411,12 @@
     const minKey = tk + ' ' + now.getHours() + ':' + now.getMinutes();
     if (minKey !== lastMinKey) { lastMinKey = minKey; rerender = true; }
     if (rerender) {
-      renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar();
+      renderBoard(); renderWeekBar(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar();
       const spEl = $('#suppliesPanel');
       if (spEl && !supEdit) {
         const autoKey = supAutoTarget(now).dateKey;
-        if (spEl.dataset.daykey !== tk || spEl.dataset.scheduleMode !== state.settings.scheduleMode || spEl.dataset.autoday !== autoKey) renderSupplies();
+        const miNow = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
+        if (spEl.dataset.daykey !== tk || spEl.dataset.scheduleMode !== state.settings.scheduleMode || spEl.dataset.modeLabel !== miNow.label || spEl.dataset.autoday !== autoKey) renderSupplies();
       }
     }
 
@@ -4164,6 +4523,28 @@
       if (e.target && e.target.closest && (e.target.closest('#layoutPop') || e.target.closest('#btnLayout'))) return;
       setLayoutPop(false);
     });
+    // V1.6 (sw v24): 주간 일정 7칸 바 — 아이 모드 읽기 전용(탭 무시) · 엄마 모드 탭 → 편집 모달
+    const wbar = $('#weekBar');
+    if (wbar) wbar.addEventListener('click', (e) => {
+      if (!isMomMode()) return;
+      const c = e.target.closest ? e.target.closest('[data-wb-day]') : null;
+      if (!c) return;
+      openWeekModal();
+    });
+    const weekM = $('#weekModal');
+    if (weekM) {
+      weekM.addEventListener('click', (e) => {
+        if (e.target === weekM || (e.target && e.target.id === 'weekClose')) { closeWeekModal(); return; }
+        const b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+        if (b.dataset.wkCancel !== undefined) { closeWeekModal(); return; }
+        if (b.dataset.wkClear !== undefined) { $$('#weekBody [data-wk-day]').forEach(i => { i.value = ''; }); const f = $('#weekBody [data-wk-day]'); if (f) { try { f.focus(); } catch (er) {} } return; }
+        if (b.dataset.wkSave !== undefined) { saveWeekModal(); return; }
+      });
+      weekM.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.wkDay !== undefined) { e.preventDefault(); saveWeekModal(); }
+      });
+    }
+
     // 메모·편지·응원한줄 배너 → 입력 모달
     const cbar = $('#calloutBar');
     if (cbar) cbar.addEventListener('click', () => openCheerModal());
@@ -4310,9 +4691,24 @@
     $('#momPanel').addEventListener('click', momClick);
     const momTodayEl = $('#momTodayPanel');
     if (momTodayEl) momTodayEl.addEventListener('click', (e) => {
+      /* V1.6 (sw v24): 전체 보기 → 아이 화면과 섞지 않고 엄마 체크리스트 전체 모달만 연다 */
       const allB = e.target.closest('[data-mt-all]');
-      if (allB) { setMode('mom'); return; }   // 전체 보기 → 기존 엄마 일정 화면
+      if (allB) { openMomChecklistModal('today'); return; }
+      const moreB = e.target.closest('[data-mt-more]');
+      if (moreB) { openMomChecklistModal('today'); return; }
       momClick(e);
+    });
+    const mcModalEl = $('#momChecklistModal');
+    if (mcModalEl) mcModalEl.addEventListener('click', (e) => {
+      if (e.target === mcModalEl || (e.target && e.target.id === 'momListClose')) { closeMomChecklistModal(); return; }
+      const fb = e.target.closest ? e.target.closest('[data-ml-filter]') : null;
+      if (fb) { momListFilter = fb.dataset.mlFilter === 'all' ? 'all' : 'today'; renderMomChecklistModal(); return; }
+      const mb = e.target.closest ? e.target.closest('button') : null;
+      if (!mb) return;
+      const md = mb.dataset;
+      if (md.momDone) { toggleMomDone(md.momDone); return; }
+      if (md.momEdit) { openMomEdit(md.momEdit); return; }
+      if (md.momAdd !== undefined) { openMomEdit(null); return; }
     });
 
     // 24h 동그리 시계 상세 팝오버
@@ -4351,6 +4747,18 @@
     meb.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const d = b.dataset;
+      if (d.momDquick !== undefined) {
+        const dinp = meb.querySelector('[data-mf="date"]');
+        if (dinp) {
+          const nowD = new Date();
+          if (d.momDquick === 'today') dinp.value = todayKey(nowD);
+          else if (d.momDquick === 'tom') dinp.value = todayKey(FD.addDays(nowD, 1));
+          else dinp.value = '';
+        }
+        $$('.mom-date-quick [data-mom-dquick]', meb).forEach(x => x.classList.toggle('on', x === b && d.momDquick !== 'clear'));
+        const desc = $('#momEditDesc'); if (desc) desc.innerHTML = FD.icon('bell', 12) + ' ' + esc(momEditDesc());
+        return;
+      }
       if (d.momQuick !== undefined) {
         const inp = meb.querySelector('[data-mf="remindBefore"]');
         if (inp) inp.value = d.momQuick;
@@ -4505,6 +4913,8 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (supModalOpen) { supModalOpen = false; renderSupplies(); return; }
+        const wmEsc = $('#weekModal'); if (wmEsc && !wmEsc.hidden) { closeWeekModal(); return; }
+        const mcmEsc = $('#momChecklistModal'); if (mcmEsc && !mcmEsc.hidden) { closeMomChecklistModal(); return; }
         const lm = $('#learnModal'); if (lm && !lm.hidden) { closeLearnModal(); return; }
         const dm = $('#dadModal'); if (dm && !dm.hidden) { closeDadModal(); return; }
         const cm = $('#cheerModal'); if (cm && !cm.hidden) { closeCheerModal(); return; }
@@ -4538,10 +4948,17 @@
         return;
       }
       if (t.dataset && t.dataset.tempDate !== undefined) { settingsUI.tempDate = t.value || todayKey(); renderSettingsTab(true); return; }
+      if (t.dataset && t.dataset.dadf === 'text') {
+        if (!handleSettingValue(t)) return;
+        state.family.dadSchedule = (state.family.dadSchedule || []).filter(x => String(x.text || '').trim());
+        state.family.dadScheduleU = Date.now();
+        touch(); renderDadPanel(); renderSettingsTab(true);
+        return;
+      }
       if (!handleSettingValue(t)) return;
       touch();
       softRefresh();
-      if (t.tagName === 'SELECT' || t.type === 'checkbox') renderSettingsTab(true);
+      if (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date') renderSettingsTab(true);
     });
 
     body.addEventListener('click', async (e) => {
@@ -4601,6 +5018,43 @@
         toast('🗓️ ' + (d.setMode === 'auto' ? '자동 모드' : FD.MODE_KO[d.setMode]) + '로 바꿨어요');
         return;
       }
+      if (d.addVac !== undefined) {
+        const rs = Array.isArray(state.family.vacationRanges) ? state.family.vacationRanges : (state.family.vacationRanges = []);
+        if (rs.length >= 10) { toast('방학 기간은 최대 10개까지예요'); return; }
+        const n0 = new Date();
+        rs.push({ id: uid('vr'), start: todayKey(n0), end: todayKey(FD.addDays(n0, 14)), label: '방학' });
+        state.family.vacationRangesU = Date.now(); state.family.u = Date.now();
+        touch(); softRefresh(); renderSettingsTab(true); toast('방학 기간을 추가했어요. 시작일·종료일을 정해 주세요'); return;
+      }
+      if (d.delVac) {
+        state.family.vacationRanges = (state.family.vacationRanges || []).filter(x => x.id !== d.delVac);
+        state.family.vacationRangesU = Date.now(); state.family.u = Date.now();
+        touch(); softRefresh(); renderSettingsTab(true); toast('방학 기간을 지웠어요'); return;
+      }
+      if (d.addHol !== undefined) {
+        const hs = Array.isArray(state.family.holidays) ? state.family.holidays : (state.family.holidays = []);
+        if (hs.length >= 40) { toast('공휴일은 최대 40개까지예요'); return; }
+        hs.push({ id: uid('hol'), date: todayKey(FD.addDays(new Date(), 1)), label: '공휴일' });
+        state.family.holidaysU = Date.now(); state.family.u = Date.now();
+        touch(); softRefresh(); renderSettingsTab(true); toast('공휴일 · 휴교일을 추가했어요. 날짜와 이름을 정해 주세요'); return;
+      }
+      if (d.delHol) {
+        state.family.holidays = (state.family.holidays || []).filter(x => x.id !== d.delHol);
+        state.family.holidaysU = Date.now(); state.family.u = Date.now();
+        touch(); softRefresh(); renderSettingsTab(true); toast('공휴일을 지웠어요'); return;
+      }
+      if (d.exToggle) { toggleExDay(d.kid, d.exToggle, d.exday); return; }
+      if (d.exSetday) { settingsUI.exDay = d.exSetday; renderSettingsTab(true); return; }
+      if (d.dadDel) {
+        const arr = (state.family.dadSchedule || []).filter(x => x.id !== d.dadDel);
+        saveDadTab(arr); toast('아빠 일정을 삭제했어요'); return;
+      }
+      if (d.dadTabAdd !== undefined) {
+        const inp = $('#dadTabInput');
+        if (inp && addDadTabText(inp.value)) inp.value = '';
+        return;
+      }
+      if (d.dadTabPreset !== undefined) { addDadTabText(d.dadTabPreset); return; }
       if (d.addRoutine !== undefined) {
         const k = kidById(kidId); if (!k) return;
         const sec = d.addRoutine || 'day';
@@ -4761,6 +5215,7 @@
     // 설정 > 방 코드 입력칸에서 Enter → 연결
     body.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target && e.target.id === 'syncRoomInput') { e.preventDefault(); syncConnectRoom(e.target.value); }
+      if (e.key === 'Enter' && e.target && e.target.id === 'dadTabInput') { e.preventDefault(); if (addDadTabText(e.target.value)) e.target.value = ''; }
     });
 
     // 입력칸 편집을 마치면 보류해 둔 원격 변경을 반영

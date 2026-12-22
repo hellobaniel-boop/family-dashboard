@@ -5,7 +5,7 @@
    - 그 밖의 같은 출처 파일은 캐시 우선 → 빠르게 뜸
    - 날씨(Open-Meteo)·클라우드 동기화(Firebase) 같은 외부 요청은 그대로 통과
 */
-const VERSION = 'v23';
+const VERSION = 'v24';
 const CACHE = 'family-dash-' + VERSION;
 const CORE = [
   './',

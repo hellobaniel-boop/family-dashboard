@@ -39,6 +39,9 @@
     </div>
   </header>
 
+  <!-- V1.6 (sw v24) · 주간 일정 가로 7칸 바 (월~일 · 오늘 요일 버터 하이라이트) -->
+  <div class="weekbar" id="weekBar" role="group" aria-label="이번 주 일정"></div>
+
   <div class="callout memobanner" id="calloutBar" role="status" aria-live="polite" title="눌러서 메모·편지·응원한줄 쓰기">
     <span class="cb-label"><span data-ico="mail" data-isize="13"></span> 메모 · 편지 · 응원한줄</span>
     <span id="calloutText">오늘도 우리 가족 화이팅! 하고 싶은 말이나 응원 한 줄을 남겨 보세요</span>
@@ -80,6 +83,14 @@
   <div class="modal-card cheer-modal-card" role="dialog" aria-modal="true" aria-labelledby="cheerTitle">
     <header class="modal-head"><h2 id="cheerTitle"><span data-ico="mail" data-isize="20"></span> 메모 · 편지 · 응원한줄</h2><button class="modal-close" id="cheerClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="cheerBody"></div>
+  </div>
+</div>
+
+<!-- V1.6 (sw v24) · 주간 일정 편집 모달 (엄마 모드 · 월~일 7줄 한꺼번에) -->
+<div class="modal" id="weekModal" hidden>
+  <div class="modal-card week-modal-card" role="dialog" aria-modal="true" aria-labelledby="weekTitle">
+    <header class="modal-head week-head"><h2 id="weekTitle"><span data-ico="calendar" data-isize="20"></span> 주간 일정</h2><button class="modal-close" id="weekClose" type="button" aria-label="닫기">✕</button></header>
+    <div class="modal-body" id="weekBody"></div>
   </div>
 </div>
 
@@ -132,7 +143,8 @@
       <button class="modal-close" id="settingsClose" type="button" aria-label="닫기">✕</button>
     </header>
     <nav class="settings-tabs" id="settingsTabs" aria-label="설정 구역">
-      <button type="button" data-stab="kids" class="on"><span class="st-ico" data-ico="kid"></span>아이·루틴</button>
+      <button type="button" data-stab="kids" class="on"><span class="st-ico" data-ico="kid"></span>아이 루틴</button>
+      <button type="button" data-stab="dad"><span class="st-ico" data-ico="dad"></span>아빠</button>
       <button type="button" data-stab="mom"><span class="st-ico" data-ico="mom"></span>엄마</button>
       <button type="button" data-stab="family"><span class="st-ico" data-ico="home"></span>가족</button>
       <button type="button" data-stab="sync"><span class="st-ico" data-ico="sync"></span>백업</button>
@@ -140,6 +152,17 @@
       <button type="button" data-stab="display"><span class="st-ico" data-ico="palette"></span>화면·소리</button>
     </nav>
     <div class="modal-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- V1.6 (sw v24) · 엄마 체크리스트 전체 보기 전용 모달 (아이 화면과 섞지 않고 엄마 항목만) -->
+<div class="modal" id="momChecklistModal" hidden>
+  <div class="modal-card momlist-modal-card" role="dialog" aria-modal="true" aria-labelledby="momListTitle">
+    <header class="modal-head momlist-head">
+      <h2 id="momListTitle"><span data-ico="mom" data-isize="20"></span> 엄마 체크리스트 <span class="momlist-sum" id="momListSum"></span></h2>
+      <button class="modal-close" id="momListClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body" id="momListBody"></div>
   </div>
 </div>
 

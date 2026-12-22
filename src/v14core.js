@@ -63,6 +63,25 @@
   function keyOfDay(kid, key) { return kid + '|' + key; }
   function shortMD(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
 
+  /* V1.6 (sw v24): 방학 기간 · 공휴일/휴교일 자동 모드 helpers (날짜 키는 'YYYY-MM-DD' 문자열 비교) */
+  function validDateKey(k) { return /^\d{4}-\d{2}-\d{2}$/.test(String(k || '')); }
+  function vacationRangeOn(dateKey, family) {
+    var rs = (family && Array.isArray(family.vacationRanges)) ? family.vacationRanges : [];
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i] || {};
+      if (validDateKey(r.start) && validDateKey(r.end) && dateKey >= r.start && dateKey <= r.end) return r;
+    }
+    return null;
+  }
+  function holidayOn(dateKey, family) {
+    var hs = (family && Array.isArray(family.holidays)) ? family.holidays : [];
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i] || {};
+      if (h.date === dateKey) return h;
+    }
+    return null;
+  }
+
   /* 이번 주 월요일 시작 7일 (표: 월~일) */
   function weekDates(now) {
     now = now || new Date();
@@ -256,6 +275,36 @@
     }
     st.family.dadSchedule = dschOut;
     st.family.dadScheduleU = +st.family.dadScheduleU || 0;
+    /* V1.6 (sw v24): 주간 일정 7칸(요일 key 0=일..6=토) · 방학 기간 · 공휴일/휴교일 */
+    var whSrc = (st.family.weeklyHighlights && typeof st.family.weeklyHighlights === 'object') ? st.family.weeklyHighlights : {};
+    var whOut = {};
+    for (var wi = 0; wi < 7; wi++) {
+      var wv = whSrc[String(wi)];
+      whOut[String(wi)] = trimStr(String(wv == null ? '' : wv)).slice(0, 16);
+    }
+    st.family.weeklyHighlights = whOut;
+    st.family.weeklyHighlightsU = +st.family.weeklyHighlightsU || 0;
+    var vrSrc = Array.isArray(st.family.vacationRanges) ? st.family.vacationRanges : [];
+    var vrOut = [];
+    for (var vi = 0; vi < vrSrc.length && vrOut.length < 10; vi++) {
+      var v0 = vrSrc[vi] || {};
+      var vs = String(v0.start || '').slice(0, 10), ve = String(v0.end || '').slice(0, 10);
+      if (!validDateKey(vs) || !validDateKey(ve)) continue;
+      if (vs > ve) { var vtmp = vs; vs = ve; ve = vtmp; }
+      vrOut.push({ id: v0.id || randId('vr'), start: vs, end: ve, label: trimStr(String(v0.label == null ? '' : v0.label)).slice(0, 12) || '방학' });
+    }
+    st.family.vacationRanges = vrOut;
+    st.family.vacationRangesU = +st.family.vacationRangesU || 0;
+    var holSrc = Array.isArray(st.family.holidays) ? st.family.holidays : [];
+    var holOut = [];
+    for (var hi = 0; hi < holSrc.length && holOut.length < 40; hi++) {
+      var h0 = holSrc[hi] || {};
+      var hd = String(h0.date || '').slice(0, 10);
+      if (!validDateKey(hd)) continue;
+      holOut.push({ id: h0.id || randId('hol'), date: hd, label: trimStr(String(h0.label == null ? '' : h0.label)).slice(0, 16) });
+    }
+    st.family.holidays = holOut;
+    st.family.holidaysU = +st.family.holidaysU || 0;
     if (MODES.indexOf(st.settings && st.settings.scheduleMode) < 0) {
       if (st.settings) st.settings.scheduleMode = 'auto';
     }
@@ -264,14 +313,23 @@
   }
 
   /* ---------------- 모드 · 하루 합성 ---------------- */
-  function resolveMode(dateKey, modeSetting) {
+  function resolveMode(dateKey, modeSetting, family) {
     var d = dateFromKey(dateKey);
     var isWeekend = (d.getDay() === 0 || d.getDay() === 6);
     var setting = MODES.indexOf(modeSetting) >= 0 ? modeSetting : 'auto';
     if (setting === 'auto') {
-      return { setting: 'auto', mode: isWeekend ? 'weekend' : 'weekday', auto: true, isWeekend: isWeekend, label: (isWeekend ? '주말' : '평일') };
+      /* V1.6 (sw v24): 공휴일·휴교일 → 휴일(주말 루틴) / 방학 기간 → 방학 모드 자동 적용 */
+      var hol = holidayOn(dateKey, family);
+      if (hol) {
+        return { setting: 'auto', mode: 'weekend', auto: true, isWeekend: isWeekend, label: '휴일', autoWhy: 'holiday', holidayLabel: String(hol.label || '공휴일') };
+      }
+      var vac = vacationRangeOn(dateKey, family);
+      if (vac) {
+        return { setting: 'auto', mode: 'vacation', auto: true, isWeekend: isWeekend, label: '방학', autoWhy: 'vacation', vacationLabel: String(vac.label || '방학') };
+      }
+      return { setting: 'auto', mode: isWeekend ? 'weekend' : 'weekday', auto: true, isWeekend: isWeekend, label: (isWeekend ? '주말' : '평일'), autoWhy: '' };
     }
-    return { setting: setting, mode: setting, auto: false, isWeekend: isWeekend, label: MODE_KO[setting] };
+    return { setting: setting, mode: setting, auto: false, isWeekend: isWeekend, label: MODE_KO[setting], autoWhy: '' };
   }
 
   function isCompleted(kid, id, dateKey) {
@@ -286,10 +344,10 @@
      - 평일 모드: 주말에 수동 전환하면 금요일 루틴을 씀
      - 방학 모드: 방학 루틴(plan.vacation)을 씀
      - sourceId 중복은 한 번만 표시(이중 표시 방지) */
-  function synthesize(kid, dateKey, modeSetting) {
+  function synthesize(kid, dateKey, modeSetting, family) {
     var d = dateFromKey(dateKey);
     var actualKey = DAY_BY_INDEX[d.getDay()];
-    var rm = resolveMode(dateKey, modeSetting);
+    var rm = resolveMode(dateKey, modeSetting, family);
     var plan = kid.plan || newPlan();
     var dayKey = actualKey;
     var dayList = [];
@@ -343,12 +401,12 @@
       if (temps[i] && temps[i].date === dateKey) pushItem(temps[i], 'temp', null);
     }
     items.sort(function (a, b) { return toMin(a.time) - toMin(b.time); });
-    return { items: items, mode: rm.mode, setting: rm.setting, auto: rm.auto, label: rm.label, dayKey: dayKey, actualDayKey: actualKey, isWeekend: rm.isWeekend };
+    return { items: items, mode: rm.mode, setting: rm.setting, auto: rm.auto, label: rm.label, autoWhy: rm.autoWhy || '', holidayLabel: rm.holidayLabel || '', vacationLabel: rm.vacationLabel || '', dayKey: dayKey, actualDayKey: actualKey, isWeekend: rm.isWeekend };
   }
 
   /* kid.routines 를 오늘의 합성 목록으로 교체 (기존 routineState · 타이머 · DOM 흐름 그대로 재사용) */
-  function rebuildKid(kid, dateKey, modeSetting) {
-    var res = synthesize(kid, dateKey, modeSetting);
+  function rebuildKid(kid, dateKey, modeSetting, family) {
+    var res = synthesize(kid, dateKey, modeSetting, family);
     kid.routines = res.items;
     return res;
   }
@@ -795,6 +853,16 @@
     if ((+fb.dadScheduleU || 0) >= (+fa.dadScheduleU || 0)) fam.dadSchedule = clone(Array.isArray(fb.dadSchedule) ? fb.dadSchedule : []);
     else fam.dadSchedule = clone(Array.isArray(fa.dadSchedule) ? fa.dadSchedule : []);
     fam.dadScheduleU = Math.max(+fa.dadScheduleU || 0, +fb.dadScheduleU || 0);
+    /* V1.6 (sw v24): 주간 일정 · 방학 기간 · 공휴일 — 최신 저장 우선(LWW) */
+    if ((+fb.weeklyHighlightsU || 0) >= (+fa.weeklyHighlightsU || 0)) fam.weeklyHighlights = clone(fb.weeklyHighlights || {});
+    else fam.weeklyHighlights = clone(fa.weeklyHighlights || {});
+    fam.weeklyHighlightsU = Math.max(+fa.weeklyHighlightsU || 0, +fb.weeklyHighlightsU || 0);
+    if ((+fb.vacationRangesU || 0) >= (+fa.vacationRangesU || 0)) fam.vacationRanges = clone(Array.isArray(fb.vacationRanges) ? fb.vacationRanges : []);
+    else fam.vacationRanges = clone(Array.isArray(fa.vacationRanges) ? fa.vacationRanges : []);
+    fam.vacationRangesU = Math.max(+fa.vacationRangesU || 0, +fb.vacationRangesU || 0);
+    if ((+fb.holidaysU || 0) >= (+fa.holidaysU || 0)) fam.holidays = clone(Array.isArray(fb.holidays) ? fb.holidays : []);
+    else fam.holidays = clone(Array.isArray(fa.holidays) ? fa.holidays : []);
+    fam.holidaysU = Math.max(+fa.holidaysU || 0, +fb.holidaysU || 0);
     fam.ddays = mergeByKey(fa.ddays, fb.ddays, out, 'dday:', []);
     out.family = fam;
 
@@ -1024,6 +1092,9 @@
   FD.addDays = addDays;
   FD.dayKeyOfDate = dayKeyOfDate;
   FD.weekDates = weekDates;
+  FD.vacationRangeOn = vacationRangeOn;
+  FD.holidayOn = holidayOn;
+  FD.validDateKey = validDateKey;
   FD.inferCategory = inferCategory;
   FD.normCategory = normCategory;
   FD.newSourceItem = newSourceItem;

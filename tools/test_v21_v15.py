@@ -182,7 +182,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v23'" in sw_txt, 'sw.js 캐시 VERSION v23')
+check("const VERSION = 'v24'" in sw_txt, 'sw.js 캐시 VERSION v24')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -250,11 +250,11 @@ with sync_playwright() as p:
     # 화면구성 팝오버
     check(not visible(page, '#layoutPop'), '화면구성 팝오버 처음엔 닫힘')
     page.click('#btnLayout'); page.wait_for_timeout(150)
-    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 5 and page.locator('#layoutPop [data-lay]').count() == 5, '화면구성 탭 → 5개 주제 체크박스 팝오버 (복장&준비물·아빠·엄마·첫째·둘째)', page.locator('#layoutPop .lp-item').all_inner_texts())
+    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 6 and page.locator('#layoutPop [data-lay]').count() == 6 and page.locator('#layoutPop [data-lay="weekly"]').count() == 1, '화면구성 탭 → 6개 주제 체크박스 팝오버 (주간일정·복장&준비물·아빠·엄마·첫째·둘째)', page.locator('#layoutPop .lp-item').all_inner_texts())
     page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(300)
     check('view-single' in (page.get_attribute('#board', 'class') or '') and visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]'), '팝오버 첫째 선택 → 단독 보기 (k2 숨김)')
     check(page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', '기기별 localStorage.fd_view_mode_v1 = k1')
-    check('4개' in page.inner_text('#btnLayout'), '화면구성 버튼 배지: 선택 4개 → 4개 표시', page.inner_text('#btnLayout'))
+    check('5개' in page.inner_text('#btnLayout'), '화면구성 버튼 배지: 선택 5개 → 5개 표시', page.inner_text('#btnLayout'))
     d1 = dims(page)
     check(d1['docH'] == 678 and d1['docW'] == 1024, '1024×678 단독 보기: 스크롤 0·잘림 0', d1)
     page.screenshot(path=os.path.join(OUT, 'v23_index_single_1024x678.png'))
@@ -384,8 +384,15 @@ with sync_playwright() as p:
     mb1 = box(page, '#suppliesPanel'); mb2 = box(page, '#momTodayPanel')
     check(mb2['y'] > mb1['y'] + mb1['h'] - 4 and abs(mb2['w'] - mb1['w']) < 4 and mb2['h'] > 100, '엄마 체크리스트가 준비물 아래 남은 세로 높이 사용', (round(mb1['h']), round(mb2['h'])))
     page.locator('#momTodayPanel [data-mt-all]').click(); page.wait_for_timeout(250)
-    check(visible(page, '#momPanel') and not visible(page, '#board') and not visible(page, '#leftCol'), '[전체보기] → 엄마 일정 전체 화면', page.get_attribute('#app', 'class'))
-    check('on' in (page.get_attribute('#btnMomMode', 'class') or '') and 'on' not in (page.get_attribute('#btnKidsMode', 'class') or ''), '엄마 모드 버튼 활성 표시')
+    check(visible(page, '#momChecklistModal') and page.locator('#momChecklistModal .ml-row').count() == 4 and '엄마 체크리스트' in page.inner_text('#momListTitle'), '[전체보기] → 엄마 체크리스트 전체 보기 전용 모달 (오늘 4개)', page.locator('#momChecklistModal .ml-row').count())
+    check(visible(page, '#board') and visible(page, '#leftCol') and not visible(page, '#momPanel'), '[전체보기] 모달: 아이 화면과 섞이지 않고 보드·왼쪽 컬럼 유지 (momPanel 안 열림)', page.get_attribute('#app', 'class'))
+    check(page.locator('#momChecklistModal .ml-add').is_visible() and page.locator('#momChecklistModal .ml-edit').count() == 4, '엄마 모드 모달: [+ 추가] · 연필 편집 표시')
+    page.locator('#momChecklistModal .ml-row [data-mom-done]').first.click(); page.wait_for_timeout(400)
+    check('done' in (page.locator('#momChecklistModal .ml-row').first.get_attribute('class') or '') and '1/4' in page.inner_text('#momListSum'), '모달에서 완료 체크 → done · 오늘 1/4', page.inner_text('#momListSum'))
+    page.locator('#momChecklistModal [data-ml-filter="all"]').click(); page.wait_for_timeout(200)
+    check(page.locator('#momChecklistModal [data-ml-filter="all"]').get_attribute('class').find('on') >= 0, '모달 [전체] 탭 전환')
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check(not visible(page, '#momChecklistModal'), 'Escape → 엄마 체크리스트 모달 닫힘')
     page.click('#btnKidsMode'); page.wait_for_timeout(250)
     check(visible(page, '#board') and visible(page, '#leftCol') and not visible(page, '#momPanel') and 'on' in (page.get_attribute('#btnKidsMode', 'class') or ''), '[아이 모드] → 3컬럼 아이 보드 복귀')
     ctx.close()
@@ -599,7 +606,7 @@ with sync_playwright() as p:
     check(page.inner_text('#calloutText') == '첫째 둘째 오늘도 화이팅!' and state_of(page)['family']['cheer'] == '첫째 둘째 오늘도 화이팅!', 'ipad: 메모 배너 편집·저장', page.inner_text('#calloutText'))
     # ipad 화면구성 → 단독 보기
     page.click('#btnLayout'); page.wait_for_timeout(150)
-    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 5, 'ipad: 화면구성 5개 주제 체크박스 팝오버')
+    check(visible(page, '#layoutPop') and page.locator('#layoutPop .lp-item').count() == 6, 'ipad: 화면구성 6개 주제 체크박스 팝오버')
     page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(350)
     check(visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', 'ipad: 화면구성 둘째 해제 → 첫째 단독 보기 · fd_view_mode_v1=k1')
     d1 = dims(page)
@@ -655,7 +662,7 @@ with sync_playwright() as p:
         check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
     except Exception as ex:
         check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
-    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v23'" in sw_txt, 'sw.js v23: weather.json CORE 포함 + network-first 처리', '')
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v24'" in sw_txt, 'sw.js v24: weather.json CORE 포함 + network-first 처리', '')
     check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
     wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
     check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
@@ -753,8 +760,13 @@ with sync_playwright() as p:
     for file in ['index.html', 'ipad.html']:
         tag = 'index' if file == 'index.html' else 'ipad'
         ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file, mode='kids')
-        kedit = page.evaluate("() => [...document.querySelectorAll('.kedit, .dt-add, .mt-add, .mt-edit, .mt-all, .cb-edit, .sup-edit-ico, .sup-open-table')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).length")
-        check(kedit == 0 and 'kids-mode' in (page.get_attribute('#app', 'class') or '') and not visible(page, '#btnSettings'), '%s 아이 모드: 편집 연필·추가·7일 표·전체보기 0개 · 설정 숨김' % tag, kedit)
+        kedit = page.evaluate("() => [...document.querySelectorAll('.kedit, .dt-add, .mt-add, .mt-edit, .cb-edit, .sup-edit-ico, .sup-open-table')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).length")
+        check(kedit == 0 and 'kids-mode' in (page.get_attribute('#app', 'class') or '') and not visible(page, '#btnSettings'), '%s 아이 모드: 편집 연필·추가·7일 표 0개 · 설정 숨김' % tag, kedit)
+        check(page.locator('#momTodayPanel [data-mt-all]').is_visible(), '%s 아이 모드: [전체 보기] 버튼은 보기 전용으로 유지' % tag)
+        page.locator('#momTodayPanel [data-mt-all]').click(); page.wait_for_timeout(250)
+        keditM = page.evaluate("() => [...document.querySelectorAll('#momChecklistModal .ml-add, #momChecklistModal .ml-edit')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).length")
+        check(visible(page, '#momChecklistModal') and keditM == 0, '%s 아이 모드: 전체 보기 모달 — 편집 연필/+ 추가 숨김 · 보기/완료만' % tag, keditM)
+        page.keyboard.press('Escape'); page.wait_for_timeout(150)
         check('on' in (page.get_attribute('#btnKidsMode', 'class') or '') and 'on' not in (page.get_attribute('#btnMomMode', 'class') or ''), '%s 아이 모드 버튼 활성' % tag)
         page.click('#calloutBar'); page.wait_for_timeout(150)
         check(not visible(page, '#cheerModal'), '%s 아이 모드: 배너 탭해도 편집 모달 안 열림' % tag)
@@ -871,8 +883,8 @@ with sync_playwright() as p:
     page.click('#btnLayout'); page.wait_for_timeout(200)
     page.screenshot(path=os.path.join(OUT, 'v23_ipad_layout_pop_678.png'))
     labels = page.locator('#layoutPop [data-lay]').all_inner_texts()
-    check(len(labels) == 5 and all(any(k in t for t in labels) for k in ['복장', '아빠', '엄마', '첫째', '둘째']), 'ipad 화면구성 팝오버: 5개 체크박스 (복장&준비물·아빠·엄마·첫째·둘째)', labels)
-    check(all(page.get_attribute('#layoutPop [data-lay="%s"]' % k, 'aria-checked') == 'true' for k in ['supplies', 'dad', 'mom', 'k1', 'k2']), '처음엔 5개 모두 체크')
+    check(len(labels) == 6 and all(any(k in t for t in labels) for k in ['주간일정', '복장', '아빠', '엄마', '첫째', '둘째']), 'ipad 화면구성 팝오버: 6개 체크박스 (주간일정·복장&준비물·아빠·엄마·첫째·둘째)', labels)
+    check(all(page.get_attribute('#layoutPop [data-lay="%s"]' % k, 'aria-checked') == 'true' for k in ['weekly', 'supplies', 'dad', 'mom', 'k1', 'k2']), '처음엔 6개 모두 체크')
     w0 = box(page, '.kidcol[data-kid="k1"]')['w']
     for k in ['supplies', 'dad', 'mom']:
         page.locator('#layoutPop [data-lay="%s"]' % k).click(); page.wait_for_timeout(150)
@@ -890,11 +902,220 @@ with sync_playwright() as p:
     check(visible(page, '.kidcol[data-kid="k1"]') and not visible(page, '.kidcol[data-kid="k2"]') and page.evaluate("() => localStorage.getItem('fd_view_mode_v1')") == 'k1', '둘째 해제 → 첫째 단독 보기 (기존 단독 보기 레이아웃)')
     page.locator('#layoutPop [data-lay="k2"]').click(); page.wait_for_timeout(200)
     # 마지막 1개는 해제 불가
-    for k in ['supplies', 'dad', 'mom', 'k2']:
+    for k in ['weekly', 'supplies', 'dad', 'mom', 'k2']:
         page.locator('#layoutPop [data-lay="%s"]' % k).click(); page.wait_for_timeout(120)
     page.locator('#layoutPop [data-lay="k1"]').click(); page.wait_for_timeout(200)
     stl2 = page.evaluate("() => JSON.parse(localStorage.getItem('fd_layout_sections_v1') || '{}')")
     check(stl2.get('k1') is True and '최소 1개' in page.inner_text('#toast'), '마지막 1개 해제 시도 → 막고 안내 토스트', (stl2.get('k1'), page.inner_text('#toast')[:40]))
+    ctx.close()
+
+
+    # ================================================================ 9) V1.6 (sw v24) — 주간일정 바 · 방학/공휴일 · 루틴 [월~일] · 복장&준비물 7일 표 · 아빠 탭 · 엄마 모달 · 엄마 일정 날짜
+    print('\n=== 9) V1.6 (sw v24): 주간일정 바 · 방학기간/공휴일 · 루틴 [월~일] 체크 · 복장&준비물 7일 표 · 아빠 탭 · 엄마 체크리스트 모달 · 엄마 일정 날짜 ===')
+    for tag, hh in (('index', index_html), ('ipad', ipad_html)):
+        check(all(('id="%s"' % i) in hh for i in ['weekBar', 'weekModal', 'momChecklistModal', 'momListBody', 'weekBody']), '%s: 주간일정 바 · 주간일정 편집 모달 · 엄마 체크리스트 전체 보기 모달 마크업' % tag)
+        stabs = re.findall(r'data-stab="(\w+)"[^>]*>(?:<span[^>]*></span>)?([^<]+)</button>', hh[hh.index('id="settingsTabs"'):hh.index('</nav>')])
+        check([t[0] for t in stabs] == ['kids', 'dad', 'mom', 'family', 'sync', 'lock', 'display'] and '아빠' in stabs[1][1], '%s: 부모 설정 탭 [아이 루틴 · 아빠 · 엄마 · 가족 · 동기화 · 잠금·보안 · 화면·소리]' % tag, stabs)
+    for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
+        check(all(k in src for k in ['weeklyHighlights', 'vacationRanges', 'holidays', 'scheduleModePanelHTML', 'toggleExDay', 'settingsDadHTML', 'openMomChecklistModal', 'momDateLabel']), '%s: v24 함수·데이터 키 존재' % fname)
+
+    # 9-1) index 1024×678 — 주간일정 7칸 바 위치·오늘 강조·아이 모드 읽기 전용
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids')
+    wb = page.evaluate("""() => { const q = s => document.querySelector(s); const r = s => q(s).getBoundingClientRect(); const w = r('#weekBar'), t = r('#topbar'), c = r('#calloutBar');
+      const cells = [...document.querySelectorAll('#weekBar .wb-cell')]; return { docH: document.documentElement.scrollHeight, between: w.top >= t.bottom - 1 && w.bottom <= c.top + 1, h: Math.round(w.height), days: cells.map(e => e.querySelector('.wb-d').textContent), todayIdx: cells.findIndex(e => e.classList.contains('today')), todayTxt: (cells.find(e => e.classList.contains('today')) || {}).textContent || '', todayBg: getComputedStyle(cells.find(e => e.classList.contains('today'))).backgroundColor, otherBg: getComputedStyle(cells[0]).backgroundColor, label: q('#weekBar .wb-label').textContent.trim(), emptyDash: getComputedStyle(cells[0].querySelector('.wb-t'), '::before').content }; }""")
+    check(wb['docH'] == 678 and wb['between'] and 22 <= wb['h'] <= 40, '주간일정 바: 헤더 아래 · 메모 배너 위 전체 폭 1줄 (높이 %dpx) · docH=678 스크롤 0' % wb['h'], wb)
+    check(wb['days'] == ['월', '화', '수', '목', '금', '토', '일'] and wb['todayIdx'] == 1 and '화' in wb['todayTxt'] and wb['todayBg'] == 'rgb(251, 241, 207)' and wb['otherBg'] != wb['todayBg'], '주간일정 7칸 월~일 · 오늘(화) 버터 하이라이트(#FBF1CF)', (wb['days'], wb['todayTxt'], wb['todayBg']))
+    check(wb['label'].startswith('주간일정') and wb['emptyDash'] in ('"—"', '—', '"—"'), '주간일정 라벨 + 빈 칸 은은한 — 표시', (wb['label'], wb['emptyDash']))
+    page.locator('#weekBar .wb-cell').first.click(); page.wait_for_timeout(200)
+    check(not visible(page, '#weekModal'), '아이 모드: 주간일정 칸 탭 → 읽기 전용 (편집 모달 안 열림)')
+    # 화면구성: 주간일정 체크박스 끄고 켜기
+    page.click('#btnLayout'); page.wait_for_timeout(150)
+    page.locator('#layoutPop [data-lay="weekly"]').click(); page.wait_for_timeout(250)
+    check(not visible(page, '#weekBar') and 'lay-no-week' in (page.get_attribute('#app', 'class') or ''), '화면구성에서 주간일정 해제 → 바 숨김')
+    page.locator('#layoutPop [data-lay="weekly"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '#weekBar'), '화면구성에서 주간일정 다시 체크 → 바 표시')
+    page.keyboard.press('Escape'); ctx.close()
+
+    # 9-2) index 엄마 모드 — 주간일정 편집 모달 (7줄 한꺼번에 · 비우기 · 저장 · 동기화 필드)
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.locator('#weekBar .wb-cell[data-wb-day="1"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '#weekModal') and page.locator('#weekBody [data-wk-day]').count() == 7 and page.locator('#weekBody .wk-edit-day').all_inner_texts()[1].startswith('화'), '엄마 모드: 주간일정 칸 탭 → 월~일 7줄 편집 모달 (오늘 화 표시)')
+    page.fill('#weekBody [data-wk-day="1"]', '방학식'); page.fill('#weekBody [data-wk-day="2"]', '소아과'); page.fill('#weekBody [data-wk-day="5"]', '캠핑')
+    page.screenshot(path=os.path.join(OUT, 'v24_index_week_modal_1024.png'))
+    page.locator('#weekBody [data-wk-save]').click(); page.wait_for_timeout(300)
+    stw = state_of(page)['family']
+    check(not visible(page, '#weekModal') and stw.get('weeklyHighlights', {}).get('1') == '방학식' and stw.get('weeklyHighlights', {}).get('5') == '캠핑' and stw.get('weeklyHighlightsU', 0) > 0, '주간일정 저장 → state.family.weeklyHighlights + weeklyHighlightsU (LWW 동기화 대상)', stw.get('weeklyHighlights'))
+    check('방학식' in page.inner_text('#weekBar .wb-cell[data-wb-day="1"]') and '소아과' in page.inner_text('#weekBar .wb-cell[data-wb-day="2"]') and '캠핑' in page.inner_text('#weekBar .wb-cell[data-wb-day="5"]') and '오늘' not in page.inner_text('#weekBar'), '저장 즉시 주간일정 바 반영', page.inner_text('#weekBar').replace('\\n', '|'))
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
+    check('소아과' in page.inner_text('#weekBar'), '리로드 후 주간일정 유지')
+    ctx.close()
+
+    # 9-3) 방학 기간(날짜 범위) → 자동 방학 모드 / 종료 다음 날 평일 복귀
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    page.locator('#settingsBody [data-panel="mode"] [data-add-vac]').click(); page.wait_for_timeout(350)
+    check(page.locator('#settingsBody .vac-ed input[data-vf="start"]').count() == 1 and page.locator('#settingsBody .vac-ed input[data-vf="end"]').count() == 1, '부모 설정 일정 모드: 방학 기간(시작일~종료일) 입력 UI 추가')
+    page.locator('#settingsBody .vac-ed input[data-vf="start"]').fill('2026-12-22'); page.wait_for_timeout(200)
+    page.locator('#settingsBody .vac-ed input[data-vf="end"]').fill('2027-01-31'); page.wait_for_timeout(450)
+    stv = state_of(page)['family']
+    check(stv['vacationRanges'][0]['start'] == '2026-12-22' and stv['vacationRanges'][0]['end'] == '2027-01-31' and stv.get('vacationRangesU', 0) > 0, '방학 기간 state.family.vacationRanges 저장 (시작~종료 · LWW)', stv['vacationRanges'])
+    check(page.inner_text('#suppliesPanel [data-mode-badge]') == '방학' and page.inner_text('.kidcol[data-kid="k1"] [data-kmode]') == '방학', '오늘이 방학 기간에 포함 → 자동 방학 모드 (배지 방학 · 아이 카드 방학)', (page.inner_text('#suppliesPanel [data-mode-badge]'), page.inner_text('.kidcol[data-kid="k1"] [data-kmode]')))
+    page.locator('#settingsBody .vac-ed input[data-vf="start"]').fill('2026-12-24'); page.wait_for_timeout(450)
+    check(page.inner_text('#suppliesPanel [data-mode-badge]') == '평일' and page.inner_text('.kidcol[data-kid="k1"] [data-kmode]') == '평일', '방학 시작 전(12/24~) → 자동으로 평일 모드 복귀', page.inner_text('#suppliesPanel [data-mode-badge]'))
+    page.locator('#settingsBody [data-del-vac]').click(); page.wait_for_timeout(350)
+    check(len(state_of(page)['family']['vacationRanges']) == 0, '방학 기간 삭제')
+    ctx.close()
+
+    # 9-4) 공휴일 · 휴교일 → 자동 휴일 모드(주말 루틴)
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    hs0 = state_of(page)['family']['holidays']
+    check(any(h['date'] == '2026-12-25' for h in hs0) and any(h['date'] == '2027-01-01' for h in hs0), '기본 공휴일 2026-12-25 성탄절 · 2027-01-01 신정 안전 제공', hs0)
+    page.evaluate("() => { const st = JSON.parse(localStorage.getItem('fd_state_v1')); st.family.holidays.push({ id: 'hol-test', date: '2026-12-22', label: '재량휴업일' }); localStorage.setItem('fd_state_v1', JSON.stringify(st)); }")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
+    check(page.inner_text('#suppliesPanel [data-mode-badge]') == '휴일' and page.inner_text('.kidcol[data-kid="k1"] [data-kmode]') == '휴일' and '재량휴업일' in page.get_attribute('#suppliesPanel [data-mode-badge]', 'title'), '오늘이 공휴일·휴교일 → 자동 휴일 모드 (배지 휴일 · 주말 루틴)', page.get_attribute('#suppliesPanel [data-mode-badge]', 'title'))
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    page.locator('#settingsTabs [data-stab="family"]').click(); page.wait_for_timeout(250)
+    check(page.locator('#settingsBody [data-panel="mode"] [data-add-vac]').count() == 1 and page.locator('#settingsBody [data-panel="mode"] [data-add-hol]').count() == 1 and page.locator('#settingsBody .hol-ed').count() == 3, '가족 탭에도 가족 일정 모드(방학 기간 · 공휴일) 섹션', page.locator('#settingsBody .hol-ed').count())
+    ctx.close()
+
+    # 9-5) 아침·저녁 공통 루틴 [월~일] 토글 알약 · 기존 예외 데이터 호환
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    cards = page.locator('#settingsBody .ex-card')
+    pills0 = page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill')
+    check(cards.count() == 3 and pills0.count() == 7 and [pills0.nth(i).inner_text().strip() for i in range(7)] == ['월', '화', '수', '목', '금', '토', '일'], '아침·저녁 공통 루틴마다 [월~일] 요일 토글 알약 (7개씩)', cards.count())
+    page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="tue"]').click(); page.wait_for_timeout(450)
+    ex1 = state_of(page)['kids'][0]['plan']['exceptions'].get('tue', {}).get('k1r1', {})
+    check(ex1.get('skip') is True and 'off' in (page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="tue"]').get_attribute('class') or ''), '화요일 알약 해제 → exceptions.tue.k1r1.skip=true (제외)', ex1)
+    check('기상 및 세수' not in page.locator('.kidcol[data-kid="k1"] .krout-sec .rt-title').all_inner_texts(), '화요일 제외 즉시 오늘 보드 루틴에서 빠짐')
+    page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="tue"]').click(); page.wait_for_timeout(450)
+    ex2 = state_of(page)['kids'][0]['plan']['exceptions'].get('tue', {}).get('k1r1', {})
+    check(ex2.get('cleared') is True and 'on' in (page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="tue"]').get_attribute('class') or '') and '기상 및 세수' in page.locator('.kidcol[data-kid="k1"] .krout-sec .rt-title').all_inner_texts(), '다시 탭 → cleared=true 로 복원 (기존 예외 데이터와 같은 형식 호환)', ex2)
+    # 기존 예외(다른 요일 skip)가 있으면 알약이 꺼진 채로 표시
+    page.evaluate("() => { const st = JSON.parse(localStorage.getItem('fd_state_v1')); st.kids[0].plan.exceptions.wed = { k1r1: { skip: true, u: Date.now() } }; localStorage.setItem('fd_state_v1', JSON.stringify(st)); }")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(600); page.click('#btnMomMode'); page.wait_for_timeout(200); page.click('#btnSettings'); page.wait_for_timeout(300)
+    check('off' in (page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="wed"]').get_attribute('class') or '') and 'skip' not in (page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="thu"]').get_attribute('class') or ''), '기존 예외 데이터(skip)도 수요일 알약 off 로 그대로 표시')
+    ctx.close()
+
+    # 9-6) 복장 & 준비물 — 부모 설정 주 7일 세로 표 개편 (+ 기존 다른 줄 보존)
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    supPanel = page.locator('#settingsBody #settingsSupplies')
+    check('복장 & 준비물' in supPanel.inner_text() and '하루일정&준비물 줄' not in supPanel.inner_text() and page.locator('#settingsBody .sup7-row').count() == 7, '부모 설정 제목 복장 & 준비물 · 월~일 7행 세로 표', page.locator('#settingsBody .sup7-row').count())
+    rd0 = page.locator('#settingsBody .sup7-row[data-sup7-day="mon"]')
+    check(rd0.locator('.sup7-day').inner_text() == '월' and rd0.locator('input.sup7-bok').count() == 1 and rd0.locator('textarea.sup7-jun').count() == 1 and page.locator('#settingsBody .sup7-row.today .sup7-day').inner_text() == '화', '각 요일 행: 요일 · 복장(1줄 input) · 준비물(여러 줄 textarea) / 오늘(화) 강조')
+    page.locator('#settingsBody .sup7-row[data-sup7-day="wed"] .sup7-bok').fill('체육복')
+    page.locator('#settingsBody .sup7-row[data-sup7-day="wed"] .sup7-jun').fill('줄넘기 · 물통')
+    page.wait_for_timeout(200); page.locator('#settingsBody .sup7-row[data-sup7-day="wed"] .sup7-jun').blur(); page.wait_for_timeout(350)
+    supw = state_of(page)['supplies']['k1']
+    bokw = [r for r in supw if r['id'] == [x for x in supw if '복장' in x['label']][0]['id']][0]
+    junw = [r for r in supw if r['id'] == [x for x in supw if '준비' in x['label']][0]['id']][0]
+    check(bokw['wed'] == '체육복' and junw['wed'] == '줄넘기 · 물통', '7일 표 입력 → state.supplies 저장 (수요일 복장·준비물)', (bokw['wed'], junw['wed']))
+    check('체육복' in page.inner_text('#suppliesPanel .sup-kcard[data-kid="k1"] .sup-krow.sup-kr-bok') and page.locator('#suppliesPanel .sup-kcard[data-kid="k1"] .sup-krow.sup-kr-jun .sup-cell').first.inner_text().strip() != '', '메인 보드 복장&준비물 카드에 바로 반영')
+    check(page.locator('#settingsBody .sup7-extra').count() == 1 and '행사' in page.locator('#settingsBody .sup7-extra summary').inner_text() and any(r['label'] == '행사·메모' for r in supw), '다른 줄(행사·메모 등)은 삭제하지 않고 기타 줄 보존(접이식)에 그대로 유지', [r['label'] for r in supw])
+    ctx.close()
+
+    # 9-7) 부모 설정 아빠 탭 — 메인 카드 [편집] 모달과 같은 state.family.dadSchedule
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    page.locator('#settingsTabs [data-stab="dad"]').click(); page.wait_for_timeout(300)
+    check(page.locator('#settingsBody .dad-tab-row').count() == 2 and page.locator('#settingsBody .dad-tab-row input').first.input_value() == '출근 07:40', '부모 설정 아빠 탭: 기존 아빠 일정 목록 표시', page.evaluate("() => [...document.querySelectorAll('#settingsBody .dad-tab-row input')].map(e => e.value)"))
+    chips = page.locator('#settingsBody [data-dad-tab-preset]').all_inner_texts()
+    check([c.replace('+', '').strip() for c in chips] == ['출근', '귀가', '저녁 약속', '당직', '회식', '야근'], '빠른 칩 6종 (출근·귀가·저녁 약속·당직·회식·야근)', chips)
+    page.locator('#settingsBody [data-dad-tab-preset="당직"]').click(); page.wait_for_timeout(300)
+    page.locator('#settingsBody .dad-tab-row input[type=text]').first.fill('출근 07:10'); page.wait_for_timeout(200)
+    page.locator('#settingsBody .dad-tab-row input[type=text]').first.blur(); page.wait_for_timeout(350)
+    dsd = state_of(page)['family']['dadSchedule']
+    check([x['text'] for x in dsd] == ['출근 07:10', '귀가 18:30', '당직'] and state_of(page)['family'].get('dadScheduleU', 0) > 0, '아빠 탭 추가·수정 → state.family.dadSchedule + dadScheduleU 저장', dsd)
+    check('07:10' in page.inner_text('#dadPanel') and '당직' in page.inner_text('#dadPanel'), '메인 화면 아빠 일정 카드에 즉시 반영')
+    page.click('#settingsClose'); page.wait_for_timeout(150)
+    page.click('#dadPanel [data-dad-open]'); page.wait_for_timeout(250)
+    check(page.locator('#dadBody .dad-edit-txt').all_inner_texts() == ['출근 07:10', '귀가 18:30', '당직'], '메인 카드 [편집] 모달과 100% 같은 데이터', page.locator('#dadBody .dad-edit-txt').all_inner_texts())
+    page.click('#dadClose'); page.wait_for_timeout(150)
+    page.click('#btnSettings'); page.wait_for_timeout(250)
+    page.locator('#settingsTabs [data-stab="dad"]').click(); page.wait_for_timeout(250)
+    page.locator('#settingsBody [data-dad-del]').first.click(); page.wait_for_timeout(300)
+    check([x['text'] for x in state_of(page)['family']['dadSchedule']] == ['귀가 18:30', '당직'], '아빠 탭에서 삭제 → dadSchedule 반영')
+    ctx.close()
+
+    # 9-8) 엄마 체크리스트 전체 보기 모달 + 엄마 일정 날짜(1회) 선택
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.locator('#momTodayPanel [data-mt-all]').click(); page.wait_for_timeout(300)
+    check(visible(page, '#momChecklistModal') and page.locator('#momChecklistModal .ml-row').count() == 4 and page.locator('#momChecklistModal .ml-edit').count() == 4 and page.locator('#momChecklistModal .ml-add').count() == 1, '엄마 체크리스트 [전체 보기] → 전용 모달 (오늘 4개 · 편집·추가 포함)')
+    mbg = page.evaluate("() => getComputedStyle(document.querySelector('#momChecklistModal .momlist-head')).backgroundColor")
+    check(mbg == 'rgb(252, 226, 236)', '모달 제목 밴드 파스텔 핑크(#FCE2EC)', mbg)
+    page.locator('#momChecklistModal .ml-add').click(); page.wait_for_timeout(300)
+    check(visible(page, '#momEditModal') and page.locator('#momEditBody [data-mf="date"]').count() == 1 and page.locator('#momEditBody [data-mom-dquick]').count() == 3, '엄마 일정 추가 모달: 날짜(선택 · 1회 일정) 필드 + 빠른 버튼 [오늘][내일][반복으로]')
+    page.fill('#momEditBody [data-mf="title"]', '치과')
+    page.locator('#momEditBody [data-mom-dquick="tom"]').click(); page.wait_for_timeout(120)
+    check(page.input_value('#momEditBody [data-mf="date"]') == '2026-12-23' and '12/23(수) 1회' in page.inner_text('#momEditDesc'), '빠른 버튼 [내일] → 날짜 2026-12-23 · 알림 안내에 12/23(수) 1회 표시', page.inner_text('#momEditDesc'))
+    page.screenshot(path=os.path.join(OUT, 'v24_index_mom_edit_date_1024.png'))
+    page.locator('#momEditBody [data-mom-edit-save]').click(); page.wait_for_timeout(400)
+    mnew = state_of(page)['momItems'][-1]
+    check(mnew['title'] == '치과' and mnew.get('date') == '2026-12-23', '날짜 지정(2026-12-23) → momItems.date 저장 (그 날짜에만 표시 · Firebase 동기화 대상)', (mnew.get('title'), mnew.get('date')))
+    check(page.locator('#momChecklistModal .ml-row').count() == 4, '오늘(12/22) 목록에는 12/23 1회 일정이 보이지 않음 (그 날짜에만)', page.locator('#momChecklistModal .ml-row').count())
+    page.locator('#momChecklistModal [data-ml-filter="all"]').click(); page.wait_for_timeout(250)
+    badges = page.locator('#momChecklistModal .mom-date-badge').all_inner_texts()
+    check(page.locator('#momChecklistModal .ml-row').count() == 5 and any('12/23' in b and '1회' in b for b in badges), '전체 탭: 1회 일정에 날짜 배지(12/23 1회) 표시', badges)
+    page.screenshot(path=os.path.join(OUT, 'v24_index_momlist_all_1024.png'))
+    page.keyboard.press('Escape'); page.wait_for_timeout(200); ctx.close()
+
+    # 9-9) ipad.html — 주간일정 바·모달·설정 아빠 탭·7일 표·요일 알약·모달 (ES5)
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html', mode='kids')
+    page.evaluate("""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1')); st.family.weeklyHighlights = { 0: '', 1: '방학식', 2: '소아과', 3: '', 4: '', 5: '캠핑', 6: '' }; st.family.weeklyHighlightsU = Date.now(); st.family.cheer = '유정아 오늘도 고생 많았어! 사랑해'; st.family.cheerU = Date.now(); localStorage.setItem('fd_state_v1', JSON.stringify(st)); }""")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(700)
+    di = dims(page)
+    check(di['docH'] == 678 and di['docW'] == 1024 and visible(page, '#weekBar') and page.locator('#weekBar .wb-cell').count() == 7, 'ipad 1024×678: 주간일정 7칸 바 포함 docH=678 스크롤 0', di)
+    check('방학식' in page.inner_text('#weekBar') and '소아과' in page.inner_text('#weekBar .wb-cell.today') and '캠핑' in page.inner_text('#weekBar') and '유정아 오늘도 고생 많았어' in page.inner_text('#calloutText'), 'ipad: 주간일정 바(오늘 소아과) + 응원 메시지 배너 + 3컬럼', page.inner_text('#weekBar').replace('\\n', '|'))
+    page.screenshot(path=os.path.join(OUT, 'v24_ipad_3col_678.png'))
+    page.click('#btnMomMode'); page.wait_for_timeout(300)
+    page.locator('#weekBar .wb-cell[data-wb-day="1"]').click(); page.wait_for_timeout(300)
+    check(visible(page, '#weekModal') and page.locator('#weekBody [data-wk-day]').count() == 7 and page.input_value('#weekBody [data-wk-day="1"]') == '방학식', 'ipad: 주간일정 편집 모달 (7줄 · 기존 값 유지)')
+    page.screenshot(path=os.path.join(OUT, 'v24_ipad_weekly_modal_678.png'))
+    page.locator('#weekBody [data-wk-cancel]').click(); page.wait_for_timeout(200)
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    tabs_i = page.locator('#settingsTabs button').all_inner_texts()
+    check(tabs_i[0] == '아이 루틴' and tabs_i[1] == '아빠' and tabs_i[2] == '엄마' and tabs_i[3] == '가족', 'ipad: 부모 설정 탭 아이 루틴 · 아빠 · 엄마 · 가족 …', tabs_i)
+    page.locator('#settingsTabs [data-stab="dad"]').click(); page.wait_for_timeout(250)
+    page.locator('#settingsBody [data-dad-tab-preset="야근"]').click(); page.wait_for_timeout(300)
+    check(any(x['text'] == '야근' for x in state_of(page)['family']['dadSchedule']) and '야근' in page.inner_text('#dadPanel'), 'ipad: 아빠 탭 빠른 칩 → dadSchedule · 메인 카드 반영')
+    page.locator('#settingsTabs [data-stab="kids"]').click(); page.wait_for_timeout(250)
+    page.locator('#settingsBody [data-add-vac]').click(); page.wait_for_timeout(300)
+    page.locator('#settingsBody .vac-ed input[data-vf="start"]').fill('2026-12-22'); page.wait_for_timeout(150)
+    page.locator('#settingsBody .vac-ed input[data-vf="end"]').fill('2026-12-31'); page.wait_for_timeout(150)
+    page.locator('#settingsBody .vac-ed input[data-vf="end"]').blur(); page.wait_for_timeout(400)
+    check(state_of(page)['family']['vacationRanges'][0]['end'] == '2026-12-31' and page.inner_text('#suppliesPanel [data-mode-badge]') == '방학', 'ipad: 방학 기간 저장 → 자동 방학 모드', state_of(page)['family']['vacationRanges'])
+    page.locator('#settingsBody .ex-card[data-exid="k1r1"] .ex-pill[data-exday="tue"]').click(); page.wait_for_timeout(450)
+    check(state_of(page)['kids'][0]['plan']['exceptions'].get('tue', {}).get('k1r1', {}).get('skip') is True, 'ipad: [월~일] 알약 토글 → 예외 저장')
+    check(page.locator('#settingsBody .sup7-row').count() == 7 and page.locator('#settingsBody .sup7-row[data-sup7-day="mon"] textarea').count() == 1 and '복장 & 준비물' in page.locator('#settingsBody #settingsSupplies').inner_text(), 'ipad: 복장 & 준비물 주 7일 세로 표 (복장 input + 준비물 textarea)')
+    ctx.close()
+
+    # 9-10) 폰 390×844 — 부모 설정 탭 · 시간칸 안 잘림 · 복장&준비물 7일 표 (+ v24_phone_settings_390.png)
+    ctx, page = new_page(browser, 390, 844, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    dw = dims(page)
+    check(dw['docW'] == 390, '390×844: 가로 넘침 0 (주간일정 바 2열 컴팩트)', dw)
+    wbc = page.evaluate("() => [...document.querySelectorAll('#weekBar .wb-cell')].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width)]; })")
+    check(len(set(w[1] for w in wbc)) >= 4 and all(w[2] >= 150 for w in wbc), '폰 주간일정: 2열 컴팩트 리스트 (7칸 잘림 0)', wbc)
+    page.click('#btnSettings'); page.wait_for_timeout(300)
+    tr = page.evaluate("""() => [...document.querySelectorAll('#settingsTabs button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.innerText.trim(), x: Math.round(r.x), w: Math.round(r.width), h: Math.round(r.height) }; })""")
+    check(tr[0]['t'] == '아이 루틴' and tr[1]['t'] == '아빠' and tr[2]['t'] == '엄마' and tr[3]['t'] == '가족' and tr[1]['x'] + tr[1]['w'] <= 390 and tr[0]['h'] >= 28, '390 부모 설정 상단 탭: 아이 루틴 | 아빠 | 엄마 | 가족 … 깔끔하게 보임 (높이 %d)' % tr[0]['h'], [(t['t'], t['x']) for t in tr])
+    tw = page.evaluate("""() => { const inp = document.querySelector('#settingsBody input[type=time]'); if (!inp) return null; const b = inp.getBoundingClientRect(); return { w: Math.round(b.width), cw: inp.clientWidth, sw: inp.scrollWidth }; }""")
+    check(tw and tw['w'] >= 118 and tw['sw'] <= tw['cw'] + 1, '390 모바일: 시간 입력 칸 폭 %dpx — 오전 07:30 / 오후 06:30 안 잘림' % (tw['w'] if tw else 0), tw)
+    check(page.locator('#settingsBody .sup7-row').count() == 7 and page.locator('#settingsBody .vac-ed').count() == 0, '390 설정: 방학/공휴일 UI · 복장&준비물 7일 표 표시')
+    ctx.close()
+
+    # v24_phone_settings_390.png — 폰(390) 세로 전체 설정(아이 루틴)이 한 장에 보이도록 긴 뷰포트 촬영
+    ctx, page = new_page(browser, 390, 4400, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    page.evaluate("""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1'));
+      st.family.weeklyHighlights = { 0: '', 1: '방학식', 2: '소아과', 3: '', 4: '', 5: '캠핑', 6: '' }; st.family.weeklyHighlightsU = Date.now();
+      st.family.vacationRanges = [{ id: 'vr-w', start: '2026-12-24', end: '2027-01-31', label: '겨울방학' }]; st.family.vacationRangesU = Date.now();
+      st.kids[0].plan.exceptions = { thr: { k1r4: { skip: true, u: Date.now() } } };
+      st.supplies.k1[0].wed = '체육복'; st.supplies.k1[1].wed = '줄넘기 · 물통';
+      localStorage.setItem('fd_state_v1', JSON.stringify(st)); }""")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(700); page.click('#btnMomMode'); page.wait_for_timeout(250)
+    page.click('#btnSettings'); page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(OUT, 'v24_phone_settings_390.png'))
+    check(True, '스크린샷 v24_phone_settings_390.png 저장')
     ctx.close()
 
     browser.close()
@@ -911,8 +1132,8 @@ print('\n================ V21 V1.5 RESULT: %d/%d PASS ================' % (passe
 for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
-with open(os.path.join(OUT, 'v23_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 V1.5 (sw v23) · 디자인 디테일 폴리시 검증 (sw v23) (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+with open(os.path.join(OUT, 'v24_features_report.txt'), 'w', encoding='utf-8') as f:
+    f.write('우리집 가족 대시보드 V1.5.3 (sw v24) · 주간일정 바 · 방학/공휴일 · 루틴 요일 체크 · 복장&준비물 7일 표 · 아빠 탭 · 엄마 체크리스트 모달 · 엄마 일정 날짜 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

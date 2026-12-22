@@ -668,7 +668,7 @@ h1,h2,h3,p,ul{margin:0}
 .modal-head{display:flex; align-items:center; justify-content:space-between; padding:13px 18px; background:var(--milk); border-bottom:1px solid var(--line)}
 .modal-head h2{font-family:var(--display); font-weight:400; font-size:25px}
 .modal-close{width:38px; height:38px; border-radius:50%; background:var(--card); border:1px solid var(--line); font-size:16px; font-weight:700}
-.settings-tabs{display:flex; gap:5px; padding:8px 14px; overflow-x:auto; background:var(--milk); border-bottom:1px solid var(--line); scrollbar-width:none}
+.settings-tabs{display:flex; flex:0 0 auto; gap:5px; padding:8px 14px; overflow-x:auto; background:var(--milk); border-bottom:1px solid var(--line); scrollbar-width:none}
 .settings-tabs::-webkit-scrollbar{display:none}
 .settings-tabs button{flex:0 0 auto; padding:8px 13px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-size:13.5px; font-weight:700; color:var(--ink2); white-space:nowrap}
 .settings-tabs button.on{background:var(--butter); border-color:transparent; color:var(--ink)}
@@ -1993,7 +1993,6 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 #app.kids-mode .dt-add,
 #app.kids-mode .mt-add,
 #app.kids-mode .mt-edit,
-#app.kids-mode .mt-all,
 #app.kids-mode .cb-edit,
 #app.kids-mode #btnSettings,
 #app.kids-mode .sup-edit-ico,
@@ -2248,3 +2247,169 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 .brand-name, .ksec-head h3, .mom-title, .sup-title, .modal-head h2, .supmodal-head h2, .panel h3, .ma-title, .fp-card h3, .is-title, .dp-title, .pin-title, .dp-kid, .dday b, .fp-dday b, .dial-time, .dial-center .dial-time, .dt-title, .mt-title, .night-clock, .clock-hm, .clock-sec, .weather .w-temp, .topbar.v15 .weather .w-temp, .hd-time .clock-hm, .hd-time .clock-sec{ font-family:var(--font); }
 .brand-name, .ksec-head h3, .mom-title, .sup-title, .modal-head h2, .supmodal-head h2, .panel h3, .ma-title, .fp-card h3, .is-title, .dp-title, .pin-title, .dp-kid, .dday b, .fp-dday b, .dial-time, .dial-center .dial-time, .dt-title, .mt-title, .clock-hm, .hd-time .clock-hm, .weather .w-temp, .topbar.v15 .weather .w-temp{ font-weight:800; letter-spacing:-.01em; }
 .clock-sec, .hd-time .clock-sec, .night-clock{ font-weight:700; }
+
+/* ============================================================
+   V1.6 (sw v24) · 주간일정 바 · 방학기간/공휴일 · 루틴 [월~일] 체크 · 복장&준비물 7일 표
+   · 부모 설정 아빠 탭 · 엄마 체크리스트 전체 보기 모달 · 엄마 일정 날짜(1회)
+   ============================================================ */
+
+/* ① 주간 일정 가로 7칸 바 (헤더 바로 아래 · 메모 배너 위) */
+.weekbar{ flex:0 0 auto; display:flex; align-items:stretch; gap:6px; min-height:30px; }
+.wb-label{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; padding:0 11px; border-radius:10px; background:var(--ink); color:#FFF4D6; font-size:11.5px; font-weight:800; letter-spacing:.01em; white-space:nowrap; }
+.wb-label .ti{ width:15px; height:15px; }
+.wb-label .ti g{ stroke:#FFF4D6; }
+.wb-days{ flex:1 1 auto; display:flex; align-items:stretch; gap:4px; min-width:0; }
+.wb-cell{ flex:1 1 0; min-width:0; height:30px; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 7px; border-radius:10px; background:rgba(255,253,247,.78); border:1px solid var(--line); font-size:12.5px; font-weight:700; color:var(--ink2); white-space:nowrap; overflow:hidden; cursor:pointer; }
+.wb-cell .wb-d{ flex:0 0 auto; font-size:11px; font-weight:800; color:var(--ink3); line-height:1; }
+.wb-cell .wb-t{ min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:800; color:var(--ink); }
+.wb-cell:not(.has) .wb-t::before{ content:'—'; color:#C6D0C8; font-weight:700; }
+.wb-cell.today{ background:#FBF1CF; border-color:#E6C96A; box-shadow:inset 0 -2px 0 #F6DA7F; }
+.wb-cell.today .wb-d{ background:var(--butter); color:#7A5A14; border-radius:6px; padding:2px 5px; }
+.wb-cell.today .wb-t{ color:var(--ink); }
+.wb-cell:hover{ background:rgba(246,218,127,.28); }
+#app.kids-mode .wb-cell{ cursor:default; }
+#app.kids-mode .wb-cell:hover{ background:rgba(255,253,247,.78); }
+#app.kids-mode .wb-cell.today:hover{ background:#FBF1CF; }
+#app.lay-no-week #weekBar{ display:none !important; }
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
+  .weekbar{ gap:5px; min-height:27px; }
+  .wb-label{ padding:0 9px; font-size:10.5px; }
+  .wb-label .ti{ width:13px; height:13px; }
+  .wb-days{ gap:3px; }
+  .wb-cell{ height:27px; gap:4px; padding:0 5px; font-size:11.5px; border-radius:9px; }
+  .wb-cell .wb-d{ font-size:10px; }
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  .weekbar{ min-height:34px; }
+  .wb-cell{ height:34px; font-size:13.5px; }
+  .wb-cell .wb-d{ font-size:12px; }
+  .wb-label{ font-size:12.5px; padding:0 12px; }
+}
+@media (max-width: 899px), (orientation: portrait){
+  .weekbar{ flex-wrap:wrap; gap:5px; }
+  .wb-label{ min-height:26px; padding:0 10px; font-size:11.5px; }
+  .wb-days{ flex:1 1 100%; width:100%; flex-wrap:wrap; gap:4px; }
+  .wb-cell{ flex:1 1 calc(50% - 2px); height:30px; justify-content:flex-start; padding:0 9px; gap:7px; font-size:12.5px; border-radius:9px; }
+  .wb-cell .wb-t{ flex:1 1 auto; text-align:left; }
+  .wb-cell:last-child:nth-child(odd){ flex:1 1 100%; }
+}
+
+/* 주간 일정 편집 모달 */
+.week-modal-card{ width:min(430px, 100%); }
+.week-head{ background:#FBF1CF; }
+.wk-edit-list{ display:flex; flex-direction:column; gap:6px; }
+.wk-edit-row{ display:flex; align-items:center; gap:8px; }
+.wk-edit-day{ flex:0 0 62px; display:inline-flex; align-items:center; justify-content:center; gap:3px; padding:6px 0; border-radius:9px; background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:800; color:var(--ink); white-space:nowrap; }
+.wk-edit-row.today .wk-edit-day{ background:var(--butter); border-color:#E1C25A; }
+.wk-edit-day small{ font-size:9.5px; font-weight:800; color:#7A5A14; }
+.wk-edit-row input{ flex:1 1 auto; min-width:0; padding:8px 10px; border-radius:10px; border:1.5px solid var(--line); background:#fff; font-size:14px; font-weight:700; outline:none; }
+.wk-edit-row input:focus{ border-color:#D9B44A; box-shadow:0 0 0 3px rgba(246,218,127,.45); }
+
+/* ②③ 방학 기간 · 공휴일/휴교일 (부모 설정 모드 패널) */
+.subsec{ margin-top:10px; padding-top:9px; border-top:1px dashed var(--line); }
+.sub-h{ display:flex; align-items:center; gap:5px; margin:0 0 6px; font-size:13.5px; font-weight:800; color:var(--ink); flex-wrap:wrap; }
+.sub-h small{ font-weight:600; color:var(--ink3); font-size:11px; }
+.sub-h .ti{ width:17px; height:17px; }
+.vac-ed, .hol-ed{ flex-wrap:wrap; gap:5px; margin-bottom:5px; }
+.vac-ed.on, .hol-ed.on{ background:#FBF1CF; border-radius:11px; box-shadow:0 0 0 2px rgba(246,218,127,.6); }
+.vac-d.fld.inline{ flex:0 0 auto; }
+.vac-ed input[type=date], .hol-ed input[type=date]{ width:150px; flex:0 0 auto; }
+.vac-label{ flex:1 1 110px; min-width:90px; padding:7px 8px; border-radius:10px; border:1px solid var(--line); background:#fff; font-size:13px; font-weight:600; }
+.vac-tilde{ color:var(--ink3); font-weight:800; }
+.hol-ed input[type=text]{ flex:1 1 120px; }
+.mode-badge.b-hol{ background:#DFECFF; color:#23496E; }
+.mode-badge.b-vac{ background:#E7F1E9; color:#1E5B43; }
+
+/* ④ 아침·저녁 공통 루틴 요일 체크 ([월~일] 토글 알약) */
+.ex-cards{ display:flex; flex-direction:column; gap:8px; }
+.ex-card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 10px 7px; }
+.ex-chead{ display:flex; align-items:center; gap:6px; }
+.ex-tag{ flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
+.ex-tag.mor{ background:#FBE7C2; color:#7A5A14; }
+.ex-tag.eve{ background:#DCE4F7; color:#3E5680; }
+.ex-ctitle{ font-size:14.5px; font-weight:800; color:var(--ink); }
+.ex-cmeta{ margin-left:auto; font-size:11.5px; font-weight:700; color:var(--ink3); white-space:nowrap; }
+.ex-pills{ display:flex; gap:4px; margin-top:7px; }
+.ex-pill{ flex:1 1 0; height:32px; border-radius:9px; font-size:13px; font-weight:800; border:1.5px solid var(--line); background:#fff; color:var(--ink3); }
+.ex-pill.on{ background:var(--ink); border-color:var(--ink); color:#FFF4D6; }
+.ex-pill.off{ background:#FFFDF7; border-style:dashed; color:#A9B3AB; text-decoration:line-through; }
+.ex-pill:active{ transform:scale(.96); }
+.ex-detail{ margin-top:6px; }
+.ex-detail summary{ cursor:pointer; font-size:12px; font-weight:800; color:var(--ink2); padding:4px 2px; }
+.ex-detail-in{ padding-top:4px; display:flex; flex-direction:column; gap:5px; }
+.ex-ed input[type=time]{ width:112px; }
+.plan-ed input[type=time]{ width:104px; }
+
+/* ⑤ 복장 & 준비물 — 부모 설정 주 7일 세로 표 */
+.sup7{ display:flex; flex-direction:column; gap:5px; }
+.sup7-head{ display:grid; grid-template-columns:30px minmax(0,1fr) minmax(0,1.5fr); gap:6px; padding:0 3px; font-size:11px; font-weight:800; color:var(--ink3); }
+.sup7-row{ display:grid; grid-template-columns:30px minmax(0,1fr) minmax(0,1.5fr); gap:6px; align-items:start; padding:4px 5px; border-radius:11px; background:var(--card); border:1px solid var(--line); }
+.sup7-row.today{ background:#FBF1CF; border-color:#E6C96A; }
+.sup7-day{ display:flex; align-items:center; justify-content:center; height:36px; border-radius:9px; background:rgba(255,253,247,.8); font-size:13.5px; font-weight:800; color:var(--ink); }
+.sup7-row.today .sup7-day{ background:var(--butter); }
+.sup7-bok, .sup7-jun{ width:100%; min-width:0; padding:8px 9px; border-radius:9px; border:1.5px solid var(--line); background:#fff; font-size:13px; font-weight:600; color:var(--ink); outline:none; }
+.sup7-bok{ height:36px; font-weight:800; }
+.sup7-jun{ min-height:56px; line-height:1.35; resize:vertical; font-family:inherit; }
+.sup7-bok:focus, .sup7-jun:focus{ border-color:#D9B44A; box-shadow:0 0 0 3px rgba(246,218,127,.4); }
+.sup7-miss{ font-size:11px; color:var(--ink3); padding:8px 4px; }
+.sup7-extra{ margin-top:8px; }
+.sup7-extra summary{ cursor:pointer; font-size:12px; font-weight:800; color:var(--ink2); padding:6px 2px; }
+.sup7-extra summary small{ font-weight:700; color:var(--ink3); }
+.sup7-extra .ed-list{ margin-top:6px; }
+@media (max-width: 899px), (orientation: portrait){
+  .sup7-head, .sup7-row{ grid-template-columns:26px minmax(0,1fr) minmax(0,1.35fr); gap:4px; }
+  .sup7-day{ font-size:12.5px; height:34px; }
+  .sup7-bok{ height:34px; padding:6px 7px; font-size:12.5px; }
+  .sup7-jun{ min-height:54px; padding:6px 7px; font-size:12.5px; }
+}
+
+/* 모바일: 시간 입력 칸 잘림 수정 (오전 07:30 · 오후 06:30 끝까지 표시) */
+@media (max-width: 899px), (orientation: portrait){
+  .ed-row input[type=time], .plan-ed input[type=time], .ex-ed input[type=time], .ed-row.mom-ed input[type=time]{ width:122px; min-width:122px; padding-left:8px; padding-right:6px; }
+  .ed-row input[type=date]{ width:132px; }
+  .vac-ed input[type=date], .hol-ed input[type=date]{ width:134px; }
+  .settings-tabs{ padding:7px 10px; gap:4px; }
+  .settings-tabs button{ padding:7px 10px; font-size:12px; }
+  .settings-tabs button .st-ico{ margin-right:3px; }
+  .ex-pill{ height:34px; font-size:13.5px; }
+}
+
+/* 부모 설정 아빠 탭 */
+.dad-tab-list .dad-tab-row{ gap:5px; margin-bottom:5px; }
+.dad-tab-row input[type=text]{ flex:1 1 auto; }
+
+/* ⑥ 엄마 체크리스트 전체 보기 전용 모달 */
+.momlist-modal-card{ width:min(560px, 100%); }
+.momlist-head{ background:#FCE2EC; }
+.momlist-head h2{ color:#8A3A5A; display:inline-flex; align-items:center; gap:5px; }
+.momlist-sum{ font-family:var(--font); font-size:12px; font-weight:800; color:#8A3A5A; background:rgba(255,255,255,.72); border-radius:999px; padding:2px 8px; }
+.ml-top{ display:flex; align-items:center; gap:6px; }
+.ml-tabs{ display:flex; gap:5px; flex:1 1 auto; }
+.ml-tab{ padding:6px 12px; border-radius:999px; background:var(--card); border:1.5px solid var(--line); font-size:12.5px; font-weight:800; color:var(--ink2); }
+.ml-tab.on{ background:#F4B79F; border-color:transparent; color:#4A2418; }
+.ml-add{ margin-left:auto; display:inline-flex; align-items:center; gap:3px; padding:6px 11px; border-radius:999px; background:var(--butter); border:1px solid #E1C25A; font-size:12.5px; font-weight:800; color:var(--ink); white-space:nowrap; }
+.ml-sum{ font-size:12px; font-weight:700; color:var(--ink2); }
+.ml-sum b{ color:#8A3A5A; font-weight:800; }
+.ml-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+.ml-row{ display:flex; align-items:center; gap:6px; padding:7px 8px; border-radius:12px; background:var(--card); border:1px solid var(--line); }
+.ml-row.next{ background:#FBF1CF; box-shadow:inset 3px 0 0 #E1B63C; padding-left:11px; }
+.ml-row.past{ opacity:.6; }
+.ml-row.done .ml-name{ color:var(--ink3); text-decoration:line-through; }
+.ml-row.offday{ opacity:.55; }
+.ml-time{ flex:0 0 46px; font-size:13.5px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.ml-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.25; }
+.ml-name{ font-size:14px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ml-sub{ font-size:11px; font-weight:600; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ml-done{ flex:0 0 auto; min-height:32px; padding:4px 10px; border-radius:9px; background:var(--butter); border:1px solid #E1C25A; font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; }
+.ml-done.on{ background:var(--ink); border-color:var(--ink); color:#FFF4D6; }
+.ml-edit{ flex:0 0 auto; width:32px; height:32px; border-radius:9px; background:rgba(30,61,46,.07); display:inline-flex; align-items:center; justify-content:center; }
+.ml-empty{ font-size:13px; font-weight:600; color:var(--ink2); line-height:1.5; padding:14px 4px; text-align:center; }
+#momChecklistModal.kids-mode .ml-edit, #momChecklistModal.kids-mode .ml-add{ display:none !important; }
+.mt-more{ align-self:flex-end; }
+
+/* ⑦ 엄마 일정 날짜(1회) + 체크리스트 하이라이트 막대 여백 */
+.mom-date-badge{ display:inline-block; padding:1px 6px; border-radius:999px; background:#C9BCEB; color:#43356B; font-size:10px; font-weight:800; }
+.mom-date-fld input[type=date]{ width:100%; }
+.mom-date-quick{ margin-top:5px; }
+.leftcol.v15 .momtoday .mt-row.next{ padding-left:10px; }
+.mt-row.next{ padding-left:10px; }

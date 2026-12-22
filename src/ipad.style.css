@@ -1546,7 +1546,6 @@ html.standalone #app { padding-top: 24px; }
 #app.kids-mode .dt-add,
 #app.kids-mode .mt-add,
 #app.kids-mode .mt-edit,
-#app.kids-mode .mt-all,
 #app.kids-mode .cb-edit,
 #app.kids-mode #btnSettings,
 #app.kids-mode .sup-edit-ico,
@@ -1767,3 +1766,134 @@ body.mode-mom .ksec-reset { display: inline-block; }
 .sup-krow.sup-kr-bok .sup-cell .sup-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sup-krow.sup-kr-jun .sup-cell { white-space: normal; overflow: visible; height: auto; padding: 2px 4px; }
 .sup-krow.sup-kr-jun .sup-cell .sup-txt { display: block; max-width: 100%; white-space: normal; word-break: keep-all; word-wrap: break-word; overflow: visible; text-overflow: clip; line-height: 1.3; }
+
+/* ============================================================
+   V1.6 (sw v24) · 주간일정 바 · 방학기간/공휴일 · 루틴 [월~일] 체크 · 복장&준비물 7일 표
+   · 부모 설정 아빠 탭 · 엄마 체크리스트 전체 보기 모달 · 엄마 일정 날짜(1회)
+   (iPad 3 · iOS 9.3.2: CSS 변수/grid/gap 없이 -webkit-flex + margin)
+   ============================================================ */
+
+/* ① 주간 일정 가로 7칸 바 */
+.weekbar { display:-webkit-flex; display:flex; -webkit-align-items:stretch; align-items:stretch; min-height:27px; margin:0 0 4px 0; }
+.wb-label { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; padding:0 9px; margin-right:5px; border-radius:10px; background:#1E3D2E; color:#FFF4D6; font-size:10.5px; font-weight:800; white-space:nowrap; -webkit-flex:0 0 auto; flex:0 0 auto; }
+.wb-label .ti { width:14px; height:14px; margin-right:3px; }
+.wb-label .ti g { stroke:#FFF4D6; }
+.wb-days { display:-webkit-flex; display:flex; -webkit-flex:1 1 auto; flex:1 1 auto; min-width:0; }
+.wb-cell { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; -webkit-justify-content:center; justify-content:center; -webkit-flex:1 1 0; flex:1 1 0; min-width:0; height:27px; padding:0 4px; margin-right:3px; border-radius:9px; background:#FFFDF7; border:1px solid rgba(30,61,46,0.12); font-size:11.5px; font-weight:700; color:#4C5C52; overflow:hidden; }
+.wb-cell:last-child { margin-right:0; }
+.wb-d { display:inline-block; font-size:10px; font-weight:800; color:#8A958C; margin-right:4px; line-height:1; -webkit-flex:0 0 auto; flex:0 0 auto; }
+.wb-t { display:inline-block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:800; color:#1E3D2E; }
+.wb-cell .wb-t:empty:before { content:'—'; color:#C6D0C8; }
+.wb-cell.today { background:#FBF1CF; border-color:#E6C96A; }
+.wb-cell.today .wb-d { background:#F6DA7F; color:#7A5A14; border-radius:6px; padding:2px 4px; }
+#app.lay-no-week #weekBar { display:none !important; }
+.week-modal-card { width:420px; max-width:100%; }
+.week-head { background:#FBF1CF; }
+.wk-edit-row { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; margin-bottom:6px; }
+.wk-edit-day { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; -webkit-justify-content:center; justify-content:center; width:62px; -webkit-flex:0 0 62px; flex:0 0 62px; height:32px; border-radius:9px; background:#FBF4DF; border:1px solid rgba(30,61,46,0.12); font-size:13px; font-weight:800; color:#1E3D2E; margin-right:8px; white-space:nowrap; }
+.wk-edit-row.today .wk-edit-day { background:#F6DA7F; border-color:#E1C25A; }
+.wk-edit-day small { font-size:9.5px; font-weight:800; color:#7A5A14; margin-left:3px; }
+.wk-edit-row input { -webkit-flex:1 1 auto; flex:1 1 auto; min-width:0; width:auto; height:34px; padding:0 10px; border-radius:10px; border:1.5px solid rgba(30,61,46,0.14); background:#FFFFFF; font-size:14px; font-weight:700; }
+
+/* ②③ 방학 기간 · 공휴일/휴교일 */
+.subsec { margin-top:10px; padding-top:9px; border-top:1px dashed rgba(30,61,46,0.14); }
+.sub-h { font-size:13.5px; font-weight:800; color:#1E3D2E; margin:0 0 6px 0; }
+.sub-h small { font-weight:600; color:#8A958C; font-size:11px; margin-left:4px; }
+.sub-h .ti { width:17px; height:17px; margin-right:4px; }
+.vac-ed, .hol-ed { -webkit-flex-wrap:wrap; flex-wrap:wrap; margin-bottom:5px; }
+.vac-ed.on, .hol-ed.on { background:#FBF1CF; border-radius:11px; }
+.vac-d.fld.inline { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; -webkit-flex:0 0 auto; flex:0 0 auto; }
+.vac-ed input.ed-date, .hol-ed input.ed-date { width:96px; -webkit-flex:0 0 auto; flex:0 0 auto; }
+.vac-label { width:auto; -webkit-flex:1 1 100px; flex:1 1 100px; min-width:80px; padding:7px 8px; border-radius:10px; border:1px solid rgba(30,61,46,0.12); background:#FFFFFF; font-size:12.5px; font-weight:600; }
+.vac-tilde { color:#8A958C; font-weight:800; margin:0 4px; }
+.hol-ed input[type=text] { -webkit-flex:1 1 110px; flex:1 1 110px; }
+.mode-badge.b-hol { background:#DFECFF; color:#23496E; }
+.mode-badge.b-vac { background:#E7F1E9; color:#1E5B43; }
+
+/* ④ 아침·저녁 공통 루틴 요일 체크 ([월~일] 토글 알약) */
+.ex-card { background:#FBF4DF; border:1px solid rgba(30,61,46,0.12); border-radius:13px; padding:7px 9px 6px 9px; margin-bottom:7px; }
+.ex-chead { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; }
+.ex-tag { display:inline-block; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; margin-right:6px; }
+.ex-tag.mor { background:#FBE7C2; color:#7A5A14; }
+.ex-tag.eve { background:#DCE4F7; color:#3E5680; }
+.ex-ctitle { font-size:14px; font-weight:800; color:#1E3D2E; }
+.ex-cmeta { margin-left:auto; font-size:11px; font-weight:700; color:#8A958C; white-space:nowrap; }
+.ex-pills { display:-webkit-flex; display:flex; margin-top:6px; }
+.ex-pill { -webkit-flex:1 1 0; flex:1 1 0; height:30px; margin-right:4px; border-radius:9px; font-size:12.5px; font-weight:800; border:1.5px solid rgba(30,61,46,0.14); background:#FFFFFF; color:#8A958C; }
+.ex-pill:last-child { margin-right:0; }
+.ex-pill.on { background:#1E3D2E; border-color:#1E3D2E; color:#FFF4D6; }
+.ex-pill.off { background:#FFFDF7; border-style:dashed; color:#A9B3AB; text-decoration:line-through; }
+.ex-detail { margin-top:5px; }
+.ex-detail summary { font-size:12px; font-weight:800; color:#4C5C52; padding:3px 2px; }
+.ex-detail-in { padding-top:4px; }
+
+/* ⑤ 복장 & 준비물 — 부모 설정 주 7일 세로 표 */
+.sup7-head { display:-webkit-flex; display:flex; padding:0 3px 3px 3px; font-size:11px; font-weight:800; color:#8A958C; }
+.sup7-head span { -webkit-flex:1 1 0; flex:1 1 0; }
+.sup7-dayh { -webkit-flex:0 0 30px !important; flex:0 0 30px !important; }
+.sup7-junh { -webkit-flex:0 0 44% !important; flex:0 0 44% !important; }
+.sup7-row { display:-webkit-flex; display:flex; -webkit-align-items:flex-start; align-items:flex-start; padding:4px 5px; border-radius:11px; background:#FBF4DF; border:1px solid rgba(30,61,46,0.12); margin-bottom:5px; }
+.sup7-row.today { background:#FBF1CF; border-color:#E6C96A; }
+.sup7-day { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; -webkit-justify-content:center; justify-content:center; width:30px; height:36px; border-radius:9px; background:#FFFDF7; font-size:13px; font-weight:800; color:#1E3D2E; -webkit-flex:0 0 30px; flex:0 0 30px; margin-right:5px; }
+.sup7-row.today .sup7-day { background:#F6DA7F; }
+.sup7-bok { -webkit-flex:1 1 0; flex:1 1 0; min-width:0; width:auto; height:36px; padding:0 8px; margin-right:5px; border-radius:9px; border:1.5px solid rgba(30,61,46,0.14); background:#FFFFFF; font-size:12.5px; font-weight:800; }
+.sup7-jun { -webkit-flex:0 0 44%; flex:0 0 44%; min-width:0; width:44%; min-height:52px; padding:6px 8px; border-radius:9px; border:1.5px solid rgba(30,61,46,0.14); background:#FFFFFF; font-size:12.5px; line-height:1.35; }
+.sup7-miss { font-size:11px; color:#8A958C; padding:8px 4px; }
+.sup7-extra { margin-top:7px; }
+.sup7-extra summary { font-size:12px; font-weight:800; color:#4C5C52; padding:5px 2px; }
+.sup7-extra summary small { font-weight:700; color:#8A958C; }
+
+/* 부모 설정 아빠 탭 */
+.dad-tab-list .dad-tab-row { margin-bottom:5px; }
+.dad-tab-row input[type=text] { -webkit-flex:1 1 auto; flex:1 1 auto; }
+
+/* ⑥ 엄마 체크리스트 전체 보기 전용 모달 */
+.momlist-modal-card { width:540px; max-width:100%; }
+.momlist-head { background:#FCE2EC; }
+.momlist-head h2 { color:#8A3A5A; }
+.momlist-sum { font-size:12px; font-weight:800; color:#8A3A5A; background:rgba(255,255,255,0.72); border-radius:99px; padding:2px 8px; margin-left:6px; }
+.ml-top { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; margin-bottom:6px; }
+.ml-tabs { -webkit-flex:1 1 auto; flex:1 1 auto; }
+.ml-tab { padding:6px 12px; border-radius:99px; background:#FBF4DF; border:1.5px solid rgba(30,61,46,0.12); font-size:12.5px; font-weight:800; color:#4C5C52; margin-right:5px; }
+.ml-tab.on { background:#F4B79F; border-color:#F4B79F; color:#4A2418; }
+.ml-add { padding:6px 11px; border-radius:99px; background:#F6DA7F; border:1px solid #E1C25A; font-size:12.5px; font-weight:800; color:#1E3D2E; white-space:nowrap; }
+.ml-sum { font-size:12px; font-weight:700; color:#4C5C52; margin:0 0 6px 0; }
+.ml-sum b { color:#8A3A5A; font-weight:800; }
+.ml-list { list-style:none; margin:0; padding:0; }
+.ml-row { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; padding:7px 8px; border-radius:12px; background:#FBF4DF; border:1px solid rgba(30,61,46,0.12); margin-bottom:5px; }
+.ml-row.next { background:#FBF1CF; padding-left:11px; border-left:3px solid #E1B63C; }
+.ml-row.past { opacity:0.6; }
+.ml-row.done .ml-name { color:#8A958C; text-decoration:line-through; }
+.ml-row.offday { opacity:0.55; }
+.ml-time { -webkit-flex:0 0 46px; flex:0 0 46px; font-size:13px; font-weight:800; color:#1E3D2E; }
+.ml-main { -webkit-flex:1 1 auto; flex:1 1 auto; min-width:0; }
+.ml-name { display:block; font-size:13.5px; font-weight:800; color:#1E3D2E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ml-sub { display:block; font-size:10.5px; font-weight:600; color:#4C5C52; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ml-done { -webkit-flex:0 0 auto; flex:0 0 auto; min-height:30px; padding:4px 10px; margin-left:5px; border-radius:9px; background:#F6DA7F; border:1px solid #E1C25A; font-size:11.5px; font-weight:800; color:#1E3D2E; white-space:nowrap; }
+.ml-done.on { background:#1E3D2E; border-color:#1E3D2E; color:#FFF4D6; }
+.ml-edit { -webkit-flex:0 0 auto; flex:0 0 auto; width:30px; height:30px; margin-left:5px; border-radius:9px; background:rgba(30,61,46,0.06); font-size:12px; }
+.ml-empty { font-size:12.5px; font-weight:600; color:#4C5C52; line-height:1.5; padding:12px 4px; text-align:center; }
+#momChecklistModal.kids-mode .ml-edit, #momChecklistModal.kids-mode .ml-add { display:none !important; }
+.mt-more { display:block; margin-left:auto; }
+.mom-date-badge { display:inline-block; padding:1px 6px; border-radius:99px; background:#C9BCEB; color:#43356B; font-size:9.5px; font-weight:800; }
+.mom-date-fld input.ed-date { width:140px; }
+.mom-date-quick { margin-top:5px; }
+.leftcol.v15 .momtoday .mt-row.next { padding-left:10px; }
+.mt-row.next { padding-left:10px; }
+
+/* 세로 · 폰 (768×1024 · 390×844) */
+@media (orientation: portrait), (max-width: 899px) {
+  .weekbar { -webkit-flex-wrap:wrap; flex-wrap:wrap; }
+  .wb-label { min-height:26px; margin:0 0 5px 0; padding:0 10px; font-size:11.5px; }
+  .wb-days { -webkit-flex:1 1 100%; flex:1 1 100%; width:100%; -webkit-flex-wrap:wrap; flex-wrap:wrap; }
+  .wb-cell { -webkit-flex:0 0 auto; flex:0 0 auto; width:48%; height:30px; margin:0 2% 4px 0; -webkit-justify-content:flex-start; justify-content:flex-start; padding:0 9px; font-size:12.5px; border-radius:9px; }
+  .wb-cell:nth-child(2n) { width:50%; margin-right:0; }
+  .wb-cell:nth-child(7) { width:100%; margin-right:0; }
+  .wb-d { font-size:11.5px; margin-right:7px; }
+  .wb-t { -webkit-flex:1 1 auto; flex:1 1 auto; text-align:left; }
+  .settings-tabs { padding:6px 8px; }
+  .settings-tabs button { padding:6px 8px; font-size:11.5px; margin-right:4px; }
+  .sup7-jun { -webkit-flex:0 0 46%; flex:0 0 46%; width:46%; }
+  .sup7-junh { -webkit-flex:0 0 46% !important; flex:0 0 46% !important; }
+  .ex-pill { height:32px; }
+}
