@@ -875,7 +875,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
    iOS 9.3.2: -webkit-flex 동반 · gap 없음 · CSS 변수 없음
    ============================================================ */
 .viewbar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 30px; padding: 0 2px; }
-#app.mom-active .viewbar, #app.mom-active .viewbar * { display: none !important; }
+/* V1.4.7: 엄마 모드에서도 세로 통합 탭(#viewBar)은 유지 (가로에선 .kidnav 숨김) */
 .vb-lbl { font-size: 12px; font-weight: 800; color: #4C5C52; white-space: nowrap; margin-right: 6px; }
 .vb-seg { display: inline-block; padding: 3px; border-radius: 999px; background: rgba(30,61,46,0.07); }
 .vbbtn { display: inline-block; min-height: 28px; padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #4C5C52; white-space: nowrap; background: transparent; }
@@ -931,7 +931,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 @media (orientation: portrait), (max-width: 899px) {
   #app .board.view-single .kidcol { display: none !important; }
   #app .board.view-single .kidcol.view-on { display: -webkit-flex !important; display: flex !important; width: 100%; -webkit-flex: 1 1 100%; flex: 1 1 100%; margin-right: 0; }
-  #app.fam-active .viewbar { display: none !important; }
+  /* V1.4.7: 가족 탭에서도 통합 탭(#viewBar)으로 다른 화면 복귀 가능 */
 }
 @media (max-width: 599px) {
   #app .board.view-single .kidcol { padding: 8px 10px 8px; }
@@ -965,6 +965,233 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .growth-books .gb strong { display: block; font-size: 21px; line-height: 1.2; }
 .growth-books .gb-ko { background: #FBE9E2; border-color: #F0C4B3; color: #7A3A22; }
 .growth-books .gb-en { background: #E3EEF9; border-color: #B7CFE8; color: #23496E; }
+
+/* ============================================================
+   V1.4.7 · 가로 3컬럼 ([① 하루일정&준비물 + ② 엄마 일정 | ③ 첫째 | ④ 둘째])
+   — 상단 헤더·배너는 기존 그대로, 그 아래 본문만 3컬럼 · 독서 버튼은 루틴 아래 하단
+   — 세로·폰: [둘 다 | 첫째 | 둘째 | 엄마 | 가족] 통합 탭 한 줄
+   iOS 9.3.2: -webkit-flex 동반 · gap 없음 · CSS 변수 없음
+   ============================================================ */
+.kidnav { display: block; }
+.stage { display: block; }
+.leftcol { display: block; }
+.momtoday { display: none; }
+.kbody, .kleft, .kright { min-width: 0; }
+
+/* ① 하루일정&준비물 · 7일 표 모달 */
+.supmodal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 940; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; padding: 16px; background: rgba(30,61,46,0.42); }
+.supmodal-card { width: 900px; max-width: 100%; max-height: 92%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; overflow: hidden; background: #FCF6E8; border-radius: 20px; box-shadow: 0 24px 70px rgba(40,28,10,0.34); }
+.supmodal-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 9px 16px; background: #FFFDF7; border-bottom: 1px solid rgba(30,61,46,0.12); -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.supmodal-head h2 { font-size: 21px; font-weight: 800; color: #1E3D2E; }
+.supmodal-close { width: 34px; height: 34px; border-radius: 50%; background: #FBF4DF; border: 1px solid rgba(30,61,46,0.14); font-size: 15px; font-weight: 700; }
+.supmodal-body { padding: 10px 14px 4px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.supmodal-body .sup-scroll { max-height: none; overflow: visible; }
+.supmodal-body .sup-table tbody th, .supmodal-body .sup-table tbody td { height: 30px; }
+.supmodal-body .sup-cell { font-size: 13.5px; }
+.supmodal-body .sup-badge { width: 64px; font-size: 11px; }
+.supmodal-tip { padding: 2px 16px 10px; font-size: 11.5px; color: #8A958C; font-weight: 600; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+
+/* ② 엄마 일정 오늘 카드 */
+.momtoday { background: #FFFDF7; border: 1px solid rgba(201,154,46,0.28); border-radius: 14px; padding: 4px 9px 5px; min-width: 0; overflow: hidden; -webkit-flex-direction: column; flex-direction: column; }
+.mt-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 22px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.mt-title { font-size: 14px; font-weight: 800; line-height: 1; color: #1E3D2E; white-space: nowrap; margin-right: 4px; }
+.mt-sum { font-size: 10px; font-weight: 800; color: #4C5C52; white-space: nowrap; }
+.mt-all { margin-left: auto; font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: rgba(30,61,46,0.07); color: #1E3D2E; white-space: nowrap; margin-right: 2px; }
+.mt-add { font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: #F6DA7F; color: #1E3D2E; white-space: nowrap; }
+.mt-list { margin: 3px 0 0; padding: 0; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.mt-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 0; border-top: 1px solid rgba(30,61,46,0.07); min-height: 34px; }
+.mt-row:first-child { border-top: 0; }
+.mt-time { font-size: 12px; font-weight: 800; -webkit-flex: 0 0 38px; flex: 0 0 38px; width: 38px; color: #1E3D2E; font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 3px; }
+.mt-main { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+.mt-name { display: block; font-size: 12.5px; font-weight: 800; color: #1E3D2E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.mt-cat { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.mt-note { display: block; font-size: 9.5px; font-weight: 700; color: #8A958C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.mt-row.past { opacity: 0.55; }
+.mt-row.done .mt-name { color: #8A958C; text-decoration: line-through; }
+.mt-row.next { background: rgba(246,218,127,0.32); border-radius: 8px; box-shadow: inset 3px 0 0 #E1B63C; padding-left: 5px; }
+.mt-done { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 8px; min-height: 26px; background: #F6DA7F; color: #1E3D2E; white-space: nowrap; margin-left: 4px; }
+.mt-row.done .mt-done { background: #1E3D2E; color: #FFF4D6; }
+.mt-edit { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; background: rgba(30,61,46,0.06); font-size: 11px; margin-left: 3px; }
+.mt-empty { font-size: 11.5px; color: #8A958C; padding: 10px 2px; font-weight: 600; line-height: 1.5; }
+
+/* ---------- 세로·폰: [둘 다 | 첫째 | 둘째 | 엄마 | 가족] 통합 탭 한 줄 ---------- */
+@media (orientation: portrait), (max-width: 899px) {
+  .kidnav { display: block; }
+  .kidnav .kidtabs { display: none !important; }
+  .kidnav .viewbar { display: -webkit-flex; display: flex; min-height: 0; padding: 0; margin-bottom: 2px; }
+  #app .kidnav .vb-lbl { display: none; }
+  #app .kidnav .vb-seg { display: -webkit-flex; display: flex; width: 100%; padding: 3px; }
+  #app .kidnav .vbbtn { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; min-height: 34px; padding: 4px 3px; font-size: 13px; text-align: center; margin-right: 2px; }
+  #app .kidnav .vbbtn:last-child { margin-right: 0; }
+  #app .kidnav .vbbtn .vb-av { font-size: 13px; }
+  #app .kidnav .vb-mom, #app .kidnav .vb-fam { display: inline-block; }
+  #app.mom-active .viewbar, #app.fam-active .viewbar { display: -webkit-flex !important; display: flex !important; }
+  #app.mom-active .leftcol { display: none; }
+  .stage { display: block; }
+  .leftcol { display: block; }
+  #app .momtoday { display: none !important; }
+}
+
+/* ---------- 가로 900px+ : 3컬럼 본문 ---------- */
+@media (orientation: landscape) and (min-width: 900px) {
+  .familybar { display: none; }
+  .kidnav { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 24px; margin-bottom: 2px; }
+  .kidnav .kidtabs { display: none !important; }
+  .kidnav .viewbar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; min-height: 24px; padding: 0; margin-bottom: 0; }
+  .kidnav .vb-lbl { font-size: 11px; }
+  .kidnav .vb-seg { display: inline-block; padding: 2px; }
+  .kidnav .vbbtn { display: inline-block; min-height: 24px; padding: 2px 10px; font-size: 12px; }
+  .kidnav .vbbtn .vb-av { font-size: 12px; margin-right: 2px; }
+  .kidnav .vb-mom, .kidnav .vb-fam { display: none; }
+  .stage { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: stretch; align-items: stretch; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .leftcol { -webkit-flex: 0 0 28.5%; flex: 0 0 28.5%; width: 28.5%; max-width: 28.5%; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; margin-right: 10px; }
+  .leftcol .supplies { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: 6px; padding: 4px 9px 5px; border-radius: 14px; }
+  #app .leftcol .momtoday { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .board { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: stretch; align-items: stretch; margin-bottom: 0; }
+  .board .kidcol { -webkit-flex: 1 1 0; flex: 1 1 0; width: auto; min-width: 0; margin-right: 8px; }
+  .board .kidcol:last-child { margin-right: 0; }
+  #app .board.view-single .kidcol { display: none; }
+  #app .board.view-single .kidcol.view-on { display: -webkit-flex; display: flex; -webkit-flex: 1 1 100%; flex: 1 1 100%; margin-right: 0; }
+  #app.mom-active .kidnav, #app.mom-active .leftcol { display: none; }
+  #app.mom-active .board { display: none; }
+  #app.mom-active .mompanel { display: -webkit-flex; display: flex; -webkit-flex: 1 1 100%; flex: 1 1 100%; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
+}
+
+/* ① 하루일정&준비물 요약 (가로 왼쪽 컬럼) */
+@media (orientation: landscape) and (min-width: 900px) {
+  #suppliesPanel.sup-wide { padding: 4px 9px 5px; overflow: visible; }
+  #suppliesPanel.sup-wide .sup-head { min-height: 22px; }
+  #suppliesPanel.sup-wide .sup-title { font-size: 13.5px; }
+  #suppliesPanel.sup-wide .sup-toggle { font-size: 11px; padding: 2px 7px; margin-left: auto; border-radius: 8px; background: #F7E7B0; border: 1px solid rgba(201,154,46,0.32); color: #1E3D2E; }
+  #suppliesPanel.sup-wide .sup-summary { display: block; margin: 3px 0 0; text-align: left; }
+  #suppliesPanel.sup-wide .ss-item { display: block; max-width: none; margin: 0 0 4px 0; padding: 3px 7px 4px; border-radius: 9px; white-space: normal; overflow: visible; font-size: 11px; }
+  #suppliesPanel.sup-wide .ss-item.tom { margin-bottom: 0; }
+  #suppliesPanel.sup-wide .ss-date { display: block; font-size: 10.5px; margin-bottom: 1px; }
+  #suppliesPanel.sup-wide .ss-date b { font-size: 12.5px; }
+  #suppliesPanel.sup-wide .ss-kids { display: block; }
+  #suppliesPanel.sup-wide .ss-kid { display: block; font-size: 11px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #suppliesPanel.sup-wide .ss-av { font-size: 11px; }
+  #suppliesPanel.sup-wide .ss-name { font-size: 11px; }
+  #suppliesPanel.sup-wide .ss-r { font-size: 10px; }
+  #suppliesPanel.sup-wide .ss-kid .ss-sup { display: inline; font-size: 10.5px; white-space: normal; }
+  #suppliesPanel.sup-wide .ss-kid .ss-sup.none { display: none; }
+}
+
+/* ③④ 아이 카드 기본 (가로 900px+ · 3컬럼) */
+@media (orientation: landscape) and (min-width: 900px) {
+  .kidcol { padding: 6px 9px 6px; border-radius: 16px; }
+  .kavatar { width: 30px; height: 30px; font-size: 17px; margin-right: 6px; }
+  .kname { font-size: 18px; }
+  .kname .kage { font-size: 10.5px; }
+  .kstats { font-size: 10.5px; margin-top: 0; }
+  .kdone { font-size: 9.5px; padding: 1px 6px; }
+  .kedit { width: 26px; height: 26px; font-size: 12px; margin-left: 4px; }
+  .kprog { height: 3px; margin-top: 3px; }
+  .know { min-height: 0; padding: 4px 6px; margin: 3px 0 0; border-radius: 11px; }
+  .kdial { width: 112px; height: 112px; }
+  .kdial .dial-time { font-size: 16px; }
+  .kdial-wrap { margin-right: 7px; }
+  .dial-sub { font-size: 6px; }
+  .dial-legend { font-size: 7px; margin-top: 1px; line-height: 1.25; }
+  .dl-role b, .dial-legend .dl-min, .dial-legend .dl-hr { font-size: 7px; }
+  .dl-cat i { width: 5px; height: 5px; }
+  .know-eyebrow { font-size: 9.5px; }
+  .know-title { font-size: 20px; max-height: none; }
+  .know-sub { font-size: 10px; }
+  .know-next { font-size: 10px; padding: 2px 6px; margin-top: 3px; }
+  .klists { margin-top: 1px; }
+  .ksec-head { margin: 2px 0 0; }
+  .ksec-head h3 { font-size: 14px; }
+  .ksec-count { font-size: 10px; }
+  .rt { height: 33px; min-height: 33px; padding: 0 2px 0 7px; }
+  .rt-time { font-size: 11px; -webkit-flex-basis: 40px; flex-basis: 40px; width: 40px; }
+  .rt-phase { -webkit-flex: 0 0 28px; flex: 0 0 28px; font-size: 9px; margin-right: 4px; padding: 2px 0; }
+  .rt-title { font-size: 12.5px; }
+  .rt-cat { width: 6px; height: 6px; margin-right: 3px; }
+  .rt-meta { -webkit-flex-basis: 32px; flex-basis: 32px; width: 32px; margin-right: 4px; }
+  .rt-min { font-size: 9.5px; }
+  .rt-start { width: 42px; -webkit-flex-basis: 42px; flex-basis: 42px; height: 24px; font-size: 9.5px; margin-right: 3px; }
+  .rt-done { width: 38px; -webkit-flex-basis: 38px; flex-basis: 38px; height: 24px; font-size: 9.5px; }
+  .bookbar { margin: 4px 0 1px; }
+  .bookbtn { min-height: 48px; padding: 3px 6px; border-radius: 11px; margin-right: 5px; }
+  .bookbtn .bb-ico { font-size: 19px; margin-right: 4px; }
+  .bookbtn .bb-title { font-size: 13px; }
+  .bookbtn .bb-sub { font-size: 10px; }
+  .kid-actions { margin-top: 0; }
+  .reward-open, .growth-open { min-height: 26px; font-size: 10px; padding: 3px 8px; margin: 3px 0 1px; }
+  .growth-open { margin-left: 4px; }
+  .slist { margin: 1px 0 0; }
+  .sl { font-size: 10px; height: 20px; padding: 0 6px; margin: 0 3px 3px 0; }
+}
+
+/* 1024×678 iPad 3 Safari 실 가시 높이 — 상단 헤더·배너만 슬림하게 (카드는 기본 크기 유지) */
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px) {
+  #app { padding: 4px 9px 4px; }
+  .topbar { height: 40px; margin-bottom: 3px; }
+  .clock-hm { font-size: 33px; }
+  .clock-sec { font-size: 15px; }
+  .clock-date { font-size: 10px; margin-top: 1px; }
+  .weather { padding: 2px 8px; margin-right: 6px; }
+  .weather .w-ico { font-size: 17px; margin-right: 4px; }
+  .weather .w-temp { font-size: 17px; margin-right: 4px; }
+  .weather .w-desc { font-size: 10px; }
+  .weather .w-sub { display: none; }
+  .tbtn { padding: 5px 6px; font-size: 11px; }
+  .tbtn .tb-ico { font-size: 13px; margin-right: 3px; }
+  .modebtn { padding: 3px 8px; font-size: 10.5px; }
+  .callout { height: 24px; font-size: 14.5px; margin-bottom: 3px; border-radius: 10px; }
+  #suppliesPanel.sup-wide { padding: 3px 8px 4px; }
+  #suppliesPanel.sup-wide .ss-item { padding: 2px 6px 3px; }
+}
+
+/* 단독 보기(가로 900px+): 왼쪽 ①+② 유지 + 오른쪽 선택 아이 카드 좌우 2단 (시계 / 루틴+하단 독서 버튼) */
+@media (orientation: landscape) and (min-width: 900px) {
+  #app .board.view-single .kidcol { padding: 7px 13px 7px; }
+  #app .board.view-single .kavatar { width: 36px; height: 36px; font-size: 20px; margin-right: 8px; }
+  #app .board.view-single .kname { font-size: 22px; }
+  #app .board.view-single .kstats { font-size: 12px; }
+  #app .board.view-single .kbody { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: flex-start; align-items: flex-start; }
+  #app .board.view-single .kleft { -webkit-flex: 0 0 38%; flex: 0 0 38%; width: 38%; max-width: 38%; min-width: 0; }
+  #app .board.view-single .kright { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin-left: 12px; }
+  #app .board.view-single .know { -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: stretch; align-items: stretch; padding: 5px 7px; margin: 0; }
+  #app .board.view-single .kdial-wrap { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; margin-right: 0; }
+  #app .board.view-single .kdial { width: 188px; height: 188px; }
+  #app .board.view-single .kdial .dial-time { font-size: 24px; }
+  #app .board.view-single .ktext { text-align: center; }
+  #app .board.view-single .know-eyebrow { font-size: 11.5px; }
+  #app .board.view-single .know-title { font-size: 29px; max-height: none; }
+  #app .board.view-single .know-sub, #app .board.view-single .know-next { font-size: 12px; line-height: 1.35; }
+  #app .board.view-single .know-next { padding: 3px 6px; margin-top: 3px; }
+  #app .board.view-single .dial-legend { font-size: 8.5px; }
+  #app .board.view-single .klists { margin-top: 0; }
+  #app .board.view-single .kright .ksec-head { margin: 0 2px 3px; }
+  #app .board.view-single .kright .ksec-head h3 { font-size: 19px; }
+  #app .board.view-single .rt { height: auto; min-height: 46px; padding: 0 4px 0 9px; }
+  #app .board.view-single .rt-time { font-size: 15.5px; -webkit-flex-basis: 54px; flex-basis: 54px; width: 54px; }
+  #app .board.view-single .rt-phase { -webkit-flex-basis: 40px; flex-basis: 40px; font-size: 12px; margin-right: 5px; }
+  #app .board.view-single .rt-title { font-size: 18px; }
+  #app .board.view-single .rt-meta { -webkit-flex-basis: 50px; flex-basis: 50px; width: 50px; margin-right: 6px; }
+  #app .board.view-single .rt-min { font-size: 11.5px; }
+  #app .board.view-single .rt-start { width: 68px; -webkit-flex-basis: 68px; flex-basis: 68px; height: 34px; font-size: 13px; }
+  #app .board.view-single .rt-done { width: 58px; -webkit-flex-basis: 58px; flex-basis: 58px; height: 34px; font-size: 13px; }
+  #app .board.view-single .bookbar { margin: 6px 0 2px; }
+  #app .board.view-single .bookbtn { min-height: 58px; padding: 5px 10px; border-radius: 14px; margin-right: 8px; }
+  #app .board.view-single .bookbtn .bb-ico { font-size: 24px; margin-right: 6px; }
+  #app .board.view-single .bookbtn .bb-title { font-size: 17.5px; }
+  #app .board.view-single .bookbtn .bb-sub { font-size: 12px; }
+  #app .board.view-single .reward-open, #app .board.view-single .growth-open { min-height: 32px; font-size: 12.5px; padding: 5px 10px; margin: 4px 0 2px; }
+  #app .board.view-single .growth-open { margin-left: 6px; }
+  #app .board.view-single .sl { font-size: 12px; height: 25px; padding: 0 8px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  #app .board.view-single .kdial { width: 220px; height: 220px; }
+  #app .board.view-single .kdial .dial-time { font-size: 25px; }
+  #app .board.view-single .know-title { font-size: 34px; }
+  #app .board.view-single .rt { min-height: 48px; }
+  #app .board.view-single .rt-title { font-size: 19px; }
+  #app .board.view-single .bookbtn { min-height: 60px; }
+  #app .board.view-single .bookbtn .bb-title { font-size: 19px; }
+}
 </style>
 </head>
 <body>
@@ -1001,19 +1228,39 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
   </div>
 
-  <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
+  <!-- 세로·폰: 통합 탭 한 줄 (가족·엄마 포함) / 가로: 보기 토글 한 줄 -->
+  <div class="kidnav" id="kidNav">
+    <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
+    <nav class="viewbar" id="viewBar" aria-label="아이 보기 선택 (기기별 저장)"></nav>
+  </div>
 
-  <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
+  <!-- 가로 3컬럼 본문: [① 하루일정&준비물 + ② 엄마 일정 | ③ 첫째 | ④ 둘째] -->
+  <div class="stage" id="stage">
+    <aside class="leftcol" id="leftCol" aria-label="오늘 요약">
+      <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
+      <section class="momtoday" id="momTodayPanel" aria-label="오늘 엄마 일정" hidden></section>
+    </aside>
 
-  <nav class="viewbar" id="viewBar" aria-label="아이 보기 선택 (기기별 저장)"></nav>
+    <main class="board" id="board" data-nk="2"></main>
 
-  <main class="board" id="board" data-nk="2"></main>
+    <section class="familypanel" id="familyPanel" hidden></section>
 
-  <section class="familypanel" id="familyPanel" hidden></section>
-
-  <section class="mompanel" id="momPanel" hidden></section>
+    <section class="mompanel" id="momPanel" hidden></section>
+  </div>
 
   <footer class="familybar" id="familyBar"></footer>
+</div>
+
+<!-- ① 하루일정&준비물 · 7일 표 모달 (가로 3컬럼에서 열기 · 편집·체크 동일) -->
+<div class="supmodal" id="supModal" hidden role="dialog" aria-modal="true" aria-labelledby="supModalTitle">
+  <div class="supmodal-card">
+    <div class="supmodal-head">
+      <h2 id="supModalTitle">🎒 하루일정&amp;준비물 · 7일 표</h2>
+      <button type="button" class="supmodal-close" data-sup-close-table aria-label="7일 표 닫기">✕</button>
+    </div>
+    <div class="supmodal-body" id="supModalBody"></div>
+    <p class="supmodal-tip">칸을 누르면 바로 수정 · 내용이 있는 칸의 ◯를 누르면 완료 체크돼요.</p>
+  </div>
 </div>
 
 <!-- night sleep clock -->
@@ -2529,6 +2776,13 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 
   var state = null;
   var viewMode = 'all';   /* 이 기기에서만 쓰는 보기 모드 (localStorage.fd_view_mode_v1) */
+  var supModalOpen = false;   /* 가로 3컬럼: ① 하루일정&준비물 '7일 표' 모달 열림 여부 */
+  var supWideLast = null;
+  /* 가로 900px+ = 3컬럼 레이아웃 ([①하루일정&준비물 + ②엄마 일정 | ③ | ④])
+     이 때 7일 표는 왼쪽 컬럼 요약 + [📅 7일 표] 모달로 열고, 세로·폰은 기존 인라인 표/접기 그대로 */
+  function supLandscape() {
+    return window.innerWidth >= 900 && window.innerWidth > window.innerHeight;
+  }
   function loadViewMode() {
     var v = '';
     try { v = localStorage.getItem(VIEW_KEY) || ''; } catch (eV0) {}
@@ -2973,13 +3227,18 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     if (!viewModeValid(viewMode)) { viewMode = 'all'; saveViewMode(); }
     if (state.kids.length < 2) { bar.innerHTML = ''; bar.style.display = 'none'; return; }
     bar.style.display = '';
-    var allOn = viewMode === 'all';
+    var momOn = state.ui.activeTab === 'mom';
+    var famOn = state.ui.activeTab === 'family';
+    var allOn = viewMode === 'all' && !momOn && !famOn;
     var h = '<span class="vb-lbl">👀 보기</span><span class="vb-seg" role="tablist" aria-label="아이 보기 선택">';
-    h += '<button type="button" class="vbbtn' + (allOn ? ' on' : '') + '" data-view="all" role="tab" aria-selected="' + (allOn ? 'true' : 'false') + '">' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
+    h += '<button type="button" class="vbbtn vb-all' + (allOn ? ' on' : '') + '" data-view="all" role="tab" aria-selected="' + (allOn ? 'true' : 'false') + '">' + (state.kids.length === 2 ? '둘 다' : '전체') + '</button>';
     for (var i = 0; i < state.kids.length; i++) {
-      var k = state.kids[i], on = viewMode === k.id;
-      h += '<button type="button" class="vbbtn' + (on ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + esc(k.avatar || '') + '</span>' + esc(k.name) + '</button>';
+      var k = state.kids[i], on = viewMode === k.id && !momOn && !famOn;
+      h += '<button type="button" class="vbbtn vb-kid' + (on ? ' on' : '') + '" data-view="' + esc(k.id) + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">' + esc(k.avatar || '') + '</span>' + esc(k.name) + '</button>';
     }
+    /* 세로·폰 전용 통합 탭 (가로에선 CSS로 숨김): 가족·엄마 탭을 이 한 줄에 합쳐 중복 탭 제거 */
+    h += '<button type="button" class="vbbtn vb-mom' + (momOn ? ' on' : '') + '" data-view="mom" role="tab" aria-selected="' + (momOn ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">👩</span>엄마</button>';
+    h += '<button type="button" class="vbbtn vb-fam' + (famOn ? ' on' : '') + '" data-view="family" role="tab" aria-selected="' + (famOn ? 'true' : 'false') + '"><span class="vb-av" aria-hidden="true">🏠</span>가족</button>';
     h += '</span>';
     bar.innerHTML = h;
   }
@@ -2992,6 +3251,12 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     var cols = qsa('#board .kidcol');
     for (var i = 0; i < cols.length; i++) toggleClass(cols[i], 'view-on', single && attr(cols[i], 'data-kid') === viewMode);
   }
+  function setFamilyTab() {
+    if (state.ui.activeTab !== 'family' && state.ui.activeTab !== 'mom') state.ui.lastTab = state.ui.activeTab;
+    state.ui.activeTab = 'family';
+    saveLocal();
+    renderTabs(); renderBoard(); renderSupplies(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
+  }
   function setViewMode(mode) {
     if (!viewModeValid(mode)) mode = 'all';
     viewMode = mode;
@@ -2999,9 +3264,12 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     if (mode !== 'all') {
       state.ui.activeTab = mode;
       state.ui.lastTab = mode;
+    } else if (state.ui.activeTab === 'family' || state.ui.activeTab === 'mom') {
+      var back = (state.ui.lastTab && kidById(state.ui.lastTab)) ? state.ui.lastTab : (state.kids[0] ? state.kids[0].id : 'k1');
+      state.ui.activeTab = back;
     }
     saveLocal();
-    renderTabs(); renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
+    renderTabs(); renderBoard(); renderSupplies(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
   }
 
   function renderTabs() {
@@ -3066,37 +3334,43 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">✏️</button>' +
       '</header>' +
       '<div class="kprog"><i data-kprog style="width:' + pct + '%"></i></div>' +
-      '<div class="know">' +
-        '<div class="kdial-wrap">' +
-          '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (활동을 누르면 자세히)">' + dialSVG(kid) + FD.dialCenterHTML() + '</div>' +
+      '<div class="kbody">' +
+        '<div class="kleft">' +
+          '<div class="know">' +
+            '<div class="kdial-wrap">' +
+              '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (활동을 누르면 자세히)">' + dialSVG(kid) + FD.dialCenterHTML() + '</div>' +
+            '</div>' +
+            '<div class="ktext">' +
+              '<div class="know-eyebrow">지금 할 일 <span class="know-mode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
+              '<div class="know-title" data-nowtitle>—</div>' +
+              '<div class="know-sub" data-nowsub></div>' +
+              '<div class="know-next" data-nownext></div>' +
+            '</div>' +
+          '</div>' +
+          FD.dialLegendHTML() +
         '</div>' +
-        '<div class="ktext">' +
-          '<div class="know-eyebrow">지금 할 일 <span class="know-mode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
-          '<div class="know-title" data-nowtitle>—</div>' +
-          '<div class="know-sub" data-nowsub></div>' +
-          '<div class="know-next" data-nownext></div>' +
+        '<div class="kright">' +
+          '<div class="klists">' +
+            '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-count">' + st.doneCount + '/' + st.total + '</span></div>' +
+            '<ul class="rlist" data-rlist>' + (rows || '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
+            (function () {
+              var tb = FD.bookCounts(kid, todayKey());
+              return '<div class="bookbar" role="group" aria-label="' + esc(kid.name) + ' 책 읽기 기록">' +
+                '<button type="button" class="bookbtn bookbtn-ko" data-book-add="ko" aria-label="' + esc(kid.name) + ' 한글책 1권 추가 (+1P)">' +
+                  '<span class="bb-ico" aria-hidden="true">📕</span>' +
+                  '<span class="bb-txt"><b class="bb-title">한글책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="ko">' + tb.ko + '</b>권</span></span>' +
+                '</button>' +
+                '<button type="button" class="bookbtn bookbtn-en" data-book-add="en" aria-label="' + esc(kid.name) + ' 영어책 1권 추가 (+1P)">' +
+                  '<span class="bb-ico" aria-hidden="true">📘</span>' +
+                  '<span class="bb-txt"><b class="bb-title">영어책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="en">' + tb.en + '</b>권</span></span>' +
+                '</button>' +
+              '</div>';
+            })() +
+            '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">🎁 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">🌱 독서·영어·놀이</button></div>' +
+            '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
+            '<ul class="slist" data-slist>' + schHtml + '</ul>' +
+          '</div>' +
         '</div>' +
-      '</div>' +
-      FD.dialLegendHTML() +
-      (function () {
-        var tb = FD.bookCounts(kid, todayKey());
-        return '<div class="bookbar" role="group" aria-label="' + esc(kid.name) + ' 책 읽기 기록">' +
-          '<button type="button" class="bookbtn bookbtn-ko" data-book-add="ko" aria-label="' + esc(kid.name) + ' 한글책 1권 추가 (+1P)">' +
-            '<span class="bb-ico" aria-hidden="true">📕</span>' +
-            '<span class="bb-txt"><b class="bb-title">한글책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="ko">' + tb.ko + '</b>권</span></span>' +
-          '</button>' +
-          '<button type="button" class="bookbtn bookbtn-en" data-book-add="en" aria-label="' + esc(kid.name) + ' 영어책 1권 추가 (+1P)">' +
-            '<span class="bb-ico" aria-hidden="true">📘</span>' +
-            '<span class="bb-txt"><b class="bb-title">영어책 +1권</b><span class="bb-sub">+1P · 오늘 <b data-book-today="en">' + tb.en + '</b>권</span></span>' +
-          '</button>' +
-        '</div>';
-      })() +
-      '<div class="klists">' +
-        '<div class="ksec-head"><h3>오늘의 루틴</h3><span class="ksec-count">' + st.doneCount + '/' + st.total + '</span></div>' +
-        '<ul class="rlist" data-rlist>' + (rows || '<li class="routine-empty">오늘 등록된 루틴이 없어요. 부모 설정에서 추가해 주세요.</li>') + '</ul>' +
-        '<div class="kid-actions"><button type="button" class="reward-open" data-reward-open="' + esc(kid.id) + '">🎁 보상 상점</button><button type="button" class="growth-open" data-growth-open="' + esc(kid.id) + '">🌱 독서·영어·놀이</button></div>' +
-        '<div class="ksec-head"><h3>오늘 일정 · 동선</h3></div>' +
-        '<ul class="slist" data-slist>' + schHtml + '</ul>' +
       '</div>' +
       '</section>';
   }
@@ -3264,6 +3538,47 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     if (el) el.outerHTML = supSummaryHTML(supWeek());
   }
 
+  function supTableHTML(week, todayCol) {
+    var h = '<div class="sup-scroll"><table class="sup-table">' +
+      '<colgroup><col class="c-kid"><col class="c-lab">' + '<col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day">' + '</colgroup>' +
+      '<thead><tr>' +
+        '<th class="sup-corner" colspan="2" scope="col" aria-label="아이 · 구분"></th>';
+    for (var i = 0; i < week.length; i++) {
+      var wd = week[i];
+      h += '<th scope="col" class="sup-dayh' + (wd.isToday ? ' today' : '') + '" data-day="' + wd.dayKey + '">' + wd.ko + '</th>';
+    }
+    h += '</tr></thead><tbody>';
+    for (var ki = 0; ki < state.kids.length; ki++) {
+      var kid = state.kids[ki];
+      var rows = (state.supplies && state.supplies[kid.id]) || [];
+      var span = Math.max(1, rows.length);
+      var c = KID_COLORS[kid.color] || KID_COLORS.butter;
+      for (var ri = 0; ri < rows.length; ri++) {
+        var row = rows[ri];
+        var kidSep = ki > 0 && ri === 0;
+        h += '<tr class="sup-row' + (kidSep ? ' kid-sep' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
+        if (ri === 0) {
+          h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="border-left-color:' + c.main + '">' +
+            '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
+            '</th>';
+        }
+        h += '<th class="sup-lab" scope="row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">' + supLabInnerHTML(kid.id, row) + '</th>';
+        for (var di = 0; di < SUPPLY_DAYS.length; di++) {
+          var dd = SUPPLY_DAYS[di];
+          var val = trimStr(row[dd] || '');
+          var stt = supCheckState(kid, row, dd, week);
+          h += '<td class="sup-cell' + (dd === todayCol ? ' today' : '') + (val ? ' has-val' : '') + (stt.checked ? ' checked' : '') + (stt.linked ? ' linked' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '" data-day="' + dd + '" data-checked="' + (stt.checked ? '1' : '0') + '"' + (stt.linked ? ' data-linked="' + esc(stt.linked.id) + '"' : '') + ' tabindex="0" role="button" aria-checked="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(supAria(kid, row, dd, val)) + '">' +
+            ((val || stt.linked) ? '<button type="button" class="sup-chk' + (stt.checked ? ' on' : '') + '" data-sup-chk="1" aria-pressed="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(row.label + ' ' + SUPPLY_DAY_KO[dd] + ' 완료 체크') + '">' + (stt.checked ? '✓' : '') + '</button>' : '') +
+            '<span class="sup-txt">' + esc(val) + '</span>' +
+            '</td>';
+        }
+        h += '</tr>';
+      }
+    }
+    h += '</tbody></table></div>';
+    return h;
+  }
+
   function renderSupplies() {
     var p = id('suppliesPanel');
     if (!p) return;
@@ -3277,54 +3592,33 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     p.setAttribute('data-daykey', tk);
     p.setAttribute('data-todaycol', todayCol);
     p.setAttribute('data-schedule-mode', state.settings.scheduleMode);
-    var collapsed = !!state.ui.suppliesCollapsed;
+    var wide = supLandscape();
+    supWideLast = wide;
+    var collapsed = !wide && !!state.ui.suppliesCollapsed;
     toggleClass(p, 'collapsed', collapsed);
+    toggleClass(p, 'sup-wide', wide);
+    var togBtn = wide
+      ? '<button type="button" class="sup-toggle sup-open-table" data-sup-open-table aria-label="하루일정&amp;준비물 7일 표 열기" aria-haspopup="dialog">📅 7일 표</button>'
+      : '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '하루일정&amp;준비물 펼치기' : '하루일정&amp;준비물 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>';
 
     var h = '<div class="sup-head">' +
       '<span class="sup-title">🎒 하루일정&amp;준비물</span>' +
       '<span class="mode-badge" data-mode-badge title="오늘의 일정 모드">' + esc(modeInfo.label) + '</span>' +
-      '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '하루일정&amp;준비물 펼치기' : '하루일정&amp;준비물 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>' +
+      togBtn +
       '</div>' + supSummaryHTML(week);
-    if (!collapsed) {
-      h += '<div class="sup-scroll"><table class="sup-table">' +
-        '<colgroup><col class="c-kid"><col class="c-lab">' + '<col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day"><col class="c-day">' + '</colgroup>' +
-        '<thead><tr>' +
-          '<th class="sup-corner" colspan="2" scope="col" aria-label="아이 · 구분"></th>';
-      for (i = 0; i < week.length; i++) {
-        wd = week[i];
-        h += '<th scope="col" class="sup-dayh' + (wd.isToday ? ' today' : '') + '" data-day="' + wd.dayKey + '">' + wd.ko + '</th>';
-      }
-      h += '</tr></thead><tbody>';
-      for (var ki = 0; ki < state.kids.length; ki++) {
-        var kid = state.kids[ki];
-        var rows = (state.supplies && state.supplies[kid.id]) || [];
-        var span = Math.max(1, rows.length);
-        var c = KID_COLORS[kid.color] || KID_COLORS.butter;
-        for (var ri = 0; ri < rows.length; ri++) {
-          var row = rows[ri];
-          var kidSep = ki > 0 && ri === 0;
-          h += '<tr class="sup-row' + (kidSep ? ' kid-sep' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
-          if (ri === 0) {
-            h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="border-left-color:' + c.main + '">' +
-              '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
-              '</th>';
-          }
-          h += '<th class="sup-lab" scope="row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">' + supLabInnerHTML(kid.id, row) + '</th>';
-          for (var di = 0; di < SUPPLY_DAYS.length; di++) {
-            var dd = SUPPLY_DAYS[di];
-            var val = trimStr(row[dd] || '');
-            var stt = supCheckState(kid, row, dd, week);
-            h += '<td class="sup-cell' + (dd === todayCol ? ' today' : '') + (val ? ' has-val' : '') + (stt.checked ? ' checked' : '') + (stt.linked ? ' linked' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '" data-day="' + dd + '" data-checked="' + (stt.checked ? '1' : '0') + '"' + (stt.linked ? ' data-linked="' + esc(stt.linked.id) + '"' : '') + ' tabindex="0" role="button" aria-checked="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(supAria(kid, row, dd, val)) + '">' +
-              ((val || stt.linked) ? '<button type="button" class="sup-chk' + (stt.checked ? ' on' : '') + '" data-sup-chk="1" aria-pressed="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(row.label + ' ' + SUPPLY_DAY_KO[dd] + ' 완료 체크') + '">' + (stt.checked ? '✓' : '') + '</button>' : '') +
-              '<span class="sup-txt">' + esc(val) + '</span>' +
-              '</td>';
-          }
-          h += '</tr>';
-        }
-      }
-      h += '</tbody></table></div>';
-    }
+    if (!wide && !collapsed) h += supTableHTML(week, todayCol);
     p.innerHTML = h;
+    var mm = id('supModal'), mb = id('supModalBody');
+    if (mm && mb) {
+      if (wide) {
+        mb.innerHTML = supTableHTML(week, todayCol);
+        mm.hidden = !supModalOpen;
+      } else {
+        supModalOpen = false;
+        mb.innerHTML = '';
+        mm.hidden = true;
+      }
+    }
   }
 
   function openSupEditor(el, kind, kidId, sid, day) {
@@ -4006,6 +4300,52 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     }
   }
 
+  /* ② 가로 3컬럼 왼쪽 아래: 오늘의 엄마 일정 요약 리스트 (+ 추가 · 전체 보기) */
+  function renderMomToday() {
+    var p = id('momTodayPanel');
+    if (!p) return;
+    if (!supLandscape()) { p.hidden = true; p.innerHTML = ''; return; }
+    p.hidden = false;
+    var now = new Date();
+    var tk = todayKey(now);
+    var m = now.getHours() * 60 + now.getMinutes();
+    var all = momSorted(), todays = [], i;
+    for (i = 0; i < all.length; i++) { if (momActiveToday(all[i], now)) todays.push(all[i]); }
+    var doneCount = 0;
+    var nextId = '', nextMin = 100000;
+    for (i = 0; i < todays.length; i++) {
+      if (isMomDone(todays[i], tk)) { doneCount++; continue; }
+      var tm0 = toMin(todays[i].time);
+      if (tm0 >= m && tm0 < nextMin) { nextMin = tm0; nextId = todays[i].id; }
+    }
+    var rows = '';
+    for (i = 0; i < todays.length; i++) {
+      var it = todays[i];
+      var done = isMomDone(it, tk);
+      var tm = toMin(it.time);
+      var rb = Math.max(0, Math.round(parseInt(it.remindBefore, 10) || 0));
+      var cc = MOM_CAT_COLORS[it.category] || '#F6DA7F';
+      var cls = 'mt-row';
+      if (done) cls += ' done'; else if (tm < m) cls += ' past';
+      if (!done && it.id === nextId) cls += ' next';
+      rows += '<li class="' + cls + '" data-mid="' + esc(it.id) + '">' +
+        '<span class="mt-time">' + esc(it.time) + '</span>' +
+        '<span class="mt-main"><span class="mt-name"><i class="mt-cat" style="background-color:' + cc + '"></i>' + esc(it.title) + '</span>' +
+          '<span class="mt-note">' + (it.note ? '📝 ' + esc(it.note) + ' · ' : '') + '🔔 ' + (rb > 0 ? rb + '분 전' : '정시') + (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : '') + '</span></span>' +
+        '<button type="button" class="mt-done" data-mom-done="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 완료">' + (done ? '✓' : '완료') + '</button>' +
+        '<button type="button" class="mt-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">✏️</button>' +
+        '</li>';
+    }
+    p.innerHTML =
+      '<div class="mt-head">' +
+        '<h3 class="mt-title">👩 엄마 일정</h3>' +
+        '<span class="mt-sum" id="momTodaySum">오늘 ' + doneCount + '/' + todays.length + '</span>' +
+        '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">＋ 추가</button>' +
+        '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
+      '</div>' +
+      (rows ? '<ul class="mt-list" id="momTodayList">' + rows + '</ul>' : '<p class="mt-empty">오늘 등록된 엄마 일정이 없어요.<br>＋ 추가로 등원·하원·집안일을 넣어 보세요.</p>');
+  }
+
   function renderMomPanel() {
     var p = id('momPanel');
     if (!p) return;
@@ -4015,6 +4355,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     var appEl = id('app');
     if (appEl) toggleClass(appEl, 'mom-active', isMom);
     renderModeBar();
+    renderMomToday();
     if (!isMom) return;
     var now = new Date();
     var tk = todayKey(now);
@@ -5921,12 +6262,15 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       updateDynamic(new Date());
     });
 
-    /* 보기 토글 [둘 다 | 첫째 | 둘째] — 기기별 저장 */
+    /* 보기 토글 [둘 다 | 첫째 | 둘째 | 엄마 | 가족] — 가로=보기 · 세로=통합 탭 · 기기별 저장 */
     var vbar = id('viewBar');
     if (vbar) vbar.addEventListener('click', function (e) {
       var b = closestEl(e.target, 'button[data-view]');
       if (!b) return;
-      setViewMode(attr(b, 'data-view'));
+      var v = attr(b, 'data-view');
+      if (v === 'family') { setFamilyTab(); return; }
+      if (v === 'mom') { setMode('mom'); return; }
+      setViewMode(v);
     });
 
     /* 토스트의 ↩ 취소 버튼 */
@@ -5949,7 +6293,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       setMode('mom');
     });
 
-    id('momPanel').addEventListener('click', function (e) {
+    var momClick = function (e) {
       var btn = closestEl(e.target, 'button');
       if (!btn) return;
       if (hasAttr(btn, 'data-mom-preview')) { previewMomAlert(); return; }
@@ -5957,6 +6301,13 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       var doneId = attr(btn, 'data-mom-done'); if (doneId) { toggleMomDone(doneId); return; }
       var editId = attr(btn, 'data-mom-edit'); if (editId) { openMomEdit(editId); return; }
       var delId = attr(btn, 'data-mom-del'); if (delId) { deleteMomItem(delId); return; }
+    };
+    id('momPanel').addEventListener('click', momClick);
+    var momTodayEl0 = id('momTodayPanel');
+    if (momTodayEl0) momTodayEl0.addEventListener('click', function (e) {
+      var allB = closestEl(e.target, '[data-mt-all]');
+      if (allB) { setMode('mom'); return; }   /* 전체 보기 → 기존 엄마 일정 화면 */
+      momClick(e);
     });
 
     id('momAlertOk').addEventListener('click', hideMomAlertCard);
@@ -6063,7 +6414,12 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     });
 
     var sup = id('suppliesPanel');
-    sup.addEventListener('click', function (e) {
+    var supModalEl = id('supModal');
+    var supClick = function (e) {
+      var openBtn = closestEl(e.target, '[data-sup-open-table]');
+      if (openBtn) { supModalOpen = true; renderSupplies(); return; }
+      var closeBtn = closestEl(e.target, '[data-sup-close-table]');
+      if (closeBtn) { supModalOpen = false; renderSupplies(); return; }
       var tog = closestEl(e.target, '[data-sup-toggle]');
       if (tog) { state.ui.suppliesCollapsed = !state.ui.suppliesCollapsed; saveLocal(); renderSupplies(); return; }
       var chk = closestEl(e.target, '[data-sup-chk]');
@@ -6080,19 +6436,30 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       }
       var cell = closestEl(e.target, '.sup-cell');
       if (cell && !qs('.sup-input', cell)) openSupEditor(cell, 'cell', attr(cell, 'data-kid'), attr(cell, 'data-sid'), attr(cell, 'data-day'));
-    });
-    sup.addEventListener('keydown', function (e) {
+    };
+    var supKey = function (e) {
       if (e.key !== 'Enter' && e.key !== ' ' && e.keyCode !== 13 && e.keyCode !== 32) return;
       var cell = closestEl(e.target, '.sup-cell');
       if (!cell || closestEl(e.target, '.sup-input')) return;
       if (e.preventDefault) e.preventDefault();
       openSupEditor(cell, 'cell', attr(cell, 'data-kid'), attr(cell, 'data-sid'), attr(cell, 'data-day'));
-    });
+    };
+    sup.addEventListener('click', supClick);
+    sup.addEventListener('keydown', supKey);
+    if (supModalEl) {
+      supModalEl.addEventListener('click', function (e) { if (e.target === supModalEl) { supModalOpen = false; renderSupplies(); return; } supClick(e); });
+      supModalEl.addEventListener('keydown', supKey);
+    }
+    /* 가로↔세로 전환 시 3컬럼/요약 구조 다시 그리기 */
+    var onOrient = function () { var wide = supLandscape(); if (wide !== supWideLast) { renderSupplies(); renderMomPanel(); } };
+    window.addEventListener('resize', onOrient);
+    window.addEventListener('orientationchange', function () { setTimeout(onOrient, 120); });
 
     id('settingsClose').addEventListener('click', closeSettings);
     id('settingsModal').addEventListener('click', function (e) { if (e.target && e.target.id === 'settingsModal') closeSettings(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' || e.keyCode === 27) {
+        if (supModalOpen) { supModalOpen = false; renderSupplies(); return; }
         var dpe = id('dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
         if (!id('momEditModal').hidden) { closeMomEdit(); return; }
         if (!id('settingsModal').hidden) closeSettings();

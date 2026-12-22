@@ -4,7 +4,7 @@
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_v14.py
 
 검증:
-  0) ipad.html 순수 ES5 정적 검사 PASS · sw.js v17
+  0) ipad.html 순수 ES5 정적 검사 PASS · sw.js v18
   1) V1.3.0 localStorage/JSON → V1.4 자동 마이그레이션 (포인트·루틴·준비물·엄마 일정 보존 100%)
   2) 루틴 3분류(아침/저녁/요일) + 요일 예외(시간/제외) + 임시 일정 + 평일/주말/방학 모드
   3) 자정 날짜 변경 자동 전환 · 완료 체크 초기화 · 날짜별 기록 보존 · 누적 포인트 유지
@@ -158,11 +158,11 @@ def init_state_js(obj):
 
 
 # ---------------------------------------------------------------- 0) 정적 검사
-print('\n=== 0) 정적 검사 (ipad ES5 · sw.js v17) ===')
+print('\n=== 0) 정적 검사 (ipad ES5 · sw.js v18) ===')
 r = subprocess.run([sys.executable, os.path.join(HERE, 'check_ipad_es5.py')], capture_output=True, text=True)
 check(r.returncode == 0 and 'PASS' in r.stdout and 'FAIL: 0' not in r.stdout, 'ipad.html 순수 ES5 정적 검사 PASS', [l for l in r.stdout.splitlines() if 'CHECK' in l][-1] if 'CHECK' in r.stdout else r.stdout[-120:])
 sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-check("const VERSION = 'v17'" in sw_txt, "sw.js VERSION v17", re.search(r"const VERSION = '([^']+)'", sw_txt).group(1) if re.search(r"const VERSION = '([^']+)'", sw_txt) else '-')
+check("const VERSION = 'v18'" in sw_txt, "sw.js VERSION v18", re.search(r"const VERSION = '([^']+)'", sw_txt).group(1) if re.search(r"const VERSION = '([^']+)'", sw_txt) else '-')
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage'])

@@ -826,7 +826,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
    iOS 9.3.2: -webkit-flex 동반 · gap 없음 · CSS 변수 없음
    ============================================================ */
 .viewbar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 30px; padding: 0 2px; }
-#app.mom-active .viewbar, #app.mom-active .viewbar * { display: none !important; }
+/* V1.4.7: 엄마 모드에서도 세로 통합 탭(#viewBar)은 유지 (가로에선 .kidnav 숨김) */
 .vb-lbl { font-size: 12px; font-weight: 800; color: #4C5C52; white-space: nowrap; margin-right: 6px; }
 .vb-seg { display: inline-block; padding: 3px; border-radius: 999px; background: rgba(30,61,46,0.07); }
 .vbbtn { display: inline-block; min-height: 28px; padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #4C5C52; white-space: nowrap; background: transparent; }
@@ -882,7 +882,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 @media (orientation: portrait), (max-width: 899px) {
   #app .board.view-single .kidcol { display: none !important; }
   #app .board.view-single .kidcol.view-on { display: -webkit-flex !important; display: flex !important; width: 100%; -webkit-flex: 1 1 100%; flex: 1 1 100%; margin-right: 0; }
-  #app.fam-active .viewbar { display: none !important; }
+  /* V1.4.7: 가족 탭에서도 통합 탭(#viewBar)으로 다른 화면 복귀 가능 */
 }
 @media (max-width: 599px) {
   #app .board.view-single .kidcol { padding: 8px 10px 8px; }
@@ -916,3 +916,230 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .growth-books .gb strong { display: block; font-size: 21px; line-height: 1.2; }
 .growth-books .gb-ko { background: #FBE9E2; border-color: #F0C4B3; color: #7A3A22; }
 .growth-books .gb-en { background: #E3EEF9; border-color: #B7CFE8; color: #23496E; }
+
+/* ============================================================
+   V1.4.7 · 가로 3컬럼 ([① 하루일정&준비물 + ② 엄마 일정 | ③ 첫째 | ④ 둘째])
+   — 상단 헤더·배너는 기존 그대로, 그 아래 본문만 3컬럼 · 독서 버튼은 루틴 아래 하단
+   — 세로·폰: [둘 다 | 첫째 | 둘째 | 엄마 | 가족] 통합 탭 한 줄
+   iOS 9.3.2: -webkit-flex 동반 · gap 없음 · CSS 변수 없음
+   ============================================================ */
+.kidnav { display: block; }
+.stage { display: block; }
+.leftcol { display: block; }
+.momtoday { display: none; }
+.kbody, .kleft, .kright { min-width: 0; }
+
+/* ① 하루일정&준비물 · 7일 표 모달 */
+.supmodal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 940; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; padding: 16px; background: rgba(30,61,46,0.42); }
+.supmodal-card { width: 900px; max-width: 100%; max-height: 92%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; overflow: hidden; background: #FCF6E8; border-radius: 20px; box-shadow: 0 24px 70px rgba(40,28,10,0.34); }
+.supmodal-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 9px 16px; background: #FFFDF7; border-bottom: 1px solid rgba(30,61,46,0.12); -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.supmodal-head h2 { font-size: 21px; font-weight: 800; color: #1E3D2E; }
+.supmodal-close { width: 34px; height: 34px; border-radius: 50%; background: #FBF4DF; border: 1px solid rgba(30,61,46,0.14); font-size: 15px; font-weight: 700; }
+.supmodal-body { padding: 10px 14px 4px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.supmodal-body .sup-scroll { max-height: none; overflow: visible; }
+.supmodal-body .sup-table tbody th, .supmodal-body .sup-table tbody td { height: 30px; }
+.supmodal-body .sup-cell { font-size: 13.5px; }
+.supmodal-body .sup-badge { width: 64px; font-size: 11px; }
+.supmodal-tip { padding: 2px 16px 10px; font-size: 11.5px; color: #8A958C; font-weight: 600; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+
+/* ② 엄마 일정 오늘 카드 */
+.momtoday { background: #FFFDF7; border: 1px solid rgba(201,154,46,0.28); border-radius: 14px; padding: 4px 9px 5px; min-width: 0; overflow: hidden; -webkit-flex-direction: column; flex-direction: column; }
+.mt-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 22px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.mt-title { font-size: 14px; font-weight: 800; line-height: 1; color: #1E3D2E; white-space: nowrap; margin-right: 4px; }
+.mt-sum { font-size: 10px; font-weight: 800; color: #4C5C52; white-space: nowrap; }
+.mt-all { margin-left: auto; font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: rgba(30,61,46,0.07); color: #1E3D2E; white-space: nowrap; margin-right: 2px; }
+.mt-add { font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: #F6DA7F; color: #1E3D2E; white-space: nowrap; }
+.mt-list { margin: 3px 0 0; padding: 0; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.mt-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 0; border-top: 1px solid rgba(30,61,46,0.07); min-height: 34px; }
+.mt-row:first-child { border-top: 0; }
+.mt-time { font-size: 12px; font-weight: 800; -webkit-flex: 0 0 38px; flex: 0 0 38px; width: 38px; color: #1E3D2E; font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 3px; }
+.mt-main { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+.mt-name { display: block; font-size: 12.5px; font-weight: 800; color: #1E3D2E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.mt-cat { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.mt-note { display: block; font-size: 9.5px; font-weight: 700; color: #8A958C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.mt-row.past { opacity: 0.55; }
+.mt-row.done .mt-name { color: #8A958C; text-decoration: line-through; }
+.mt-row.next { background: rgba(246,218,127,0.32); border-radius: 8px; box-shadow: inset 3px 0 0 #E1B63C; padding-left: 5px; }
+.mt-done { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 8px; min-height: 26px; background: #F6DA7F; color: #1E3D2E; white-space: nowrap; margin-left: 4px; }
+.mt-row.done .mt-done { background: #1E3D2E; color: #FFF4D6; }
+.mt-edit { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; background: rgba(30,61,46,0.06); font-size: 11px; margin-left: 3px; }
+.mt-empty { font-size: 11.5px; color: #8A958C; padding: 10px 2px; font-weight: 600; line-height: 1.5; }
+
+/* ---------- 세로·폰: [둘 다 | 첫째 | 둘째 | 엄마 | 가족] 통합 탭 한 줄 ---------- */
+@media (orientation: portrait), (max-width: 899px) {
+  .kidnav { display: block; }
+  .kidnav .kidtabs { display: none !important; }
+  .kidnav .viewbar { display: -webkit-flex; display: flex; min-height: 0; padding: 0; margin-bottom: 2px; }
+  #app .kidnav .vb-lbl { display: none; }
+  #app .kidnav .vb-seg { display: -webkit-flex; display: flex; width: 100%; padding: 3px; }
+  #app .kidnav .vbbtn { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; min-height: 34px; padding: 4px 3px; font-size: 13px; text-align: center; margin-right: 2px; }
+  #app .kidnav .vbbtn:last-child { margin-right: 0; }
+  #app .kidnav .vbbtn .vb-av { font-size: 13px; }
+  #app .kidnav .vb-mom, #app .kidnav .vb-fam { display: inline-block; }
+  #app.mom-active .viewbar, #app.fam-active .viewbar { display: -webkit-flex !important; display: flex !important; }
+  #app.mom-active .leftcol { display: none; }
+  .stage { display: block; }
+  .leftcol { display: block; }
+  #app .momtoday { display: none !important; }
+}
+
+/* ---------- 가로 900px+ : 3컬럼 본문 ---------- */
+@media (orientation: landscape) and (min-width: 900px) {
+  .familybar { display: none; }
+  .kidnav { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 24px; margin-bottom: 2px; }
+  .kidnav .kidtabs { display: none !important; }
+  .kidnav .viewbar { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; min-height: 24px; padding: 0; margin-bottom: 0; }
+  .kidnav .vb-lbl { font-size: 11px; }
+  .kidnav .vb-seg { display: inline-block; padding: 2px; }
+  .kidnav .vbbtn { display: inline-block; min-height: 24px; padding: 2px 10px; font-size: 12px; }
+  .kidnav .vbbtn .vb-av { font-size: 12px; margin-right: 2px; }
+  .kidnav .vb-mom, .kidnav .vb-fam { display: none; }
+  .stage { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: stretch; align-items: stretch; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .leftcol { -webkit-flex: 0 0 28.5%; flex: 0 0 28.5%; width: 28.5%; max-width: 28.5%; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; margin-right: 10px; }
+  .leftcol .supplies { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: 6px; padding: 4px 9px 5px; border-radius: 14px; }
+  #app .leftcol .momtoday { display: -webkit-flex; display: flex; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .board { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: stretch; align-items: stretch; margin-bottom: 0; }
+  .board .kidcol { -webkit-flex: 1 1 0; flex: 1 1 0; width: auto; min-width: 0; margin-right: 8px; }
+  .board .kidcol:last-child { margin-right: 0; }
+  #app .board.view-single .kidcol { display: none; }
+  #app .board.view-single .kidcol.view-on { display: -webkit-flex; display: flex; -webkit-flex: 1 1 100%; flex: 1 1 100%; margin-right: 0; }
+  #app.mom-active .kidnav, #app.mom-active .leftcol { display: none; }
+  #app.mom-active .board { display: none; }
+  #app.mom-active .mompanel { display: -webkit-flex; display: flex; -webkit-flex: 1 1 100%; flex: 1 1 100%; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
+}
+
+/* ① 하루일정&준비물 요약 (가로 왼쪽 컬럼) */
+@media (orientation: landscape) and (min-width: 900px) {
+  #suppliesPanel.sup-wide { padding: 4px 9px 5px; overflow: visible; }
+  #suppliesPanel.sup-wide .sup-head { min-height: 22px; }
+  #suppliesPanel.sup-wide .sup-title { font-size: 13.5px; }
+  #suppliesPanel.sup-wide .sup-toggle { font-size: 11px; padding: 2px 7px; margin-left: auto; border-radius: 8px; background: #F7E7B0; border: 1px solid rgba(201,154,46,0.32); color: #1E3D2E; }
+  #suppliesPanel.sup-wide .sup-summary { display: block; margin: 3px 0 0; text-align: left; }
+  #suppliesPanel.sup-wide .ss-item { display: block; max-width: none; margin: 0 0 4px 0; padding: 3px 7px 4px; border-radius: 9px; white-space: normal; overflow: visible; font-size: 11px; }
+  #suppliesPanel.sup-wide .ss-item.tom { margin-bottom: 0; }
+  #suppliesPanel.sup-wide .ss-date { display: block; font-size: 10.5px; margin-bottom: 1px; }
+  #suppliesPanel.sup-wide .ss-date b { font-size: 12.5px; }
+  #suppliesPanel.sup-wide .ss-kids { display: block; }
+  #suppliesPanel.sup-wide .ss-kid { display: block; font-size: 11px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #suppliesPanel.sup-wide .ss-av { font-size: 11px; }
+  #suppliesPanel.sup-wide .ss-name { font-size: 11px; }
+  #suppliesPanel.sup-wide .ss-r { font-size: 10px; }
+  #suppliesPanel.sup-wide .ss-kid .ss-sup { display: inline; font-size: 10.5px; white-space: normal; }
+  #suppliesPanel.sup-wide .ss-kid .ss-sup.none { display: none; }
+}
+
+/* ③④ 아이 카드 기본 (가로 900px+ · 3컬럼) */
+@media (orientation: landscape) and (min-width: 900px) {
+  .kidcol { padding: 6px 9px 6px; border-radius: 16px; }
+  .kavatar { width: 30px; height: 30px; font-size: 17px; margin-right: 6px; }
+  .kname { font-size: 18px; }
+  .kname .kage { font-size: 10.5px; }
+  .kstats { font-size: 10.5px; margin-top: 0; }
+  .kdone { font-size: 9.5px; padding: 1px 6px; }
+  .kedit { width: 26px; height: 26px; font-size: 12px; margin-left: 4px; }
+  .kprog { height: 3px; margin-top: 3px; }
+  .know { min-height: 0; padding: 4px 6px; margin: 3px 0 0; border-radius: 11px; }
+  .kdial { width: 112px; height: 112px; }
+  .kdial .dial-time { font-size: 16px; }
+  .kdial-wrap { margin-right: 7px; }
+  .dial-sub { font-size: 6px; }
+  .dial-legend { font-size: 7px; margin-top: 1px; line-height: 1.25; }
+  .dl-role b, .dial-legend .dl-min, .dial-legend .dl-hr { font-size: 7px; }
+  .dl-cat i { width: 5px; height: 5px; }
+  .know-eyebrow { font-size: 9.5px; }
+  .know-title { font-size: 20px; max-height: none; }
+  .know-sub { font-size: 10px; }
+  .know-next { font-size: 10px; padding: 2px 6px; margin-top: 3px; }
+  .klists { margin-top: 1px; }
+  .ksec-head { margin: 2px 0 0; }
+  .ksec-head h3 { font-size: 14px; }
+  .ksec-count { font-size: 10px; }
+  .rt { height: 33px; min-height: 33px; padding: 0 2px 0 7px; }
+  .rt-time { font-size: 11px; -webkit-flex-basis: 40px; flex-basis: 40px; width: 40px; }
+  .rt-phase { -webkit-flex: 0 0 28px; flex: 0 0 28px; font-size: 9px; margin-right: 4px; padding: 2px 0; }
+  .rt-title { font-size: 12.5px; }
+  .rt-cat { width: 6px; height: 6px; margin-right: 3px; }
+  .rt-meta { -webkit-flex-basis: 32px; flex-basis: 32px; width: 32px; margin-right: 4px; }
+  .rt-min { font-size: 9.5px; }
+  .rt-start { width: 42px; -webkit-flex-basis: 42px; flex-basis: 42px; height: 24px; font-size: 9.5px; margin-right: 3px; }
+  .rt-done { width: 38px; -webkit-flex-basis: 38px; flex-basis: 38px; height: 24px; font-size: 9.5px; }
+  .bookbar { margin: 4px 0 1px; }
+  .bookbtn { min-height: 48px; padding: 3px 6px; border-radius: 11px; margin-right: 5px; }
+  .bookbtn .bb-ico { font-size: 19px; margin-right: 4px; }
+  .bookbtn .bb-title { font-size: 13px; }
+  .bookbtn .bb-sub { font-size: 10px; }
+  .kid-actions { margin-top: 0; }
+  .reward-open, .growth-open { min-height: 26px; font-size: 10px; padding: 3px 8px; margin: 3px 0 1px; }
+  .growth-open { margin-left: 4px; }
+  .slist { margin: 1px 0 0; }
+  .sl { font-size: 10px; height: 20px; padding: 0 6px; margin: 0 3px 3px 0; }
+}
+
+/* 1024×678 iPad 3 Safari 실 가시 높이 — 상단 헤더·배너만 슬림하게 (카드는 기본 크기 유지) */
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px) {
+  #app { padding: 4px 9px 4px; }
+  .topbar { height: 40px; margin-bottom: 3px; }
+  .clock-hm { font-size: 33px; }
+  .clock-sec { font-size: 15px; }
+  .clock-date { font-size: 10px; margin-top: 1px; }
+  .weather { padding: 2px 8px; margin-right: 6px; }
+  .weather .w-ico { font-size: 17px; margin-right: 4px; }
+  .weather .w-temp { font-size: 17px; margin-right: 4px; }
+  .weather .w-desc { font-size: 10px; }
+  .weather .w-sub { display: none; }
+  .tbtn { padding: 5px 6px; font-size: 11px; }
+  .tbtn .tb-ico { font-size: 13px; margin-right: 3px; }
+  .modebtn { padding: 3px 8px; font-size: 10.5px; }
+  .callout { height: 24px; font-size: 14.5px; margin-bottom: 3px; border-radius: 10px; }
+  #suppliesPanel.sup-wide { padding: 3px 8px 4px; }
+  #suppliesPanel.sup-wide .ss-item { padding: 2px 6px 3px; }
+}
+
+/* 단독 보기(가로 900px+): 왼쪽 ①+② 유지 + 오른쪽 선택 아이 카드 좌우 2단 (시계 / 루틴+하단 독서 버튼) */
+@media (orientation: landscape) and (min-width: 900px) {
+  #app .board.view-single .kidcol { padding: 7px 13px 7px; }
+  #app .board.view-single .kavatar { width: 36px; height: 36px; font-size: 20px; margin-right: 8px; }
+  #app .board.view-single .kname { font-size: 22px; }
+  #app .board.view-single .kstats { font-size: 12px; }
+  #app .board.view-single .kbody { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; -webkit-align-items: flex-start; align-items: flex-start; }
+  #app .board.view-single .kleft { -webkit-flex: 0 0 38%; flex: 0 0 38%; width: 38%; max-width: 38%; min-width: 0; }
+  #app .board.view-single .kright { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin-left: 12px; }
+  #app .board.view-single .know { -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: stretch; align-items: stretch; padding: 5px 7px; margin: 0; }
+  #app .board.view-single .kdial-wrap { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; margin-right: 0; }
+  #app .board.view-single .kdial { width: 188px; height: 188px; }
+  #app .board.view-single .kdial .dial-time { font-size: 24px; }
+  #app .board.view-single .ktext { text-align: center; }
+  #app .board.view-single .know-eyebrow { font-size: 11.5px; }
+  #app .board.view-single .know-title { font-size: 29px; max-height: none; }
+  #app .board.view-single .know-sub, #app .board.view-single .know-next { font-size: 12px; line-height: 1.35; }
+  #app .board.view-single .know-next { padding: 3px 6px; margin-top: 3px; }
+  #app .board.view-single .dial-legend { font-size: 8.5px; }
+  #app .board.view-single .klists { margin-top: 0; }
+  #app .board.view-single .kright .ksec-head { margin: 0 2px 3px; }
+  #app .board.view-single .kright .ksec-head h3 { font-size: 19px; }
+  #app .board.view-single .rt { height: auto; min-height: 46px; padding: 0 4px 0 9px; }
+  #app .board.view-single .rt-time { font-size: 15.5px; -webkit-flex-basis: 54px; flex-basis: 54px; width: 54px; }
+  #app .board.view-single .rt-phase { -webkit-flex-basis: 40px; flex-basis: 40px; font-size: 12px; margin-right: 5px; }
+  #app .board.view-single .rt-title { font-size: 18px; }
+  #app .board.view-single .rt-meta { -webkit-flex-basis: 50px; flex-basis: 50px; width: 50px; margin-right: 6px; }
+  #app .board.view-single .rt-min { font-size: 11.5px; }
+  #app .board.view-single .rt-start { width: 68px; -webkit-flex-basis: 68px; flex-basis: 68px; height: 34px; font-size: 13px; }
+  #app .board.view-single .rt-done { width: 58px; -webkit-flex-basis: 58px; flex-basis: 58px; height: 34px; font-size: 13px; }
+  #app .board.view-single .bookbar { margin: 6px 0 2px; }
+  #app .board.view-single .bookbtn { min-height: 58px; padding: 5px 10px; border-radius: 14px; margin-right: 8px; }
+  #app .board.view-single .bookbtn .bb-ico { font-size: 24px; margin-right: 6px; }
+  #app .board.view-single .bookbtn .bb-title { font-size: 17.5px; }
+  #app .board.view-single .bookbtn .bb-sub { font-size: 12px; }
+  #app .board.view-single .reward-open, #app .board.view-single .growth-open { min-height: 32px; font-size: 12.5px; padding: 5px 10px; margin: 4px 0 2px; }
+  #app .board.view-single .growth-open { margin-left: 6px; }
+  #app .board.view-single .sl { font-size: 12px; height: 25px; padding: 0 8px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  #app .board.view-single .kdial { width: 220px; height: 220px; }
+  #app .board.view-single .kdial .dial-time { font-size: 25px; }
+  #app .board.view-single .know-title { font-size: 34px; }
+  #app .board.view-single .rt { min-height: 48px; }
+  #app .board.view-single .rt-title { font-size: 19px; }
+  #app .board.view-single .bookbtn { min-height: 60px; }
+  #app .board.view-single .bookbtn .bb-title { font-size: 19px; }
+}

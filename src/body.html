@@ -32,19 +32,39 @@
     <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
   </div>
 
-  <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
+  <!-- 세로·폰: 통합 탭 한 줄 (가족·엄마 포함) / 가로: 보기 토글 한 줄 -->
+  <div class="kidnav" id="kidNav">
+    <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
+    <nav class="viewbar" id="viewBar" aria-label="아이 보기 선택 (기기별 저장)"></nav>
+  </div>
 
-  <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
+  <!-- 가로 3컬럼 본문: [① 하루일정&준비물 + ② 엄마 일정 | ③ 첫째 | ④ 둘째] -->
+  <div class="stage" id="stage">
+    <aside class="leftcol" id="leftCol" aria-label="오늘 요약">
+      <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
+      <section class="momtoday" id="momTodayPanel" aria-label="오늘 엄마 일정" hidden></section>
+    </aside>
 
-  <nav class="viewbar" id="viewBar" aria-label="아이 보기 선택 (기기별 저장)"></nav>
+    <main class="board" id="board" data-nk="2"></main>
 
-  <main class="board" id="board" data-nk="2"></main>
+    <section class="familypanel" id="familyPanel"></section>
 
-  <section class="familypanel" id="familyPanel"></section>
-
-  <section class="mompanel" id="momPanel" hidden></section>
+    <section class="mompanel" id="momPanel" hidden></section>
+  </div>
 
   <footer class="familybar" id="familyBar"></footer>
+</div>
+
+<!-- ① 하루일정&준비물 · 7일 표 모달 (가로 3컬럼에서 열기 · 편집·체크 동일) -->
+<div class="supmodal" id="supModal" hidden role="dialog" aria-modal="true" aria-labelledby="supModalTitle">
+  <div class="supmodal-card">
+    <div class="supmodal-head">
+      <h2 id="supModalTitle">🎒 하루일정&amp;준비물 · 7일 표</h2>
+      <button type="button" class="supmodal-close" data-sup-close-table aria-label="7일 표 닫기">✕</button>
+    </div>
+    <div class="supmodal-body" id="supModalBody"></div>
+    <p class="supmodal-tip">칸을 누르면 바로 수정 · 내용이 있는 칸의 ◯를 누르면 완료 체크돼요.</p>
+  </div>
 </div>
 
 <!-- night sleep clock -->

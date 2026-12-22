@@ -821,7 +821,7 @@ sample_txt = sample.group(1) if sample else ''
 want_titles = ['등원 준비', '하원 시간', '오늘의 집안일', '저녁 준비']
 check(all(("'" + t + "'") in sample_txt for t in want_titles), '기본 샘플 제목 4개 모두 범용 문구', want_titles)
 check(not re.search(r'[가-힣]*어린이집|[가-힣]*유치원|[가-힣]*초등학교|[가-힣]*학원', sample_txt), '기본 샘플에 실제 기관명 없음')
-check("const VERSION = 'v17'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v17')
+check("const VERSION = 'v18'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v18')
 
 # ---------------------------------------------------------------- summary
 print('\n=== 콘솔 에러 ===')

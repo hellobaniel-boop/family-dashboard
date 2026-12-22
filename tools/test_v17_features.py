@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""우리집 가족 대시보드 V1.4.6 · 보기 토글 [둘 다 | 첫째 | 둘째] + 📕 한글책 / 📘 영어책 +1P 버튼 검증
+"""우리집 가족 대시보드 V1.4.7(v18) · 가로 3컬럼([①하루일정&준비물+②엄마일정 | ③ | ④]) · 루틴 아래 독서 버튼 · 통합 탭 검증
 실행:
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_v17_features.py
 검증 항목:
-  1) 정적 검사: viewBar/element 배치 · 기기별 localStorage 키(fd_view_mode_v1) · 동적 이름 · sw v17
-  2) index 1280×800: 보기 토글 3단(기기별 저장 · 단독 모드 전체 가로 폭 + 확대) · 책 버튼(+1P · 오늘 N권) ·
+  1) 정적 검사: 3컬럼 배치 · kbody/kleft/kright · 독서 버튼(rlist 아래) · 기기별 localStorage 키 · 동적 이름 · sw v18
+  2) index 1280×800: 3컬럼 [①+② | ③ | ④] · 보기 토글 3단(기기별 저장) · 단독 2단 · 책 버튼(+1P · 오늘 N권) ·
      토스트 ↩ 취소 1탭 원복 · 성장 리포트(오늘·이번 주 권수 · 기존 집계 유지) · 수동 기록/삭제
-  3) iPad 3 1024×768(ipad.html): 동일 기능 + Web Audio BufferSource 로 done_good.mp3 + chime('done')
-  4) 모바일 390×844: 탭 UI + 보기 토글 공존 · 2컬럼/단독 전환 · 가로 넘침 없음 · 터치 영역 48px+
-  5) iPad 세로 768×1024: 탭 → 그 아이만 크게 · 둘 다 복귀
-  6) 다기기 병합(FD.mergeStates): 동시에 누른 책 권수·+1P 정산(중복·유실 없음 · idempotent)
+  3) iPad 1024×678(실 가시 높이) · 1024×768(ipad.html): 3컬럼 잘림 0 · 7일 표 모달 편집·체크 · ② 엄마 일정(완료·추가·전체보기) ·
+     Web Audio BufferSource 로 done_good.mp3 + chime('done')
+  4) iPad 세로 768×1024 · 모바일 390×844: [둘 다 | 첫째 | 둘째 | 엄마 | 가족] 통합 탭 한 줄 · 가로 넘침 없음 · 터치 영역 48px+
+  5) 다기기 병합(FD.mergeStates): 동시에 누른 책 권수·+1P 정산(중복·유실 없음 · idempotent)
 """
 import datetime
 import functools
@@ -237,29 +237,52 @@ with sync_playwright() as p:
     icss = open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read()
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     for label, html in (('index.html', idx), ('ipad.html', ipad)):
-        a, b, c = html.find('id="suppliesPanel"'), html.find('id="viewBar"'), html.find('id="board"')
-        check(0 < a < b < c, label + ': #viewBar 가 준비물표와 아이들 보드 사이에 배치', '%d < %d < %d' % (a, b, c))
+        a, b, c, d, e = html.find('id="kidNav"'), html.find('id="viewBar"'), html.find('id="suppliesPanel"'), html.find('id="momTodayPanel"'), html.find('id="board"')
+        check(0 < a < b < c < d < e, label + ': 통합 탭(kidNav) → 3컬럼 왼쪽(① 하루일정&준비물 → ② 엄마 일정) → 아이들 보드 배치', '%d < %d < %d < %d < %d' % (a, b, c, d, e))
+        check('id="supModal"' in html and 'id="supModalBody"' in html and 'id="stage"' in html and 'id="leftCol"' in html, label + ': 3컬럼 stage·leftCol · 7일 표 모달 마크업', '')
     check("VIEW_KEY = 'fd_view_mode_v1'" in appjs and "VIEW_KEY = 'fd_view_mode_v1'" in ipadjs, '기기별 보기 모드 localStorage 키 fd_view_mode_v1 (index·ipad)', '')
-    rvb = appjs[appjs.find('function renderViewBar'):appjs.find('function renderViewBar') + 1200]
-    rvb_i = ipadjs[ipadjs.find('function renderViewBar'):ipadjs.find('function renderViewBar') + 1200]
+    rvb = appjs[appjs.find('function renderViewBar'):appjs.find('function renderViewBar') + 1900]
+    rvb_i = ipadjs[ipadjs.find('function renderViewBar'):ipadjs.find('function renderViewBar') + 1900]
     check('첫째' not in rvb and '둘째' not in rvb and '첫째' not in rvb_i and '둘째' not in rvb_i, '보기 토글 이름은 아이 이름 동적 사용 (하드코딩 첫째/둘째 없음)', '')
     check('bookbtn-ko' in appjs and 'bookbtn-en' in appjs and 'data-book-add' in appjs and 'bookbtn-ko' in ipadjs and 'bookbtn-en' in ipadjs and 'data-book-add' in ipadjs, '한글책/영어책 버튼 마크업 (index·ipad)', '')
     check('한글책 +1권' in appjs and '영어책 +1권' in appjs and '한글책 +1권' in ipadjs and '영어책 +1권' in ipadjs, '버튼 문구 한글책 +1권 / 영어책 +1권', '')
     check('🌱 독서·영어·놀이' in appjs and '🌱 독서·영어·놀이' in ipadjs and '🌱 성장 기록' not in appjs and '🌱 성장 기록' not in ipadjs, '🌱 성장 기록 → 🌱 독서·영어·놀이 로 변경', '')
-    check("const VERSION = 'v17'" in sw, 'sw.js VERSION v17', '')
-    for tok in ('.viewbar', '.bookbtn-ko', '.bookbtn-en', '.view-single', '.toast-act', '.growth-books'):
+    check("const VERSION = 'v18'" in sw, 'sw.js VERSION v18', '')
+    for tok in ('.viewbar', '.bookbtn-ko', '.bookbtn-en', '.view-single', '.toast-act', '.growth-books', '.kidnav', '.stage', '.leftcol', '.momtoday', '.supmodal', '.kbody', '.vb-fam'):
         check(tok in css and tok in icss, 'CSS 규칙 존재 ' + tok + ' (index·ipad)', '')
     check('.vbbtn' in icss and '-webkit-flex' in icss and 'display: -webkit-flex; display: flex;' in icss, 'ipad CSS -webkit-flex 동반', '')
+    # V1.4.7 독서 버튼은 오늘의 루틴(rlist) 아래 · 보조 액션(kid-actions) 바로 위
+    for label, src in (('index', appjs), ('ipad', ipadjs)):
+        kb = src.find('function kidCardHTML')
+        seg = src[kb:kb + 6500]
+        i_rt, i_book, i_act = seg.find('data-rlist'), seg.find('class=\"bookbar\"'), seg.find('class=\"kid-actions\"')
+        check(0 < i_rt < i_book < i_act, label + ': 카드 DOM 순서 = 오늘의 루틴 → 📕📘 독서 버튼 → 보조 액션 줄', '%d < %d < %d' % (i_rt, i_book, i_act))
+        check('class="kbody"' in seg and 'class="kleft"' in seg and 'class="kright"' in seg, label + ': 카드 kbody/kleft/kright 2단 래퍼', '')
+    check('supLandscape' in appjs and 'supLandscape' in ipadjs and 'renderMomToday' in appjs and 'renderMomToday' in ipadjs, '가로 3컬럼(landscape) · ② 엄마 일정 오늘 카드 렌더', '')
 
     # ================================================================ 2) index 1280×800
     print('\n=== 2) index 1280×800: 보기 토글 · 책 버튼 · 성장 리포트 ===')
     ctx, pg = new_page(browser, 'index.html', 1280, 800, no_mom=True)
 
-    # 2-1) 보기 토글 (둘 다)
-    vbtns = pg.locator('#viewBar .vbbtn')
+    # 2-1) 보기 토글 (둘 다) — 가로 3컬럼
+    vbtns = pg.locator('#viewBar .vbbtn:visible')
     vtxt = [x.replace('\n', ' ').strip() for x in vbtns.all_inner_texts()]
     check(vbtns.count() == 3 and vtxt[0] == '둘 다' and '첫째' in vtxt[1] and '둘째' in vtxt[2], '보기 토글 3단 [둘 다 | 첫째 | 둘째]', vtxt)
     check(pg.locator('#viewBar').is_visible() and vis_kids(pg) == ['k1', 'k2'] and pg.locator('#board.view-single').count() == 0, '기본(둘 다): 두 아이 카드 나란히', vis_kids(pg))
+    geo3 = pg.evaluate("""() => {
+      const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width)}; };
+      const rts = [...document.querySelectorAll('.kidcol[data-kid="k1"] .rt')];
+      return { left: r('.leftcol'), sup: r('#suppliesPanel'), mom: r('#momTodayPanel'), k1: r('.kidcol[data-kid="k1"]'), k2: r('.kidcol[data-kid="k2"]'),
+        lastRt: rts.length ? Math.round(rts[rts.length - 1].getBoundingClientRect().bottom) : 0, book: r('.kidcol[data-kid="k1"] .bookbar'),
+        innerH: innerHeight, innerW: innerWidth, docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth };
+    }""")
+    check(geo3['left']['r'] <= geo3['k1']['l'] and geo3['k1']['r'] <= geo3['k2']['l'], '1280×800 3컬럼: [①+②] | ③ 첫째 | ④ 둘째 가로 배치', geo3['left'])
+    check(geo3['sup']['b'] <= geo3['mom']['t'] + 1 and geo3['sup']['t'] == geo3['left']['t'], '왼쪽 컬럼 = ① 하루일정&준비물(위) + ② 엄마 일정(아래)', [geo3['sup'], geo3['mom']])
+    check(geo3['book']['t'] >= geo3['lastRt'] - 1, '독서 버튼이 오늘의 루틴 아래쪽에 배치 (1280)', 'rt bottom=%s / bookbar top=%s' % (geo3['lastRt'], geo3['book']['t']))
+    check(geo3['docH'] <= geo3['innerH'] + 1 and geo3['k1']['b'] <= geo3['innerH'] + 1 and geo3['book']['b'] <= geo3['innerH'] + 1, '1280×800 한 화면: 3컬럼 카드와 독서 버튼까지 잘림 없음', [geo3['docH'], geo3['k1']['b'], geo3['book']['b']])
+    ratio3 = geo3['left']['w'] / geo3['innerW']
+    check(0.26 <= ratio3 <= 0.31, '왼쪽 컬럼 폭 약 28~30%', round(ratio3, 3))
+    pg.screenshot(path=os.path.join(OUT, 'v18_index_3col_1280x800.png'))
     dial_both = pg.evaluate("Math.round(document.querySelector('.kidcol[data-kid=\"k1\"] .kdial').getBoundingClientRect().width)")
     title_both = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol[data-kid=\"k1\"] .know-title')).fontSize)")
     rt_both = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol[data-kid=\"k1\"] .rt-title')).fontSize)")
@@ -281,6 +304,9 @@ with sync_playwright() as p:
     w_card = pg.evaluate("Math.round(document.querySelector('.kidcol.view-on').getBoundingClientRect().width)")
     w_board = pg.evaluate("Math.round(document.getElementById('board').getBoundingClientRect().width)")
     check(w_card >= w_board - 2, '단독 모드: 카드가 보드 전체 가로 폭으로 큼직하게', '%d / %d' % (w_card, w_board))
+    gs = pg.evaluate("""() => { const r = s => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return {l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom)}; }; const rts = [...document.querySelectorAll('.kidcol.view-on .rt')]; return { left: r('.leftcol'), card: r('.kidcol.view-on'), book: r('.kidcol.view-on .bookbar'), lastRt: rts.length ? Math.round(rts[rts.length - 1].getBoundingClientRect().bottom) : 0, innerH: innerHeight, docH: document.documentElement.scrollHeight }; }""")
+    check(pg.evaluate("getComputedStyle(document.querySelector('.leftcol')).display") != 'none' and gs['left']['r'] <= gs['card']['l'], '단독 보기: 왼쪽 ①+② 컬럼 유지 + 오른쪽 선택 아이 카드 넓게', gs['left'])
+    check(gs['book']['t'] >= gs['lastRt'] - 1 and gs['book']['b'] <= gs['innerH'] + 1 and gs['docH'] <= gs['innerH'] + 1, '단독 보기(1280×800): 루틴 아래 독서 버튼까지 첫 화면에', [gs['lastRt'], gs['book']])
     dial_single = pg.evaluate("Math.round(document.querySelector('.kidcol.view-on .kdial').getBoundingClientRect().width)")
     title_single = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol.view-on .know-title')).fontSize)")
     rt_single = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol.view-on .rt-title')).fontSize)")
@@ -414,17 +440,76 @@ with sync_playwright() as p:
         {'id': 'kb', 'name': '바다', 'avatar': '🐥', 'color': 'mint', 'points': 0, 'routines': []}
     ]}
     ctxN, pn = new_page(browser, 'index.html', 1280, 800, init_state=custom)
-    vn = [x.replace('\n', ' ').strip() for x in pn.locator('#viewBar .vbbtn').all_inner_texts()]
+    vn = [x.replace('\n', ' ').strip() for x in pn.locator('#viewBar .vbbtn:visible').all_inner_texts()]
     check(len(vn) == 3 and vn[0] == '둘 다' and '하늘' in vn[1] and '바다' in vn[2] and '첫째' not in ' '.join(vn), '아이 이름이 하늘/바다면 토글도 하늘/바다 (동적)', vn)
     pn.locator('#viewBar button[data-view="kb"]').click(); pn.wait_for_timeout(300)
     check(vis_kids(pn) == ['kb'], '바다 보기 → 바다 카드만', vis_kids(pn))
     ctxN.close()
 
+    # ================================================================ 3-1) iPad 1024×678 실 가시 높이 (iPad 3 Safari 주소창 포함)
+    print('\n=== 3-1) iPad 1024×678 (ipad.html): 3컬럼 잘림 없음 · 7일 표 모달 · ② 엄마 일정 ===')
+    ctxC, pc = new_page(browser, 'ipad.html', 1024, 678)   # 기본 샘플(엄마 일정 4개) 포함
+    vbc = [x.replace('\n', ' ').strip() for x in pc.locator('#viewBar .vbbtn:visible').all_inner_texts()]
+    check(pc.locator('#viewBar .vbbtn:visible').count() == 3 and vbc[0] == '둘 다' and '첫째' in vbc[1] and '둘째' in vbc[2], 'ipad 678: 보기 토글 [둘 다 | 첫째 | 둘째]', vbc)
+    g678 = pc.evaluate("""() => {
+      const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height)}; };
+      const rts = [...document.querySelectorAll('.kidcol[data-kid="k1"] .rt')];
+      return { left: r('.leftcol'), sup: r('#suppliesPanel'), mom: r('#momTodayPanel'), k1: r('.kidcol[data-kid="k1"]'), k2: r('.kidcol[data-kid="k2"]'), book: r('.kidcol[data-kid="k1"] .bookbar'), lastRt: rts.length ? Math.round(rts[rts.length - 1].getBoundingClientRect().bottom) : 0, topbar: r('.topbar'), callout: r('.callout'), kidnav: r('.kidnav'), innerH: innerHeight, innerW: innerWidth, docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth };
+    }""")
+    check(g678['docH'] <= g678['innerH'] + 1 and g678['docW'] <= g678['innerW'] + 1, 'ipad 1024×678: 스크롤 없이 한 화면 (문서 넘침 0)', [g678['docH'], g678['docW']])
+    check(g678['left']['r'] <= g678['k1']['l'] and g678['k1']['r'] <= g678['k2']['l'], 'ipad 678 3컬럼: [①+②] | ③ 첫째 | ④ 둘째 가로 배치', [g678['left']['r'], g678['k1']['l'], g678['k2']['l']])
+    check(g678['sup']['b'] <= g678['mom']['t'] + 1 and g678['mom']['b'] <= g678['innerH'] + 1, 'ipad 678: ① 하루일정&준비물(위) + ② 엄마 일정(아래) 모두 화면 안', [g678['sup'], g678['mom']])
+    check(g678['k1']['b'] <= g678['innerH'] + 1 and g678['k2']['b'] <= g678['innerH'] + 1, 'ipad 678: 두 아이 카드 풀하이트 · 화면 안', [g678['k1']['b'], g678['k2']['b']])
+    check(g678['book']['t'] >= g678['lastRt'] - 1 and g678['book']['b'] <= g678['innerH'] + 1, 'ipad 678: 독서 버튼이 오늘의 루틴 아래 · 잘림 없이 첫 화면에', [g678['lastRt'], g678['book']])
+    check(pc.locator('#kidTabs').is_hidden() and pc.locator('.familybar').is_hidden(), 'ipad 가로: 중복 아이 탭·하단 가족바 숨김', '')
+    # ② 엄마 일정 오늘 카드
+    check(pc.locator('#momTodayPanel').is_visible() and pc.locator('#momTodayPanel .mt-row').count() == 4, '② 엄마 일정: 오늘 일정 4개 리스트', pc.locator('#momTodayPanel .mt-row').count())
+    mt_txt = pc.inner_text('#momTodayPanel').replace('\n', ' ')
+    check('하원 시간' in mt_txt and '＋ 추가' in mt_txt and '전체 보기' in mt_txt, '② 엄마 일정: 오늘 목록 + [＋ 추가] + [전체 보기]', mt_txt[:90])
+    pc.locator('#momTodayPanel .mt-done').first.click(); pc.wait_for_timeout(300)
+    check('1/4' in pc.inner_text('#momTodaySum'), '② 엄마 일정: 완료 버튼 → 오늘 완료 1/4', pc.inner_text('#momTodaySum'))
+    pc.locator('#momTodayPanel [data-mom-add]').click(); pc.wait_for_timeout(300)
+    check(pc.locator('#momEditModal').is_visible(), '② [+ 추가] → 기존 엄마 일정 추가 모달', '')
+    pc.locator('[data-mom-edit-cancel]').click(); pc.wait_for_timeout(200)
+    pc.locator('[data-mt-all]').click(); pc.wait_for_timeout(350)
+    check(pc.evaluate("document.getElementById('app').classList.contains('mom-active')") and pc.locator('#momPanel').is_visible(), '② [전체 보기] → 기존 엄마 일정 화면', '')
+    pc.locator('.modebtn[data-mode="kids"]').click(); pc.wait_for_timeout(350)
+    check(vis_kids(pc) == ['k1', 'k2'], '엄마 일정 → 아이들 보드 복귀', vis_kids(pc))
+    # ① 하루일정&준비물: [📅 7일 표] 모달 열기 · 편집 · 체크 · 닫기
+    check(pc.locator('#suppliesPanel .sup-table').count() == 0 and pc.locator('[data-sup-open-table]').count() == 1, '① 가로: 인라인 7일 표 대신 [📅 7일 표] 버튼', '')
+    pc.screenshot(path=os.path.join(OUT, 'v18_ipad_3col_678.png'))
+    pc.locator('[data-sup-open-table]').click(); pc.wait_for_timeout(300)
+    check(pc.locator('#supModal').is_visible() and pc.locator('#supModal .sup-row').count() == 6 and pc.locator('#supModal .sup-cell').count() == 42, '📅 7일 표 모달: 6줄 · 42칸 전체 표', pc.locator('#supModal .sup-row').count())
+    c678 = pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"]').first
+    c678.click(); pc.wait_for_timeout(180)
+    pc.keyboard.type('체육복'); pc.keyboard.press('Enter'); pc.wait_for_timeout(280)
+    st678 = state_of(pc)
+    check(st678['supplies']['k1'][0]['mon'] == '체육복' and '체육복' in pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"]').first.inner_text(), '모달 안에서 7일 표 칸 편집 → 저장·반영', st678['supplies']['k1'][0]['mon'])
+    chk678 = pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"] [data-sup-chk]').first
+    chk678.click(); pc.wait_for_timeout(280)
+    check(pc.locator('#supModal').is_visible() and pc.evaluate("document.querySelector('#supModal .sup-cell[data-kid=\"k1\"][data-day=\"mon\"]').getAttribute('data-checked')") == '1', '모달 안에서 완료 체크 → 모달 유지·체크 반영', '')
+    pc.screenshot(path=os.path.join(OUT, 'v18_ipad_7day_modal_678.png'))
+    pc.locator('[data-sup-close-table]').click(); pc.wait_for_timeout(220)
+    check(pc.locator('#supModal').is_hidden(), '📅 7일 표 모달 닫기', '')
+    # 단독 보기 1024×678
+    pc.locator('#viewBar button[data-view="k1"]').click(); pc.wait_for_timeout(350)
+    s678 = pc.evaluate("""() => {
+      const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width)}; };
+      const rts = [...document.querySelectorAll('.kidcol.view-on .rt')];
+      return { left: r('.leftcol'), card: r('.kidcol.view-on'), dial: r('.kidcol.view-on .kdial'), ktext: r('.kidcol.view-on .ktext'), right: r('.kidcol.view-on .kright'), book: r('.kidcol.view-on .bookbar'), lastRt: rts.length ? Math.round(rts[rts.length - 1].getBoundingClientRect().bottom) : 0, innerH: innerHeight, docH: document.documentElement.scrollHeight };
+    }""")
+    check(vis_kids(pc) == ['k1'] and s678['left']['r'] <= s678['card']['l'] and pc.locator('#momTodayPanel').is_visible(), 'ipad 678 단독: 왼쪽 ①+② 컬럼 유지 + 오른쪽 첫째 카드', [s678['left'], s678['card']])
+    check(s678['ktext']['r'] <= s678['right']['l'] + 1, 'ipad 678 단독: 카드 좌우 2단 — 왼쪽 시계+지금 할 일 / 오른쪽 루틴+독서 버튼', [s678['ktext']['r'], s678['right']['l']])
+    check(s678['book']['t'] >= s678['lastRt'] - 1 and s678['book']['b'] <= s678['innerH'] + 1 and s678['docH'] <= s678['innerH'] + 1, 'ipad 678 단독: 시계·지금 할 일·루틴·독서 버튼 모두 잘림 없이 첫 화면에', [s678['lastRt'], s678['book'], s678['docH']])
+    pc.screenshot(path=os.path.join(OUT, 'v18_ipad_single_678.png'))
+    pc.locator('#viewBar button[data-view="all"]').click(); pc.wait_for_timeout(300)
+    ctxC.close()
+
     # ================================================================ 3) iPad 1024×768 (ipad.html)
     print('\n=== 3) iPad 1024×768 (ipad.html): 보기 토글 · 책 버튼 · Web Audio ===')
     ctxI, pi = new_page(browser, 'ipad.html', 1024, 768, no_mom=True)
-    vbi = [x.replace('\n', ' ').strip() for x in pi.locator('#viewBar .vbbtn').all_inner_texts()]
-    check(pi.locator('#viewBar .vbbtn').count() == 3 and vbi[0] == '둘 다' and '첫째' in vbi[1] and '둘째' in vbi[2], 'ipad: 보기 토글 3단 [둘 다 | 첫째 | 둘째]', vbi)
+    vbi = [x.replace('\n', ' ').strip() for x in pi.locator('#viewBar .vbbtn:visible').all_inner_texts()]
+    check(pi.locator('#viewBar .vbbtn:visible').count() == 3 and vbi[0] == '둘 다' and '첫째' in vbi[1] and '둘째' in vbi[2], 'ipad: 보기 토글 3단 [둘 다 | 첫째 | 둘째]', vbi)
     check(vis_kids(pi) == ['k1', 'k2'], 'ipad 기본(둘 다): 두 카드 나란히', vis_kids(pi))
     dial_b = pi.evaluate("Math.round(document.querySelector('.kidcol[data-kid=\"k1\"] .kdial').getBoundingClientRect().width)")
     hbi = pi.evaluate("Array.prototype.map.call(document.querySelectorAll('.bookbtn'), e => Math.round(e.getBoundingClientRect().height))")
@@ -475,27 +560,36 @@ with sync_playwright() as p:
     ctxI.close()
 
     # ================================================================ 3-2) iPad 세로 768×1024
-    print('\n=== 3-2) iPad 세로 768×1024 ===')
+    print('\n=== 3-2) iPad 세로 768×1024: 통합 탭 한 줄 ===')
     ctxIP, pip = new_page(browser, 'ipad.html', 768, 1024, no_mom=True)
-    check(pip.locator('#kidTabs').is_visible() and pip.locator('#viewBar').is_visible(), 'ipad 세로: 탭 + 보기 토글 공존', '')
+    check(pip.locator('#viewBar').is_visible() and pip.locator('#kidTabs').is_hidden(), 'ipad 세로: 중복 아이 탭(#kidTabs) 숨김 · 통합 탭(#viewBar)만 표시', '')
+    vbp = [x.replace('\n', ' ').strip() for x in pip.locator('#viewBar .vbbtn').all_inner_texts()]
+    check(len(vbp) == 5 and vbp[0] == '둘 다' and any('첫째' in x for x in vbp) and any('둘째' in x for x in vbp) and any('엄마' in x for x in vbp) and any('가족' in x for x in vbp), 'ipad 세로 통합 탭: [둘 다 | 첫째 | 둘째 | 엄마 | 가족]', vbp)
+    ptops = pip.evaluate("Array.prototype.map.call(document.querySelectorAll('#viewBar .vbbtn'), e => Math.round(e.getBoundingClientRect().top))")
+    check(max(ptops) - min(ptops) <= 2, 'ipad 세로: 통합 탭 5개가 한 줄에', ptops)
     check(vis_kids(pip) == ['k1', 'k2'], 'ipad 세로 기본(둘 다): 두 카드 표시', vis_kids(pip))
-    pip.locator('#kidTabs button[data-tab="k2"]').click(); pip.wait_for_timeout(350)
+    pip.locator('#viewBar button[data-view="k2"]').click(); pip.wait_for_timeout(350)
     check(vis_kids(pip) == ['k2'] and pip.evaluate("localStorage.getItem('fd_view_mode_v1')") == 'k2', 'ipad 세로: 둘째 탭 → 둘째만 크게 (기기 저장 k2)', vis_kids(pip))
     check(pip.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'ipad 세로 768: 가로 넘침 없음', pip.evaluate('document.documentElement.scrollWidth'))
-    pip.screenshot(path=os.path.join(OUT, 'v17_ipad_portrait_768x1024.png'))
+    pip.screenshot(path=os.path.join(OUT, 'v18_ipad_portrait_768x1024.png'))
+    pip.locator('#viewBar button[data-view="family"]').click(); pip.wait_for_timeout(300)
+    check(pip.locator('#familyPanel').is_visible() and pip.locator('#viewBar').is_visible(), 'ipad 세로: 가족 탭 → 가족 패널 · 통합 탭 유지(복귀 가능)', '')
     pip.locator('#viewBar button[data-view="all"]').click(); pip.wait_for_timeout(300)
     check(vis_kids(pip) == ['k1', 'k2'], 'ipad 세로: 둘 다 → 두 카드 복귀', vis_kids(pip))
     ctxIP.close()
 
     # ================================================================ 4) 모바일 390×844 (index)
-    print('\n=== 4) 모바일 390×844: 탭 UI + 보기 토글 ===')
+    print('\n=== 4) 모바일 390×844: 통합 탭 한 줄 + 보기 ===')
     ctxM, pm = new_page(browser, 'index.html', 390, 844, mobile=True, no_mom=True)
-    check(pm.locator('#kidTabs button').count() == 4 and pm.locator('#viewBar').is_visible(), '모바일: 기존 탭 4개 + 보기 토글 표시', pm.locator('#kidTabs').inner_text().replace('\n', ' '))
+    vbm = [x.replace('\n', ' ').strip() for x in pm.locator('#viewBar .vbbtn').all_inner_texts()]
+    check(pm.locator('#viewBar').is_visible() and pm.locator('#kidTabs').is_hidden() and len(vbm) == 5 and any('엄마' in x for x in vbm) and any('가족' in x for x in vbm), '모바일: 중복 탭 대신 통합 탭 한 줄 [둘 다 | 첫째 | 둘째 | 엄마 | 가족]', vbm)
+    mtops = pm.evaluate("Array.prototype.map.call(document.querySelectorAll('#viewBar .vbbtn'), e => Math.round(e.getBoundingClientRect().top))")
+    check(max(mtops) - min(mtops) <= 2, '모바일: 통합 탭 5개가 한 줄에', mtops)
     check(vis_kids(pm) == ['k1', 'k2'] and pm.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), '모바일 기본(둘 다): 두 아이 나란히 · 가로 넘침 없음', vis_kids(pm))
     hbm = pm.evaluate("Array.prototype.map.call(document.querySelectorAll('.bookbtn'), e => Math.round(e.getBoundingClientRect().height))")
     check(len(hbm) == 4 and all(h >= 48 for h in hbm), '모바일 2컬럼: 책 버튼 48px 이상', hbm)
     pm.screenshot(path=os.path.join(OUT, 'v17_mobile_both_390x844.png'))
-    pm.locator('#kidTabs button[data-tab="k2"]').click(); pm.wait_for_timeout(400)
+    pm.locator('#viewBar button[data-view="k2"]').click(); pm.wait_for_timeout(400)
     check(vis_kids(pm) == ['k2'] and pm.evaluate("localStorage.getItem('fd_view_mode_v1')") == 'k2' and pm.locator('.kidcol.view-on .kdial').bounding_box()['width'] >= 180, '모바일: 둘째 탭 → 둘째만 전체 폭으로 크게', vis_kids(pm))
     check(pm.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), '모바일 단독 보기: 가로 넘침 없음', pm.evaluate('document.documentElement.scrollWidth'))
     hbm2 = pm.evaluate("Math.round(document.querySelector('.kidcol.view-on .bookbtn').getBoundingClientRect().height)")
@@ -508,12 +602,14 @@ with sync_playwright() as p:
     check('0 P' in kpts(pm, '.kidcol.view-on'), '모바일: ↩ 취소 → 0P 원복', kpts(pm, '.kidcol.view-on'))
     pm.locator('#viewBar button[data-view="all"]').click(); pm.wait_for_timeout(300)
     check(vis_kids(pm) == ['k1', 'k2'], '모바일: 둘 다 → 2컬럼 복귀', vis_kids(pm))
-    pm.locator('#kidTabs button[data-tab="mom"]').click(); pm.wait_for_timeout(350)
-    check(pm.locator('#momPanel').is_visible() and pm.locator('#viewBar').is_hidden(), '모바일: 엄마 탭 → 엄마 일정 · 보기 토글 숨김', '')
-    pm.locator('#kidTabs button[data-tab="family"]').click(); pm.wait_for_timeout(350)
-    check(pm.locator('#familyPanel').is_visible() and pm.locator('#viewBar').is_hidden(), '모바일: 가족 탭 → 가족 패널 · 보기 토글 숨김', '')
-    pm.locator('#kidTabs button[data-tab="k1"]').click(); pm.wait_for_timeout(350)
-    check(vis_kids(pm) == ['k1'] and pm.locator('#viewBar').is_visible(), '모바일: 첫째 탭 복귀 → 첫째만 크게 · 보기 토글 표시', vis_kids(pm))
+    pm.locator('#viewBar button[data-view="mom"]').click(); pm.wait_for_timeout(350)
+    check(pm.locator('#momPanel').is_visible() and pm.locator('#viewBar').is_visible(), '모바일: 엄마 탭 → 엄마 일정 · 통합 탭 유지(복귀 가능)', '')
+    pm.locator('#viewBar button[data-view="all"]').click(); pm.wait_for_timeout(350)
+    check(vis_kids(pm) == ['k1', 'k2'], '모바일: 엄마 화면 → 통합 탭 [둘 다]로 복귀', vis_kids(pm))
+    pm.locator('#viewBar button[data-view="family"]').click(); pm.wait_for_timeout(350)
+    check(pm.locator('#familyPanel').is_visible() and pm.locator('#viewBar').is_visible(), '모바일: 가족 탭 → 가족 패널 · 통합 탭 유지(복귀 가능)', '')
+    pm.locator('#viewBar button[data-view="k1"]').click(); pm.wait_for_timeout(350)
+    check(vis_kids(pm) == ['k1'] and pm.locator('#familyPanel').is_hidden(), '모바일: 가족 화면 → 첫째 탭 복귀 → 첫째만 크게', vis_kids(pm))
     ctxM.close()
 
     # ================================================================ 5) 다기기 병합 정산 (FD.mergeStates)
@@ -583,12 +679,12 @@ check(len(console_errors) == 0 and len(page_errors) == 0, '콘솔 에러 0건 (c
 
 passed = sum(1 for r in RESULTS if r[0])
 failed = [r for r in RESULTS if not r[0]]
-print('\n================ V1.4.6 FEATURES RESULT: %d/%d PASS ================' % (passed, len(RESULTS)))
+print('\n================ V1.4.7 (v18) LAYOUT + BOOKS RESULT: %d/%d PASS ================' % (passed, len(RESULTS)))
 for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
-with open(os.path.join(OUT, 'v17_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 · V1.4.6 보기 토글 · 한글책/영어책 +1P 버튼 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+with open(os.path.join(OUT, 'v18_features_report.txt'), 'w', encoding='utf-8') as f:
+    f.write('우리집 가족 대시보드 · V1.4.7(v18) 가로 3컬럼 · 독서 버튼 하단 · 통합 탭 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))
