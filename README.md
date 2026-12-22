@@ -1,5 +1,13 @@
 # 우리집 가족 대시보드 · @twoai_mom
 
+## V1.4.8 (2026-12-22) · 동그리 시계 확대 · 순수 아날로그 바늘 · 전자시계 분리
+
+- **동그란 시계 확대** — 카드 아래 남던 여백을 시계에 넘겨 가로 3컬럼 기준 기존 대비 약 40% 키움: iPad 3 실 가시 높이 `1024×678` 3컬럼 `112→160px`, `1280×800` 3컬럼 `126→190px`, 단독 보기 `1024×678 236px` · `1280×800 260px`(세로 태블릿 260px 유지). `1024×678` 스크롤 0(`docH=678`) · 잘림 0 유지 — `index.html`의 900~1180 가로 구간도 목록·범례를 슬림하게 맞춰 `docH=678`. 시계 숫자(안쪽 1~12시 · 바깥 5분)도 함께 커져 멀리서도 읽혀요.
+- **동그란 시계 내부 = 순수 아날로그 바늘만** — 중앙의 디지털 시간(`11:09`/`오후`)을 제거하고, 짧고 굵은 **시침**(딥그린 `#1E3D2E`, 안쪽 1~12 숫자를 가리킴) + 길고 날렵한 **분침**(브릭 `#C2553B`, 바깥 5분 숫자·점 눈금을 가리킴) + 중심 축 점만 표시. 기존 3단 동심원(바깥 5분 숫자 · 중간 1분 점 60개 · 안쪽 1~12시), 활동 띠(오전 안쪽 · 오후 바깥쪽), 구간 터치 상세 팝오버는 그대로. 매초 `tick`에서 시침(`data-needle`, 0.5°/분)과 분침(`data-mneedle`, 6°/분)을 함께 회전.
+- **전자 시계는 `지금 할 일` 라벨 바로 위로** — `오전/오후` 배지 + `H:MM`(12시간제) 숫자를 `.ktext` 맨 위 `.kclock`으로 분리(3컬럼 32px · 1280 34px · 단독 40~46px). 매초 기존 `tick`이 숫자와 오전/오후를 갱신.
+- iPad iOS 9.3.2 호환 유지(`-webkit-flex` 동반 · `gap`/CSS 변수/그리드 없음). `sw.js` **v19**. `check_ipad_es5.py` 26/26 PASS · `test_start_voice.py` 93/93 PASS · `test_v17_features.py` **171/171 PASS**(V1.4.8 시계 확대 · 아날로그 바늘 각도 · 전자시계 위치 · 1분 경과 갱신 18항목 추가). 스크린샷: `downloads/family_dashboard/v19_*.png`.
+
+
 ## V1.4.7 (2026-12-22) · 가로 3컬럼 + 독서 버튼 하단 이동 + 세로 통합 탭
 
 - **가로(900px+, iPad 3 1024×678 실 가시 높이 최우선) 3컬럼 본문** — 상단 헤더·호명 배너는 기존 그대로 두고, 그 아래 본문만 손그림 와이어프레임대로 `[① 하루일정&준비물 + ② 엄마 일정 | ③ 첫째 | ④ 둘째]` 3컬럼으로 재배치.
@@ -244,7 +252,7 @@ LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_sync_firebase.py # 실서버 Firebase 양방향 동기화 57항목 (임시 방 생성 → DELETE 정리)
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
-  python3 work/family-tablet-dashboard/tools/test_v17_features.py   # 보기 토글 · 한글책/영어책 +1P 버튼 106항목
+  python3 work/family-tablet-dashboard/tools/test_v17_features.py   # 보기 토글 · 독서 버튼 · 3컬럼 · 동그리 시계(아날로그 바늘/확대) 171항목
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/live_verify.py        # 라이브 실서버 검증
 ```

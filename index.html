@@ -1556,6 +1556,60 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   #app .board.view-single .bookbtn .bb-title{font-size:20px}
   #app .board.view-single .bookbtn .bb-sub{font-size:13px}
 }
+
+/* ============================================================
+   V1.4.8 · 동그란 시계 확대 + 순수 아날로그 바늘(시침·분침) + 전자시계 분리(지금 할 일 바로 위)
+   ============================================================ */
+.kclock{display:flex; align-items:baseline; gap:4px; margin:0 0 3px; line-height:1; white-space:nowrap}
+.kclock-period{font-size:11px; font-weight:800; letter-spacing:.02em; color:#735116; background:rgba(246,218,127,.62); border-radius:999px; padding:2px 6px; line-height:1.1}
+.kclock-time{font-family:var(--font); font-size:28px; font-weight:800; line-height:1; color:#1E3D2E; letter-spacing:.01em; font-variant-numeric:tabular-nums}
+.dial-hand, .dial-pivot, .dial-pivot-in{pointer-events:none}
+
+@media (orientation: landscape) and (min-width: 900px){
+  .kdial{width:160px; height:160px}
+  .dial-hour{font-size:16px}
+  .dial-hour.cur{font-size:16px}
+  .kclock-time{font-size:32px}
+  .kclock-period{font-size:11.5px}
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  .kdial{width:190px; height:190px}
+  .kclock-time{font-size:34px}
+}
+@media (orientation: landscape) and (min-width: 900px){
+  #app .board.view-single .kdial{width:236px; height:236px}
+  #app .board.view-single .kclock{justify-content:center; margin-bottom:5px}
+  #app .board.view-single .kclock-time{font-size:40px}
+  #app .board.view-single .kclock-period{font-size:13px}
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  #app .board.view-single .kdial{width:260px; height:260px}
+  #app .board.view-single .kclock-time{font-size:46px}
+}
+@media (max-width: 599px){
+  #app .board .kclock{justify-content:center; margin-bottom:2px}
+  #app .board .kclock-time{font-size:24px}
+  #app .board .kclock-period{font-size:9.5px; padding:1px 5px}
+  #app .board.view-single .kclock-time{font-size:30px}
+  #app .board.view-single .kclock-period{font-size:11px}
+}
+
+/* index 1024×678(가로 900~1180) 콤팩트 — 동그리 시계 160px 확대에도 스크롤 0 유지 */
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
+  .kidcol{padding:6px 9px 4px}
+  .know{padding:4px 6px; margin-top:3px}
+  .kdial{width:160px; height:160px}
+  .dial-legend{font-size:7.5px; gap:0 4px; padding:1px 0 0; margin-top:0; line-height:1.2}
+  .ksec-head{margin:2px 1px 1px}
+  .ksec-head h3{font-size:15px}
+  .rt{min-height:33px; height:33px}
+  .bookbar{margin:4px 0 1px}
+  .bookbtn{min-height:48px; padding:4px 8px}
+  .reward-open, .growth-open{min-height:26px; padding:3px 8px; margin:3px 0 1px}
+  .slist{gap:3px; margin:1px 0 0}
+  .sl{font-size:10px; height:20px; padding:0 6px}
+  .sl.now::before{font-size:9px; padding:0 3px}
+}
 </style>
 </head>
 <body>
@@ -1724,7 +1778,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
    - index.html(최신 기기)과 ipad.html(iPad 3 · iOS 9.3.2)가 함께 쓰는 순수 로직 모음
    - 루틴 3분류(아침/저녁/요일) + 요일 예외 + 방학 · 임시 일정 합성
    - 날짜별 완료 기록(completionsByDate) · 누적 포인트 유지
-   - 12시간 동그리 교육용 시계 SVG (바깥 5분 숫자 · 1분 점 눈금 · 안쪽 1~12시)
+   - 12시간 동그리 교육용 시계 SVG (바깥 5분 숫자 · 1분 점 눈금 · 안쪽 1~12시 · 순수 아날로그 시침/분침)
    - PIN 해시(SHA-256 + 솔트) · 연결 코드 생성 · 항목 단위 LWW 상태 병합
    ============================================================ */
 (function (global) {
@@ -2063,9 +2117,11 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     return res;
   }
 
-  /* ---------------- 24시간 동그리 교육용 시계 SVG ----------------
-     바깥: 5분 숫자 60·5·10…55 (굵고 큰 색 리듬) / 1분 점 눈금(5분마다 큰 점)
-     안쪽: 00~23시 숫자 (딥그린 균일) + 카테고리 색 활동 링 + 중앙 HH:MM 은 HTML 오버레이 */
+  /* ---------------- 12시간 동그리 교육용 시계 SVG ----------------
+     바깥: 5분 숫자 00·05·10…55 (굵고 큰 색 리듬) / 1분 점 눈금(5분마다 큰 점)
+     안쪽: 1~12시 숫자 + 카테고리 색 활동 링(오전 안쪽 · 오후 바깥쪽)
+     중앙: 흰 원 + 순수 아날로그 바늘(시침 data-needle · 분침 data-mneedle) + 중심 축
+     디지털 시각은 시계 밖 '지금 할 일' 라벨 위 dialClockHTML 로 분리 */
   function polar(cx, cy, r, deg) {
     var a = deg * Math.PI / 180;
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
@@ -2099,7 +2155,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     var R_OUT = 86, R_IN = 65; /* 오전 안쪽 · 오후 바깥쪽 활동 링 */
     var R_HR = 54;         /* 안쪽 시 숫자 (1~12) */
     var curH = now.getHours(), curM = now.getMinutes();
-    var s = '<svg viewBox="0 0 240 240" role="img" aria-label="12시간 동그리 시계 (분 숫자 바깥 · 시 숫자 안쪽 · 활동 오전 안쪽 오후 바깥쪽)">';
+    var s = '<svg viewBox="0 0 240 240" role="img" aria-label="12시간 동그리 시계 (시침·분침 바늘 · 분 숫자 바깥 · 시 숫자 안쪽 · 활동 오전 안쪽 오후 바깥쪽)">';
     s += '<circle cx="120" cy="120" r="117" fill="#FFFDF7" stroke="#F0E2C4" stroke-width="2"/>';
 
     /* 1) 바깥 링: 00, 05, …, 55 (분 눈금) */
@@ -2144,19 +2200,25 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       s += '<text class="dial-hour' + (h === curH % 12 ? ' cur' : '') + '" data-hr="' + h + '" x="' + hp[0].toFixed(1) + '" y="' + (hp[1] + 5).toFixed(1) + '" text-anchor="middle">' + (h || 12) + '</text>';
     }
 
-    /* 5) 중앙 흰 원 + 바늘 (HTML 디지털 시계가 그 위 중앙을 덮음) */
-    s += '<circle cx="120" cy="120" r="42" fill="#FFFDF7" stroke="#E3EADF" stroke-width="1.4"/>';
-    var degNow = (((curH % 12) * 60 + curM) * 0.5).toFixed(2);
-    s += '<g class="dial-needle" data-needle transform="rotate(' + degNow + ' 120 120)" pointer-events="none">' +
-      '<path d="M120 32 L114 42 L126 42 Z" fill="#1E3D2E"/>' +
-      '<line x1="120" y1="52" x2="120" y2="42" stroke="#1E3D2E" stroke-width="2.8" stroke-linecap="round"/></g>';
+    /* 5) 중앙 흰 원 + 순수 아날로그 바늘(짧고 굵은 시침 · 길고 날렵한 분침) + 중심 축 */
+    s += '<circle cx="120" cy="120" r="40" fill="#FFFDF7" stroke="#E3EADF" stroke-width="1.4"/>';
+    var degHour = (((curH % 12) * 60 + curM) * 0.5).toFixed(2);
+    var degMin = ((curM + now.getSeconds() / 60) * 6).toFixed(2);
+    s += '<g class="dial-hand dial-hand-hour" data-needle transform="rotate(' + degHour + ' 120 120)" pointer-events="none">' +
+      '<line x1="120" y1="128" x2="120" y2="80" stroke="#1E3D2E" stroke-width="9.5" stroke-linecap="round"/>' +
+      '<path d="M120 66 L114.8 84 L125.2 84 Z" fill="#1E3D2E"/></g>';
+    s += '<g class="dial-hand dial-hand-min" data-mneedle transform="rotate(' + degMin + ' 120 120)" pointer-events="none">' +
+      '<line x1="120" y1="134" x2="120" y2="46" stroke="#C2553B" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M120 23 L116 49 L124 49 Z" fill="#C2553B"/></g>';
+    s += '<circle class="dial-pivot" cx="120" cy="120" r="7" fill="#1E3D2E"/>';
+    s += '<circle class="dial-pivot-in" cx="120" cy="120" r="2.8" fill="#FFFDF7"/>';
     s += '</svg>';
     return s;
   }
 
-  /* 시계 중앙 HTML (양쪽 앱 공용) */
-  function dialCenterHTML() {
-    return '<div class="dial-center" aria-hidden="true"><span class="dial-time" data-dialtime>--:--</span><span class="dial-sub" data-dialperiod>현재 시각</span></div>';
+  /* 전자 시계 (지금 할 일 라벨 바로 위 · 오전/오후 + H:MM) — 양쪽 앱 공용 */
+  function dialClockHTML() {
+    return '<div class="kclock" aria-label="현재 시각"><span class="kclock-period" data-dialperiod>오전</span><span class="kclock-time" data-dialtime>--:--</span></div>';
   }
   /* 범례 (역할 구분: 바깥=분 · 안쪽=시 + 카테고리 색) */
   function dialLegendHTML() {
@@ -2696,7 +2758,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   FD.synthesize = synthesize;
   FD.rebuildKid = rebuildKid;
   FD.dialSVG = dialSVG;
-  FD.dialCenterHTML = dialCenterHTML;
+  FD.dialClockHTML = dialClockHTML;
   FD.dialLegendHTML = dialLegendHTML;
   FD.catColor = catColor;
   FD.esc = esc;
@@ -3501,9 +3563,10 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         '<div class="kleft">' +
           '<div class="know">' +
             '<div class="kdial-wrap">' +
-              '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (활동을 누르면 자세히)">' + dialSVG(kid) + FD.dialCenterHTML() + '</div>' +
+              '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (바늘로 시각 표시 · 활동을 누르면 자세히)">' + dialSVG(kid) + '</div>' +
             '</div>' +
             '<div class="ktext">' +
+              FD.dialClockHTML() +
               '<div class="know-eyebrow">지금 할 일 <span class="know-mode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
               '<div class="know-title" data-nowtitle>—</div>' +
               '<div class="know-sub" data-nowsub></div>' +
@@ -3974,6 +4037,11 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       if (needle) {
         const deg = (((m % 720) + now.getSeconds() / 60) * 0.5).toFixed(2);
         needle.setAttribute('transform', 'rotate(' + deg + ' 120 120)');
+      }
+      const mneedle = col.querySelector('[data-mneedle]');
+      if (mneedle) {
+        const mdeg = ((now.getMinutes() + now.getSeconds() / 60) * 6).toFixed(2);
+        mneedle.setAttribute('transform', 'rotate(' + mdeg + ' 120 120)');
       }
       const dt = col.querySelector('[data-dialtime]');
       if (dt) dt.textContent = (now.getHours() % 12 || 12) + ':' + pad2(now.getMinutes());

@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""우리집 가족 대시보드 V1.4.7(v18) · 가로 3컬럼([①하루일정&준비물+②엄마일정 | ③ | ④]) · 루틴 아래 독서 버튼 · 통합 탭 검증
+"""우리집 가족 대시보드 V1.4.8(v19) · 가로 3컬럼 · 루틴 아래 독서 버튼 · 통합 탭 + 동그리 시계 확대/아날로그 바늘/전자시계 분리 검증
 실행:
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_v17_features.py
 검증 항목:
-  1) 정적 검사: 3컬럼 배치 · kbody/kleft/kright · 독서 버튼(rlist 아래) · 기기별 localStorage 키 · 동적 이름 · sw v18
+  1) 정적 검사: 3컬럼 배치 · kbody/kleft/kright · 독서 버튼(rlist 아래) · 기기별 localStorage 키 · 동적 이름 · sw v19 · 아날로그 바늘/전자시계 분리
   2) index 1280×800: 3컬럼 [①+② | ③ | ④] · 보기 토글 3단(기기별 저장) · 단독 2단 · 책 버튼(+1P · 오늘 N권) ·
      토스트 ↩ 취소 1탭 원복 · 성장 리포트(오늘·이번 주 권수 · 기존 집계 유지) · 수동 기록/삭제
   3) iPad 1024×678(실 가시 높이) · 1024×768(ipad.html): 3컬럼 잘림 0 · 7일 표 모달 편집·체크 · ② 엄마 일정(완료·추가·전체보기) ·
      Web Audio BufferSource 로 done_good.mp3 + chime('done')
   4) iPad 세로 768×1024 · 모바일 390×844: [둘 다 | 첫째 | 둘째 | 엄마 | 가족] 통합 탭 한 줄 · 가로 넘침 없음 · 터치 영역 48px+
   5) 다기기 병합(FD.mergeStates): 동시에 누른 책 권수·+1P 정산(중복·유실 없음 · idempotent)
+  6) V1.4.8 시계: 3컬럼 1280·1024×678 확대(190/160px) · 단독 260/236px · 중앙 디지털 0 · 순수 아날로그 시침/분침 ·
+     전자시계(오전/오후 + H:MM)가 지금 할 일 라벨 바로 위 · 1분 경과 시 시침·분침·숫자 실시간 갱신
 """
 import datetime
 import functools
@@ -215,6 +217,34 @@ def vis_kids(page):
     return page.evaluate("""() => Array.prototype.filter.call(document.querySelectorAll('.kidcol'), e => getComputedStyle(e).display !== 'none').map(e => e.getAttribute('data-kid'))""")
 
 
+CLK_JS = """() => {
+  const col = document.querySelector('.kidcol[data-kid="k1"]') || document.querySelector('.kidcol.view-on');
+  const kc = col.querySelector('.ktext .kclock');
+  const d = new Date();
+  const hh = d.getHours() % 12 || 12;
+  const mm = ('0' + d.getMinutes()).slice(-2);
+  const kt = col.querySelector('[data-dialtime]');
+  const kp = col.querySelector('[data-dialperiod]');
+  const hour = col.querySelector('.kdial [data-needle]');
+  const min = col.querySelector('.kdial [data-mneedle]');
+  const hr = col.querySelector('.know-eyebrow').getBoundingClientRect();
+  const kr = kc ? kc.getBoundingClientRect() : null;
+  const dial = col.querySelector('.kdial').getBoundingClientRect();
+  return {
+    inKtext: !!(kc && kc.closest('.ktext')),
+    aboveEyebrow: !!(kr && kr.bottom <= hr.top + 1),
+    period: kp ? kp.textContent : '', time: kt ? kt.textContent : '',
+    expectPeriod: d.getHours() < 12 ? '오전' : '오후', expectTime: hh + ':' + mm,
+    dialCenterCount: col.querySelectorAll('.kdial .dial-center').length,
+    hourHands: col.querySelectorAll('.kdial [data-needle]').length,
+    minHands: col.querySelectorAll('.kdial [data-mneedle]').length,
+    hourTr: hour ? hour.getAttribute('transform') : '', minTr: min ? min.getAttribute('transform') : '',
+    dialW: Math.round(dial.width), dialH: Math.round(dial.height),
+    clockFont: kt ? parseFloat(getComputedStyle(kt).fontSize) : 0
+  };
+}"""
+
+
 def kpts(page, sel):
     return page.locator(sel + ' .kpoints').inner_text().replace('\n', ' ')
 
@@ -247,7 +277,7 @@ with sync_playwright() as p:
     check('bookbtn-ko' in appjs and 'bookbtn-en' in appjs and 'data-book-add' in appjs and 'bookbtn-ko' in ipadjs and 'bookbtn-en' in ipadjs and 'data-book-add' in ipadjs, '한글책/영어책 버튼 마크업 (index·ipad)', '')
     check('한글책 +1권' in appjs and '영어책 +1권' in appjs and '한글책 +1권' in ipadjs and '영어책 +1권' in ipadjs, '버튼 문구 한글책 +1권 / 영어책 +1권', '')
     check('🌱 독서·영어·놀이' in appjs and '🌱 독서·영어·놀이' in ipadjs and '🌱 성장 기록' not in appjs and '🌱 성장 기록' not in ipadjs, '🌱 성장 기록 → 🌱 독서·영어·놀이 로 변경', '')
-    check("const VERSION = 'v18'" in sw, 'sw.js VERSION v18', '')
+    check("const VERSION = 'v19'" in sw, 'sw.js VERSION v19', '')
     for tok in ('.viewbar', '.bookbtn-ko', '.bookbtn-en', '.view-single', '.toast-act', '.growth-books', '.kidnav', '.stage', '.leftcol', '.momtoday', '.supmodal', '.kbody', '.vb-fam'):
         check(tok in css and tok in icss, 'CSS 규칙 존재 ' + tok + ' (index·ipad)', '')
     check('.vbbtn' in icss and '-webkit-flex' in icss and 'display: -webkit-flex; display: flex;' in icss, 'ipad CSS -webkit-flex 동반', '')
@@ -259,6 +289,17 @@ with sync_playwright() as p:
         check(0 < i_rt < i_book < i_act, label + ': 카드 DOM 순서 = 오늘의 루틴 → 📕📘 독서 버튼 → 보조 액션 줄', '%d < %d < %d' % (i_rt, i_book, i_act))
         check('class="kbody"' in seg and 'class="kleft"' in seg and 'class="kright"' in seg, label + ': 카드 kbody/kleft/kright 2단 래퍼', '')
     check('supLandscape' in appjs and 'supLandscape' in ipadjs and 'renderMomToday' in appjs and 'renderMomToday' in ipadjs, '가로 3컬럼(landscape) · ② 엄마 일정 오늘 카드 렌더', '')
+
+    # V1.4.8: 동그리 시계 = 순수 아날로그 바늘 · 전자시계는 지금 할 일 위 kclock
+    core = open(os.path.join(ROOT, 'src', 'v14core.js'), encoding='utf-8').read()
+    check('dialClockHTML' in core and 'data-mneedle' in core and 'dial-hand-hour' in core and 'dial-hand-min' in core and 'dial-pivot' in core and 'dialCenterHTML' not in core,
+          'V1.4.8 코어: 순수 아날로그 시침(data-needle)·분침(data-mneedle)·중심 축 + dialClockHTML (중앙 디지털 제거)', '')
+    check('FD.dialClockHTML()' in appjs and 'FD.dialClockHTML()' in ipadjs and 'dialCenterHTML' not in appjs and 'dialCenterHTML' not in ipadjs,
+          'index·ipad 카드: 전자시계를 지금 할 일 라벨 위 kclock으로 분리', '')
+    check("querySelector('[data-mneedle]')" in appjs and "qs('[data-mneedle]', col)" in ipadjs,
+          '매초 tick: 분침(data-mneedle) 각도 갱신 (index·ipad)', '')
+    for tok in ('.kclock', '.kclock-time', '.kclock-period', '.dial-hand'):
+        check(tok in css and tok in icss, 'V1.4.8 CSS 규칙 존재 ' + tok + ' (index·ipad)', '')
 
     # ================================================================ 2) index 1280×800
     print('\n=== 2) index 1280×800: 보기 토글 · 책 버튼 · 성장 리포트 ===')
@@ -282,8 +323,12 @@ with sync_playwright() as p:
     check(geo3['docH'] <= geo3['innerH'] + 1 and geo3['k1']['b'] <= geo3['innerH'] + 1 and geo3['book']['b'] <= geo3['innerH'] + 1, '1280×800 한 화면: 3컬럼 카드와 독서 버튼까지 잘림 없음', [geo3['docH'], geo3['k1']['b'], geo3['book']['b']])
     ratio3 = geo3['left']['w'] / geo3['innerW']
     check(0.26 <= ratio3 <= 0.31, '왼쪽 컬럼 폭 약 28~30%', round(ratio3, 3))
-    pg.screenshot(path=os.path.join(OUT, 'v18_index_3col_1280x800.png'))
+    pg.screenshot(path=os.path.join(OUT, 'v19_index_3col_1280x800.png'))
     dial_both = pg.evaluate("Math.round(document.querySelector('.kidcol[data-kid=\"k1\"] .kdial').getBoundingClientRect().width)")
+    ck_both = pg.evaluate(CLK_JS)
+    check(170 <= dial_both <= 210 and ck_both['dialW'] == dial_both and ck_both['dialH'] == dial_both, 'V1.4.8 3컬럼(1280×800): 동그란 시계 확대 (기존 126px → %dpx)' % dial_both, ck_both['dialW'])
+    check(ck_both['inKtext'] and ck_both['aboveEyebrow'] and ck_both['period'] == ck_both['expectPeriod'] and ck_both['time'] == ck_both['expectTime'], 'V1.4.8 전자시계(오전/오후 + H:MM)가 지금 할 일 라벨 바로 위에 표시', '%s %s / 기대 %s %s' % (ck_both['period'], ck_both['time'], ck_both['expectPeriod'], ck_both['expectTime']))
+    check(ck_both['dialCenterCount'] == 0 and ck_both['hourHands'] == 1 and ck_both['minHands'] == 1, 'V1.4.8 동그리 시계 내부 = 디지털 0 · 시침(data-needle) 1 · 분침(data-mneedle) 1', [ck_both['dialCenterCount'], ck_both['hourHands'], ck_both['minHands']])
     title_both = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol[data-kid=\"k1\"] .know-title')).fontSize)")
     rt_both = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol[data-kid=\"k1\"] .rt-title')).fontSize)")
 
@@ -311,6 +356,12 @@ with sync_playwright() as p:
     title_single = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol.view-on .know-title')).fontSize)")
     rt_single = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.kidcol.view-on .rt-title')).fontSize)")
     check(dial_single > dial_both and title_single > title_both and rt_single > rt_both, '단독 모드: 시계·글씨·루틴 확대', 'dial %d→%d / title %s→%s / rt %s→%s' % (dial_both, dial_single, title_both, title_single, rt_both, rt_single))
+    ck_single = pg.evaluate(CLK_JS)
+    check(240 <= dial_single <= 280 and ck_single['inKtext'] and ck_single['aboveEyebrow'] and ck_single['period'] == ck_single['expectPeriod'] and ck_single['time'] == ck_single['expectTime'], 'V1.4.8 단독 보기(1280×800): 시계 %dpx 확대 · 전자시계는 지금 할 일 위 유지' % dial_single, '%s %s / font %s' % (ck_single['period'], ck_single['time'], ck_single['clockFont']))
+    tr_h0, tr_m0, t0_txt = ck_single['hourTr'], ck_single['minTr'], ck_single['time']
+    pg.clock.fast_forward(60000); pg.wait_for_timeout(300)
+    ck_after = pg.evaluate(CLK_JS)
+    check(ck_after['hourTr'] != tr_h0 and ck_after['minTr'] != tr_m0 and ck_after['time'] == ck_after['expectTime'] and ck_after['time'] != t0_txt, 'V1.4.8 1분 경과: 시침·분침 각도 + 전자시계 숫자 모두 실시간 갱신', '%s→%s / %s→%s / %s→%s' % (tr_h0, ck_after['hourTr'], tr_m0, ck_after['minTr'], t0_txt, ck_after['time']))
     hb_s = pg.evaluate("Math.round(document.querySelector('.kidcol.view-on .bookbtn').getBoundingClientRect().height)")
     check(hb_s >= 48 and hb_s > hb[0], '단독 모드: 책 버튼 더 큼직 (48px+)', '%d → %d' % (hb[0], hb_s))
     check(pg.evaluate("localStorage.getItem('fd_view_mode_v1')") == 'k1', '보기 모드 localStorage fd_view_mode_v1 = k1', pg.evaluate("localStorage.getItem('fd_view_mode_v1')"))
@@ -477,7 +528,11 @@ with sync_playwright() as p:
     check(vis_kids(pc) == ['k1', 'k2'], '엄마 일정 → 아이들 보드 복귀', vis_kids(pc))
     # ① 하루일정&준비물: [📅 7일 표] 모달 열기 · 편집 · 체크 · 닫기
     check(pc.locator('#suppliesPanel .sup-table').count() == 0 and pc.locator('[data-sup-open-table]').count() == 1, '① 가로: 인라인 7일 표 대신 [📅 7일 표] 버튼', '')
-    pc.screenshot(path=os.path.join(OUT, 'v18_ipad_3col_678.png'))
+    ck678 = pc.evaluate(CLK_JS)
+    check(150 <= ck678['dialW'] <= 168 and ck678['dialW'] == ck678['dialH'], 'V1.4.8 ipad 1024×678 3컬럼: 동그란 시계 확대 (기존 112px → %dpx)' % ck678['dialW'], ck678['dialW'])
+    check(ck678['inKtext'] and ck678['aboveEyebrow'] and ck678['period'] == ck678['expectPeriod'] and ck678['time'] == ck678['expectTime'], 'V1.4.8 ipad 678: 전자시계가 지금 할 일 라벨 바로 위 (오전/오후 + H:MM)', '%s %s / 기대 %s %s' % (ck678['period'], ck678['time'], ck678['expectPeriod'], ck678['expectTime']))
+    check(ck678['dialCenterCount'] == 0 and ck678['hourHands'] == 1 and ck678['minHands'] == 1, 'V1.4.8 ipad 678: 시계 중앙 디지털 0 · 시침/분침 바늘만', [ck678['dialCenterCount'], ck678['hourHands'], ck678['minHands']])
+    pc.screenshot(path=os.path.join(OUT, 'v19_ipad_3col_678.png'))
     pc.locator('[data-sup-open-table]').click(); pc.wait_for_timeout(300)
     check(pc.locator('#supModal').is_visible() and pc.locator('#supModal .sup-row').count() == 6 and pc.locator('#supModal .sup-cell').count() == 42, '📅 7일 표 모달: 6줄 · 42칸 전체 표', pc.locator('#supModal .sup-row').count())
     c678 = pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"]').first
@@ -488,7 +543,7 @@ with sync_playwright() as p:
     chk678 = pc.locator('#supModal .sup-cell[data-kid="k1"][data-day="mon"] [data-sup-chk]').first
     chk678.click(); pc.wait_for_timeout(280)
     check(pc.locator('#supModal').is_visible() and pc.evaluate("document.querySelector('#supModal .sup-cell[data-kid=\"k1\"][data-day=\"mon\"]').getAttribute('data-checked')") == '1', '모달 안에서 완료 체크 → 모달 유지·체크 반영', '')
-    pc.screenshot(path=os.path.join(OUT, 'v18_ipad_7day_modal_678.png'))
+    pc.screenshot(path=os.path.join(OUT, 'v19_ipad_7day_modal_678.png'))
     pc.locator('[data-sup-close-table]').click(); pc.wait_for_timeout(220)
     check(pc.locator('#supModal').is_hidden(), '📅 7일 표 모달 닫기', '')
     # 단독 보기 1024×678
@@ -501,7 +556,15 @@ with sync_playwright() as p:
     check(vis_kids(pc) == ['k1'] and s678['left']['r'] <= s678['card']['l'] and pc.locator('#momTodayPanel').is_visible(), 'ipad 678 단독: 왼쪽 ①+② 컬럼 유지 + 오른쪽 첫째 카드', [s678['left'], s678['card']])
     check(s678['ktext']['r'] <= s678['right']['l'] + 1, 'ipad 678 단독: 카드 좌우 2단 — 왼쪽 시계+지금 할 일 / 오른쪽 루틴+독서 버튼', [s678['ktext']['r'], s678['right']['l']])
     check(s678['book']['t'] >= s678['lastRt'] - 1 and s678['book']['b'] <= s678['innerH'] + 1 and s678['docH'] <= s678['innerH'] + 1, 'ipad 678 단독: 시계·지금 할 일·루틴·독서 버튼 모두 잘림 없이 첫 화면에', [s678['lastRt'], s678['book'], s678['docH']])
-    pc.screenshot(path=os.path.join(OUT, 'v18_ipad_single_678.png'))
+    pc.screenshot(path=os.path.join(OUT, 'v19_ipad_single_678.png'))
+    ck678s = pc.evaluate(CLK_JS)
+    check(220 <= ck678s['dialW'] <= 250 and ck678s['inKtext'] and ck678s['aboveEyebrow'] and ck678s['time'] == ck678s['expectTime'] and ck678s['period'] == ck678s['expectPeriod'], 'V1.4.8 ipad 678 단독: 시계 %dpx 확대 · 전자시계는 지금 할 일 위' % ck678s['dialW'], '%s %s' % (ck678s['period'], ck678s['time']))
+    tr_h0, tr_m0, t0_txt = ck678s['hourTr'], ck678s['minTr'], ck678s['time']
+    pc.clock.fast_forward(60000); pc.wait_for_timeout(300)
+    ck678a = pc.evaluate(CLK_JS)
+    check(ck678a['hourTr'] != tr_h0 and ck678a['minTr'] != tr_m0 and ck678a['time'] == ck678a['expectTime'] and ck678a['time'] != t0_txt, 'V1.4.8 ipad 678: 1분 경과 시 시침·분침·전자시계 실시간 갱신', '%s→%s / %s→%s / %s→%s' % (tr_h0, ck678a['hourTr'], tr_m0, ck678a['minTr'], t0_txt, ck678a['time']))
+    ang_ok = pc.evaluate("""() => { const col = document.querySelector('.kidcol.view-on'); const d = new Date(); const ang = e => { const m = /rotate\\(([-0-9.]+)/.exec(e.getAttribute('transform') || ''); return m ? parseFloat(m[1]) : NaN; }; const diff = (a, b) => { let x = Math.abs(a - b) % 360; return x > 180 ? 360 - x : x; }; const h = ang(col.querySelector('.kdial [data-needle]')); const mi = ang(col.querySelector('.kdial [data-mneedle]')); const eh = (((d.getHours() % 12) * 60 + d.getMinutes() + d.getSeconds() / 60) * 0.5) % 360; const em = ((d.getMinutes() + d.getSeconds() / 60) * 6) % 360; return { h: h, mi: mi, eh: Math.round(eh * 100) / 100, em: Math.round(em * 100) / 100, dh: Math.round(diff(h, eh) * 100) / 100, dm: Math.round(diff(mi, em) * 100) / 100 }; }""")
+    check(ang_ok['dh'] <= 2 and ang_ok['dm'] <= 2, 'V1.4.8 바늘 각도가 실제 시각과 일치 (시침 0.5°/분 · 분침 6°/분, 오차 2° 이내)', ang_ok)
     pc.locator('#viewBar button[data-view="all"]').click(); pc.wait_for_timeout(300)
     ctxC.close()
 
@@ -571,7 +634,7 @@ with sync_playwright() as p:
     pip.locator('#viewBar button[data-view="k2"]').click(); pip.wait_for_timeout(350)
     check(vis_kids(pip) == ['k2'] and pip.evaluate("localStorage.getItem('fd_view_mode_v1')") == 'k2', 'ipad 세로: 둘째 탭 → 둘째만 크게 (기기 저장 k2)', vis_kids(pip))
     check(pip.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'ipad 세로 768: 가로 넘침 없음', pip.evaluate('document.documentElement.scrollWidth'))
-    pip.screenshot(path=os.path.join(OUT, 'v18_ipad_portrait_768x1024.png'))
+    pip.screenshot(path=os.path.join(OUT, 'v19_ipad_portrait_768x1024.png'))
     pip.locator('#viewBar button[data-view="family"]').click(); pip.wait_for_timeout(300)
     check(pip.locator('#familyPanel').is_visible() and pip.locator('#viewBar').is_visible(), 'ipad 세로: 가족 탭 → 가족 패널 · 통합 탭 유지(복귀 가능)', '')
     pip.locator('#viewBar button[data-view="all"]').click(); pip.wait_for_timeout(300)
@@ -679,12 +742,12 @@ check(len(console_errors) == 0 and len(page_errors) == 0, '콘솔 에러 0건 (c
 
 passed = sum(1 for r in RESULTS if r[0])
 failed = [r for r in RESULTS if not r[0]]
-print('\n================ V1.4.7 (v18) LAYOUT + BOOKS RESULT: %d/%d PASS ================' % (passed, len(RESULTS)))
+print('\n================ V1.4.8 (v19) LAYOUT + BOOKS + CLOCK RESULT: %d/%d PASS ================' % (passed, len(RESULTS)))
 for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
-with open(os.path.join(OUT, 'v18_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 · V1.4.7(v18) 가로 3컬럼 · 독서 버튼 하단 · 통합 탭 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+with open(os.path.join(OUT, 'v19_features_report.txt'), 'w', encoding='utf-8') as f:
+    f.write('우리집 가족 대시보드 · V1.4.8(v19) 가로 3컬럼 · 독서 버튼 하단 · 통합 탭 · 동그리 시계 확대/아날로그 바늘/전자시계 분리 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

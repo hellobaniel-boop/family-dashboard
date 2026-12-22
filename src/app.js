@@ -788,9 +788,10 @@
         '<div class="kleft">' +
           '<div class="know">' +
             '<div class="kdial-wrap">' +
-              '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (활동을 누르면 자세히)">' + dialSVG(kid) + FD.dialCenterHTML() + '</div>' +
+              '<div class="kdial" data-kdial data-kid="' + esc(kid.id) + '" role="group" aria-label="12시간 동그리 시계 (바늘로 시각 표시 · 활동을 누르면 자세히)">' + dialSVG(kid) + '</div>' +
             '</div>' +
             '<div class="ktext">' +
+              FD.dialClockHTML() +
               '<div class="know-eyebrow">지금 할 일 <span class="know-mode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
               '<div class="know-title" data-nowtitle>—</div>' +
               '<div class="know-sub" data-nowsub></div>' +
@@ -1261,6 +1262,11 @@
       if (needle) {
         const deg = (((m % 720) + now.getSeconds() / 60) * 0.5).toFixed(2);
         needle.setAttribute('transform', 'rotate(' + deg + ' 120 120)');
+      }
+      const mneedle = col.querySelector('[data-mneedle]');
+      if (mneedle) {
+        const mdeg = ((now.getMinutes() + now.getSeconds() / 60) * 6).toFixed(2);
+        mneedle.setAttribute('transform', 'rotate(' + mdeg + ' 120 120)');
       }
       const dt = col.querySelector('[data-dialtime]');
       if (dt) dt.textContent = (now.getHours() % 12 || 12) + ':' + pad2(now.getMinutes());

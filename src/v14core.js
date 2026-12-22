@@ -3,7 +3,7 @@
    - index.html(최신 기기)과 ipad.html(iPad 3 · iOS 9.3.2)가 함께 쓰는 순수 로직 모음
    - 루틴 3분류(아침/저녁/요일) + 요일 예외 + 방학 · 임시 일정 합성
    - 날짜별 완료 기록(completionsByDate) · 누적 포인트 유지
-   - 12시간 동그리 교육용 시계 SVG (바깥 5분 숫자 · 1분 점 눈금 · 안쪽 1~12시)
+   - 12시간 동그리 교육용 시계 SVG (바깥 5분 숫자 · 1분 점 눈금 · 안쪽 1~12시 · 순수 아날로그 시침/분침)
    - PIN 해시(SHA-256 + 솔트) · 연결 코드 생성 · 항목 단위 LWW 상태 병합
    ============================================================ */
 (function (global) {
@@ -342,9 +342,11 @@
     return res;
   }
 
-  /* ---------------- 24시간 동그리 교육용 시계 SVG ----------------
-     바깥: 5분 숫자 60·5·10…55 (굵고 큰 색 리듬) / 1분 점 눈금(5분마다 큰 점)
-     안쪽: 00~23시 숫자 (딥그린 균일) + 카테고리 색 활동 링 + 중앙 HH:MM 은 HTML 오버레이 */
+  /* ---------------- 12시간 동그리 교육용 시계 SVG ----------------
+     바깥: 5분 숫자 00·05·10…55 (굵고 큰 색 리듬) / 1분 점 눈금(5분마다 큰 점)
+     안쪽: 1~12시 숫자 + 카테고리 색 활동 링(오전 안쪽 · 오후 바깥쪽)
+     중앙: 흰 원 + 순수 아날로그 바늘(시침 data-needle · 분침 data-mneedle) + 중심 축
+     디지털 시각은 시계 밖 '지금 할 일' 라벨 위 dialClockHTML 로 분리 */
   function polar(cx, cy, r, deg) {
     var a = deg * Math.PI / 180;
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
@@ -378,7 +380,7 @@
     var R_OUT = 86, R_IN = 65; /* 오전 안쪽 · 오후 바깥쪽 활동 링 */
     var R_HR = 54;         /* 안쪽 시 숫자 (1~12) */
     var curH = now.getHours(), curM = now.getMinutes();
-    var s = '<svg viewBox="0 0 240 240" role="img" aria-label="12시간 동그리 시계 (분 숫자 바깥 · 시 숫자 안쪽 · 활동 오전 안쪽 오후 바깥쪽)">';
+    var s = '<svg viewBox="0 0 240 240" role="img" aria-label="12시간 동그리 시계 (시침·분침 바늘 · 분 숫자 바깥 · 시 숫자 안쪽 · 활동 오전 안쪽 오후 바깥쪽)">';
     s += '<circle cx="120" cy="120" r="117" fill="#FFFDF7" stroke="#F0E2C4" stroke-width="2"/>';
 
     /* 1) 바깥 링: 00, 05, …, 55 (분 눈금) */
@@ -423,19 +425,25 @@
       s += '<text class="dial-hour' + (h === curH % 12 ? ' cur' : '') + '" data-hr="' + h + '" x="' + hp[0].toFixed(1) + '" y="' + (hp[1] + 5).toFixed(1) + '" text-anchor="middle">' + (h || 12) + '</text>';
     }
 
-    /* 5) 중앙 흰 원 + 바늘 (HTML 디지털 시계가 그 위 중앙을 덮음) */
-    s += '<circle cx="120" cy="120" r="42" fill="#FFFDF7" stroke="#E3EADF" stroke-width="1.4"/>';
-    var degNow = (((curH % 12) * 60 + curM) * 0.5).toFixed(2);
-    s += '<g class="dial-needle" data-needle transform="rotate(' + degNow + ' 120 120)" pointer-events="none">' +
-      '<path d="M120 32 L114 42 L126 42 Z" fill="#1E3D2E"/>' +
-      '<line x1="120" y1="52" x2="120" y2="42" stroke="#1E3D2E" stroke-width="2.8" stroke-linecap="round"/></g>';
+    /* 5) 중앙 흰 원 + 순수 아날로그 바늘(짧고 굵은 시침 · 길고 날렵한 분침) + 중심 축 */
+    s += '<circle cx="120" cy="120" r="40" fill="#FFFDF7" stroke="#E3EADF" stroke-width="1.4"/>';
+    var degHour = (((curH % 12) * 60 + curM) * 0.5).toFixed(2);
+    var degMin = ((curM + now.getSeconds() / 60) * 6).toFixed(2);
+    s += '<g class="dial-hand dial-hand-hour" data-needle transform="rotate(' + degHour + ' 120 120)" pointer-events="none">' +
+      '<line x1="120" y1="128" x2="120" y2="80" stroke="#1E3D2E" stroke-width="9.5" stroke-linecap="round"/>' +
+      '<path d="M120 66 L114.8 84 L125.2 84 Z" fill="#1E3D2E"/></g>';
+    s += '<g class="dial-hand dial-hand-min" data-mneedle transform="rotate(' + degMin + ' 120 120)" pointer-events="none">' +
+      '<line x1="120" y1="134" x2="120" y2="46" stroke="#C2553B" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M120 23 L116 49 L124 49 Z" fill="#C2553B"/></g>';
+    s += '<circle class="dial-pivot" cx="120" cy="120" r="7" fill="#1E3D2E"/>';
+    s += '<circle class="dial-pivot-in" cx="120" cy="120" r="2.8" fill="#FFFDF7"/>';
     s += '</svg>';
     return s;
   }
 
-  /* 시계 중앙 HTML (양쪽 앱 공용) */
-  function dialCenterHTML() {
-    return '<div class="dial-center" aria-hidden="true"><span class="dial-time" data-dialtime>--:--</span><span class="dial-sub" data-dialperiod>현재 시각</span></div>';
+  /* 전자 시계 (지금 할 일 라벨 바로 위 · 오전/오후 + H:MM) — 양쪽 앱 공용 */
+  function dialClockHTML() {
+    return '<div class="kclock" aria-label="현재 시각"><span class="kclock-period" data-dialperiod>오전</span><span class="kclock-time" data-dialtime>--:--</span></div>';
   }
   /* 범례 (역할 구분: 바깥=분 · 안쪽=시 + 카테고리 색) */
   function dialLegendHTML() {
@@ -975,7 +983,7 @@
   FD.synthesize = synthesize;
   FD.rebuildKid = rebuildKid;
   FD.dialSVG = dialSVG;
-  FD.dialCenterHTML = dialCenterHTML;
+  FD.dialClockHTML = dialClockHTML;
   FD.dialLegendHTML = dialLegendHTML;
   FD.catColor = catColor;
   FD.esc = esc;
