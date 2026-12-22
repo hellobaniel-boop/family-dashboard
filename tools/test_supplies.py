@@ -624,7 +624,7 @@ app_server.shutdown()
 cloud_server.shutdown()
 
 # ---------------------------------------------------------------- 8. 개인정보 grep · 기본 샘플 범용 · sw v4
-print('\n=== 8) 개인정보 grep · 기본 샘플 범용 문구 · sw.js v14 ===')
+print('\n=== 8) 개인정보 grep · 기본 샘플 범용 문구 · sw.js v15 ===')
 scan_files = []
 for name in ['index.html', 'sw.js', 'manifest.webmanifest', 'README.md', 'build.py']:
     fp = os.path.join(ROOT, name)
@@ -660,10 +660,10 @@ m = re.search(r'function defaultSampleSupplies\(\) \{(.*?)\n  \}', appjs, re.S)
 sup_sample = m.group(1) if m else ''
 check(bool(sup_sample) and not re.search(r'어린이집|유치원|초등학교|학원', sup_sample), '준비물 기본 샘플에 실제 기관명 없음')
 check(all(x in sup_sample for x in ["'복장'", "'준비물'", "'행사·메모'", "'단정복'", "'체육복'", "'줄넘기'", "'낮잠이불'", "'방과후 공개수업'", "'생일파티'"]), '준비물 기본 샘플 = 범용 문구 9종')
-check("const VERSION = 'v14'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v14')
+check("const VERSION = 'v15'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v15')
 
 # 기존 테스트 버전 체크도 v4 기준
-check("const VERSION = 'v14'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v14'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v14로 갱신')
+check("const VERSION = 'v15'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v15'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v15로 갱신')
 
 print('\n=== 콘솔 에러 ===')
 print('console errors:', len(console_errors), console_errors[:10])

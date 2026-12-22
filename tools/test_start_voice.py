@@ -70,6 +70,7 @@ SPY = r"""
   window.__oscHz = [];
   window.__clipPlays = [];
   window.__allVoices = [];
+  window.__unlockPlays = [];
   const fakeSynth = {
     speaking: false, pending: false, paused: false, onvoiceschanged: null,
     speak(u) {
@@ -107,7 +108,12 @@ SPY = r"""
     const origPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
       const src = String(this.src || '');
-      if (src.indexOf('data:') !== 0) {
+      if (src.indexOf('data:') === 0) {
+        window.__unlockPlays.push({ at: performance.now() });
+      } else if (this.volume === 0 || this.muted) {
+        /* iPad ES5판 unlockMediaOnce(): 첫 터치에서 18클립을 음량 0으로 미리 재생해 잠금 해제 → 음성 재생으로 치지 않음 */
+        window.__unlockPlays.push({ at: performance.now(), file: src.split('/').pop().split('?')[0] });
+      } else {
         const file = src.split('/').pop().split('?')[0];
         window.__clipPlays.push({ file: file, at: performance.now() });
         window.__allVoices.push({ kind: 'clip', file: file });
@@ -151,7 +157,8 @@ def spy(page):
       calls: window.__ttsCalls.slice(),
       hz: window.__oscHz.map(o => Math.round(o.frequency.value)),
       clips: window.__clipPlays.map(c => c.file),
-      all: window.__allVoices.slice()
+      all: window.__allVoices.slice(),
+      unlock: window.__unlockPlays.length
     })""")
     for v in s['all']:
         VOICES_SEEN.append(v.get('text') if v.get('kind') == 'tts' else CLIP_TO_TEXT.get(v.get('file'), v.get('file')))
@@ -159,7 +166,7 @@ def spy(page):
 
 
 def clear_spy(page):
-    page.evaluate("() => { window.__ttsCalls.length = 0; window.__oscHz.length = 0; window.__clipPlays.length = 0; window.__allVoices.length = 0; }")
+    page.evaluate("() => { window.__ttsCalls.length = 0; window.__oscHz.length = 0; window.__clipPlays.length = 0; window.__allVoices.length = 0; window.__unlockPlays.length = 0; }")
 
 
 def speaks_of(page):
@@ -207,17 +214,6 @@ def set_routine_min(page, rid, mins):
     page.click('#settingsClose'); page.wait_for_timeout(200)
 
 
-def set_points_per_done(page, n):
-    page.click('#btnSettings'); page.wait_for_timeout(250)
-    page.click('#settingsTabs button[data-stab="family"]'); page.wait_for_timeout(250)
-    inp = page.locator('input[data-set="pointsPerDone"]')
-    check(inp.get_attribute('min') == '1', '포인트 단위 입력 min="1" (1점 입력 가능)', inp.get_attribute('min'))
-    inp.fill(str(n))
-    inp.dispatch_event('change')
-    page.wait_for_timeout(200)
-    page.click('#settingsClose'); page.wait_for_timeout(200)
-
-
 def new_page(browser, w=1280, h=800, **kw):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', timezone_id='Asia/Seoul', **kw)
     ctx.add_init_script(SPY)
@@ -249,7 +245,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v14'" in sw_txt, 'sw.js 캐시 VERSION v14')
+    check("const VERSION = 'v15'" in sw_txt, 'sw.js 캐시 VERSION v15')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re
@@ -290,6 +286,7 @@ with sync_playwright() as p:
     clear_spy(page)
     start_click(page)  # 대기 없이 클릭 직후 바로 확인 → 동기 호출 증명
     s = spy(page)
+    check(s['unlock'] >= 1, '첫 터치(pointerdown)에서 무음 오디오 unlockMediaOnce() 재생 — 모바일 자동재생 잠금 해제', s['unlock'])
     check(s['clips'] == ['start_letsgo.mp3'], '▶ 시작 클릭 직후(대기 0) MP3 클립 start_letsgo.mp3 재생 (레츠고!)', s['clips'])
     check(s['hz'] == [659, 880, 1319], '게임 스타트 상승 3음 효과음(659·880·1319Hz)', s['hz'])
     check([c['type'] for c in s['calls']] == [], '클립이 있을 땐 speechSynthesis(TTS) 호출 안 함', [c['type'] for c in s['calls']])
@@ -439,8 +436,8 @@ with sync_playwright() as p:
     check(len(v_done) == 1 and v_done[0] in DONE_NEXT_TEXTS, '완료(남은 미션 있음) → 1단어 칭찬(클리어!/굿!/최고!)', v_done)
     check(len(s_done['clips']) == 1 and CLIP_TO_TEXT.get(s_done['clips'][0]) == v_done[0], '완료 → MP3 클립 재생(문구와 일치)', s_done['clips'])
     kp = page.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' ')
-    check('10 P' in kp and page.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '1/4 완료', '완료 → ⭐ 10 P · 1/4 완료', kp)
-    check('+10 P' in page.inner_text('#toast'), '완료 토스트(화면 텍스트)', page.inner_text('#toast'))
+    check('0 P' in kp and page.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '1/4 완료', '30분 제한 시간 종료 후 완료 → 1/4 완료 · ⭐ 0 P (V1.4.5 규칙)', kp)
+    check('제한 시간 보상은 0P' in page.inner_text('#toast'), '완료 토스트(화면 텍스트): 제한 시간 보상은 0P', page.inner_text('#toast'))
     # 완료 취소 → 말하지 않음
     clear_spy(page)
     done_click(page)
@@ -456,27 +453,32 @@ with sync_playwright() as p:
     check(len(spy(page)['clips']) == 1 and CLIP_TO_TEXT.get(spy(page)['clips'][0]) == v_done2[0], '두 번째 완료 → 문구와 일치하는 MP3 클립 재생', spy(page)['clips'])
     ctx.close()
 
-    # ================================================================ 7) 오늘 전부 클리어 · 1점 적립
-    print('\n=== 7) 오늘 미션 전부 클리어 · 1점 적립 ===')
+    # ================================================================ 7) 오늘 전부 클리어 · 시간 안에 완료 +10P
+    print('\n=== 7) 오늘 미션 전부 클리어 · 시간 안에 완료 +10P ===')
     ctx2, p2 = new_page(browser)
-    set_points_per_done(p2, 1)
-    # 첫째 루틴 4개 중 3개 완료
+    # V1.4.5: 타이머(제한 시간) 안에 완료해야 +10P → 루틴마다 [▶ 시작] 직후 완료
     for rid in ['k1r1', 'k1r2', 'k1r3']:
+        clear_spy(p2)
+        start_click(p2, 'k1', rid)
+        p2.wait_for_timeout(120)
         clear_spy(p2)
         done_click(p2, 'k1', rid)
         p2.wait_for_timeout(200)
         vx = voice_of(p2)
-        check(len(vx) == 1 and vx[0] in DONE_NEXT_TEXTS and '+1 P' in p2.inner_text('#toast'), '완료(%s) → 1단어 칭찬 + 1점 적립 토스트' % rid, vx)
+        check(len(vx) == 1 and vx[0] in DONE_NEXT_TEXTS and '+10P' in p2.inner_text('#toast'), '완료(%s) → 1단어 칭찬 + 시간 안에 완료 +10P 토스트' % rid, vx)
     kp2 = p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' ')
-    check('3 P' in kp2, '1점 설정 → 완료 3개 = 3 P 적립', kp2)
+    check('30 P' in kp2, '시간 안에 완료 3개 = 30 P 적립', kp2)
     # 마지막 4번째 완료 → 전체 클리어 멘트
+    clear_spy(p2)
+    start_click(p2, 'k1', 'k1r4')
+    p2.wait_for_timeout(120)
     clear_spy(p2)
     done_click(p2, 'k1', 'k1r4')
     p2.wait_for_timeout(300)
     v_all = voice_of(p2)
     check(len(v_all) == 1 and v_all[0] in DONE_ALL_TEXTS, '오늘 미션 전부 클리어 → 1단어 멘트(퍼펙트!/올클리어!)', v_all)
     check(spy(p2)['clips'] == ['done_perfect.mp3'], '전부 클리어 → MP3 클립 퍼펙트!(done_perfect.mp3)', spy(p2)['clips'])
-    check(p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '4/4 완료' and '4 P' in p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' '), '4/4 완료 · ⭐ 4 P', p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text())
+    check(p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '4/4 완료' and '40 P' in p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' '), '4/4 완료 · ⭐ 40 P', p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text())
     p2.screenshot(path=os.path.join(OUT, 'all_clear_1280.png'))
     ctx2.close()
 
@@ -547,12 +549,107 @@ with sync_playwright() as p:
     check(vm5 == ['허리업!'] and spy(mp)['clips'] == ['cheer_hurry.mp3'] and spy(mp)['hz'] == [880, 1175], '모바일 390: 5분 경과 허리업! 클립 + 딩동', '%s / %s' % (vm5, spy(mp)['hz']))
     ctx6.close()
 
+    # ================================================================ 11) 보상 제한 시간 경과 후에도 시작 음성·효과음 재생 (V1.4.6 회귀)
+    print('\n=== 11) 보상 제한 시간이 지난 뒤 [▶ 시작]·[▶ 바로 시작] 음성/효과음 재생 (회귀) ===')
+    ctx7, p7 = new_page(browser)
+    # (a) 시계 조각 터치 → 활동 상세 팝오버 → [▶ 바로 시작]
+    p7.locator('.kidcol[data-kid="k1"] .dial-slice').first.click(force=True)
+    p7.wait_for_timeout(250)
+    check(p7.locator('#dialPop:not([hidden])').count() == 1, '시계 조각 터치 → 활동 상세 팝오버 열림')
+    clear_spy(p7)
+    p7.locator('#dialPop [data-pop-start]').click()
+    s_pop = spy(p7)
+    v_pop = voice_of(p7)
+    check(s_pop['clips'] == ['start_letsgo.mp3'] and s_pop['hz'] == [659, 880, 1319],
+          '팝오버 [▶ 바로 시작] 클릭 즉시 MP3 클립(레츠고!) + 상승 3음 효과음', '%s / %s' % (s_pop['clips'], s_pop['hz']))
+    check(v_pop == ['레츠고!'], '팝오버 [▶ 바로 시작] 1단어 시작 멘트', v_pop)
+    check('running' in (p7.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"]').get_attribute('class') or ''), '팝오버 [▶ 바로 시작] → 해당 루틴 타이머 시작')
+    p7.locator('#dialPop [data-pop-start]').click(); p7.wait_for_timeout(150)   # ■ 그만하기
+    p7.locator('#dialPop [data-pop-close]').first.click(); p7.wait_for_timeout(150)
+
+    # (b) 첫 시작 → 30분 제한 시간 종료(보상 마감) → 다시 [▶ 시작]
+    clear_spy(p7)
+    start_click(p7, 'k1', 'k1r2')
+    p7.wait_for_timeout(120)
+    p7.clock.fast_forward(31 * 60 * 1000)
+    p7.wait_for_timeout(300)
+    dead = p7.evaluate("() => { const st = JSON.parse(localStorage.getItem('fd_state_v1')); const k = st.kids[0]; return Object.keys(k.reward.missions).length; }")
+    check(dead >= 1, '보상 미션 제한 시간 기록 생성', dead)
+    clear_spy(p7)
+    start_click(p7, 'k1', 'k1r2')
+    p7.wait_for_timeout(120)
+    s_re = spy(p7)
+    v_re = voice_of(p7)
+    check(len(s_re['clips']) == 1 and s_re['clips'][0] in ('start_letsgo.mp3', 'start_start.mp3', 'start_go.mp3', 'start_go2.mp3') and s_re['hz'] == [659, 880, 1319],
+          '보상 제한 시간이 지난 뒤에도 [▶ 시작] → MP3 시작 클립 + 상승 3음 효과음 재생', '%s / %s' % (s_re['clips'], s_re['hz']))
+    check(len(v_re) == 1 and v_re[0] in START_TEXTS, '보상 제한 시간이 지난 뒤에도 [▶ 시작] 1단어 시작 멘트', v_re)
+    check('running' in (p7.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r2"]').get_attribute('class') or ''), '제한 시간 경과 후 다시 [▶ 시작] → 타이머 재시작(멈추지 않음)')
+    check('시작!' in p7.inner_text('#toast') and '오늘 보상은 이미 끝났어' in p7.inner_text('#toast'), '안내 토스트: 새 타이머 시작 + 오늘 보상은 끝남 안내', p7.inner_text('#toast'))
+    tm_re0 = p7.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r2"] .rt-timer').inner_text()
+    p7.clock.fast_forward(3000); p7.wait_for_timeout(300)
+    tm_re1 = p7.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r2"] .rt-timer').inner_text()
+    check(tm_re0 != tm_re1, '재시작한 타이머 카운트다운 진행', '%s → %s' % (tm_re0, tm_re1))
+    # (c) 그 상태에서 [완료] → 칭찬 음성·클립 재생 (포인트만 0P)
+    clear_spy(p7)
+    done_click(p7, 'k1', 'k1r2')
+    p7.wait_for_timeout(250)
+    v_done_re = voice_of(p7)
+    check(len(v_done_re) == 1 and v_done_re[0] in DONE_NEXT_TEXTS, '제한 시간 경과 후 완료도 칭찬 음성 1단어 재생', v_done_re)
+    check('제한 시간 보상은 0P' in p7.inner_text('#toast'), '완료 토스트: 제한 시간 보상은 0P', p7.inner_text('#toast'))
+    ctx7.close()
+
+    # ================================================================ 12) iPad 3 ES5 호환판(ipad.html) 시작 음성·효과음 (회귀)
+    print('\n=== 12) iPad 3 ES5 호환판(ipad.html): [▶ 시작]·[▶ 바로 시작]·[완료] 음성/효과음 ===')
+    ctx8 = browser.new_context(viewport={'width': 1024, 'height': 768}, locale='ko-KR', timezone_id='Asia/Seoul')
+    ctx8.add_init_script(SPY)
+    ctx8.add_init_script("try { if (!localStorage.getItem('fd_state_v1')) localStorage.setItem('fd_state_v1', JSON.stringify({ v: 1, momItems: [] })); } catch (e) {}")
+    p8 = ctx8.new_page()
+    attach(p8, 'ipad-audio')
+    p8.clock.install(time=T0)
+    p8.goto(URL + 'ipad.html', wait_until='networkidle')
+    p8.wait_for_timeout(700)
+    fix_random(p8)
+    clear_spy(p8)
+    start_click(p8, 'k1', 'k1r2')
+    s_ip = spy(p8)
+    v_ip = voice_of(p8)
+    check(s_ip['clips'] == ['start_letsgo.mp3'] and s_ip['hz'] == [659, 880, 1319], 'ipad.html: [▶ 시작] 클릭 즉시 MP3 클립(레츠고!) + 상승 3음 효과음', '%s / %s' % (s_ip['clips'], s_ip['hz']))
+    check(v_ip == ['레츠고!'], 'ipad.html: [▶ 시작] 1단어 시작 멘트', v_ip)
+    check(s_ip['unlock'] >= 18, 'ipad.html: 첫 터치에서 18개 MP3 클립 잠금 해제(unlockMediaOnce) 실행', s_ip['unlock'])
+    # 30분 제한 시간 종료 후 다시 [▶ 시작]
+    p8.clock.fast_forward(31 * 60 * 1000); p8.wait_for_timeout(300)
+    clear_spy(p8)
+    start_click(p8, 'k1', 'k1r2')
+    p8.wait_for_timeout(120)
+    s_ip2 = spy(p8)
+    v_ip2 = voice_of(p8)
+    check(len(s_ip2['clips']) == 1 and s_ip2['clips'][0].startswith('start_') and s_ip2['hz'] == [659, 880, 1319], 'ipad.html: 보상 제한 시간이 지난 뒤에도 [▶ 시작] 시작 클립 + 상승 3음', '%s / %s' % (s_ip2['clips'], s_ip2['hz']))
+    check(len(v_ip2) == 1 and v_ip2[0] in START_TEXTS, 'ipad.html: 제한 시간 경과 후 [▶ 시작] 1단어 시작 멘트', v_ip2)
+    # [완료] 칭찬 음성
+    clear_spy(p8)
+    done_click(p8, 'k1', 'k1r2')
+    p8.wait_for_timeout(250)
+    v_ipd = voice_of(p8)
+    check(len(v_ipd) == 1 and v_ipd[0] in DONE_NEXT_TEXTS, 'ipad.html: [완료] 칭찬 1단어 멘트 재생', v_ipd)
+    # 시계 조각 터치 → [▶ 바로 시작]
+    p8.locator('.kidcol[data-kid="k1"] .dial-slice').first.click(force=True)
+    p8.wait_for_timeout(250)
+    check(p8.locator('#dialPop:not([hidden])').count() == 1, 'ipad.html: 시계 조각 터치 → 활동 상세 팝오버 열림')
+    clear_spy(p8)
+    p8.locator('#dialPop [data-pop-start]').click()
+    p8.wait_for_timeout(120)
+    s_ip3 = spy(p8)
+    v_ip3 = voice_of(p8)
+    check(len(s_ip3['clips']) == 1 and s_ip3['clips'][0].startswith('start_') and s_ip3['hz'] == [659, 880, 1319], 'ipad.html: 팝오버 [▶ 바로 시작] 클릭 즉시 시작 클립 + 상승 3음', '%s / %s' % (s_ip3['clips'], s_ip3['hz']))
+    check(len(v_ip3) == 1 and v_ip3[0] in START_TEXTS, 'ipad.html: 팝오버 [▶ 바로 시작] 1단어 시작 멘트', v_ip3)
+    ctx8.close()
+
     browser.close()
 
 app_server.shutdown()
 
-# ================================================================ 11) 음성 멘트 전수 검사(이름/호칭·긴 문장 제거)
-print('\n=== 11) 음성 멘트 전수 검사 ===')
+# ================================================================ 13) 음성 멘트 전수 검사(이름/호칭·긴 문장 제거)
+print('\n=== 13) 음성 멘트 전수 검사 ===')
 seen_unique = sorted(set(VOICES_SEEN))
 bad_names = [x for x in seen_unique if x and any(k in x for k in ['첫째', '둘째', '엄마,', '님', '야,'])]
 bad_long = [x for x in seen_unique if x and len(x) > 12]

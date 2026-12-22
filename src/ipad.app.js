@@ -2231,15 +2231,18 @@
       var ms = Math.max(1, parseInt(r.min, 10) || 10) * 60000;
       var startNow = Date.now(), deadline = FD.rewardStart(kid, todayKey(), r.sourceId || rid, r.min, startNow);
       kid.u = startNow;
-      if (deadline <= startNow) { toast('제한 시간이 끝났어! 완료는 할 수 있어'); touch(); return; }
-      state.running[kidId] = { rid: rid, endsAt: deadline, totalMs: ms, startedAt: deadline - ms };
+      /* 보상 제한 시간이 지났어도 [▶ 시작]·[▶ 바로 시작]은 기존(V1.3)처럼 항상 타이머를 시작하고
+         게임 스타트 효과음 + 1단어 MP3 멘트를 즉시 재생한다. (보상 포인트만 FD.rewardDone 이 0P 처리) */
+      var expiredReward = deadline <= startNow;
+      var endsAt = expiredReward ? startNow + ms : deadline;
+      state.running[kidId] = { rid: rid, endsAt: endsAt, totalMs: ms, startedAt: endsAt - ms };
       delete timeupKeys[key];
       chime('start');
       var paused = pausedAt[key];
       var resuming = !!(paused && (Date.now() - paused) < RESUME_WINDOW_MS);
       delete pausedAt[key];
       voiceLine(resuming ? resumeLine() : nextStartLine());
-      toast('▶ ' + kid.name + ' ' + r.title + ' 시작! ' + (parseInt(r.min, 10) || 10) + '분');
+      toast('▶ ' + kid.name + ' ' + r.title + ' 시작! ' + (parseInt(r.min, 10) || 10) + '분' + (expiredReward ? ' (오늘 보상은 이미 끝났어)' : ''));
     }
     touch();
     updateDynamic(new Date());
