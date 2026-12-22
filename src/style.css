@@ -455,6 +455,162 @@ h1,h2,h3,p,ul{margin:0}
   .rt-min{display:none}
 }
 
+/* ---------- 🎒 요일별 준비물 표 (아이들 보드 최상단) ---------- */
+.supplies{
+  flex:0 0 auto; min-height:0; padding:3px 10px 4px; border-radius:18px;
+  background:var(--milk); border:1.5px solid rgba(201,154,46,.32); box-shadow:var(--shadow-sm);
+  --sup-kid-w:88px; --sup-lab-w:74px;
+}
+#app.mom-active .supplies{display:none}
+.sup-head{display:flex; align-items:center; gap:8px; min-height:20px; line-height:1.15}
+.sup-title{font-family:var(--display); font-weight:400; font-size:16.5px; color:var(--ink); white-space:nowrap; line-height:1}
+.sup-hint{min-width:0; font-size:11px; font-weight:700; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sup-toggle{flex:0 0 auto; margin-left:auto; padding:2px 9px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-size:11px; font-weight:800; color:var(--ink2); white-space:nowrap; line-height:1.2}
+.sup-toggle:hover{background:#FFF6DF}
+.sup-scroll{margin-top:1px; overflow-x:auto; overflow-y:auto; max-height:calc(6 * 26px + 19px); scrollbar-width:thin}
+.sup-table{width:100%; min-width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed}
+.sup-table col.c-kid{width:var(--sup-kid-w)}
+.sup-table col.c-lab{width:var(--sup-lab-w)}
+.sup-table thead th{height:17px; padding:0 4px 2px; font-size:10.5px; font-weight:800; letter-spacing:.04em; color:var(--ink3); text-align:center; line-height:1.1; white-space:nowrap}
+.sup-table thead th.sup-corner{position:sticky; left:0; z-index:4; background:var(--milk); padding:0}
+.sup-dayh{border-bottom:1px solid var(--line2)}
+.sup-dayh.today{color:var(--ink); background:linear-gradient(180deg, rgba(246,218,127,.12), rgba(246,218,127,.62)); border-radius:8px 8px 0 0}
+.sup-table tbody th,.sup-table tbody td{height:26px; border-top:1px solid var(--line2)}
+.sup-kid{
+  position:sticky; left:0; z-index:3; width:var(--sup-kid-w); padding:3px 4px 3px 7px;
+  text-align:left; vertical-align:middle; background:#FFFDF7 !important;
+  box-shadow:inset 3px 0 0 var(--s-kc, #F6DA7F), 1px 0 0 var(--line2);
+}
+.sup-kid-in{display:flex; align-items:center; gap:4px; min-width:0}
+.sup-av{font-size:16px; line-height:1; flex:0 0 auto}
+.sup-kname{font-family:var(--display); font-size:15px; line-height:1.05; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sup-addrow{display:inline-flex; align-items:center; margin-top:3px; padding:2px 7px; border-radius:999px; background:var(--card); border:1px dashed rgba(59,45,31,.24); font-size:10.5px; font-weight:800; color:var(--ink2); white-space:nowrap; line-height:1.25}
+.sup-addrow:hover{background:var(--butter); border-style:solid; color:var(--ink)}
+.sup-lab{
+  position:sticky; left:var(--sup-kid-w); z-index:2; padding:2px 3px 2px 4px;
+  background:#FFFDF7 !important; white-space:nowrap; vertical-align:middle; text-align:left;
+  box-shadow:1px 0 0 var(--line2);
+}
+.sup-lab.editing{padding:2px 3px}
+.sup-lab .sup-badge{display:inline-flex; align-items:center; justify-content:center; max-width:100%; padding:2px 6px; border-radius:7px; font-size:10.5px; font-weight:800; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle}
+.sup-badge.sup-b-lilac{background:#E9E3FA; color:#5F4E9E}
+.sup-badge.sup-b-mint{background:#DDEFE6; color:#2F654F}
+.sup-badge.sup-b-peach{background:#FBE4D8; color:#8A4A32}
+.sup-badge.sup-b-butter{background:#FBF0C2; color:#7A5A14}
+.sup-x{display:inline-flex; align-items:center; justify-content:center; width:16px; height:18px; margin-left:1px; border-radius:5px; font-size:9.5px; font-weight:800; color:var(--ink3); background:transparent; vertical-align:middle; opacity:.6}
+.sup-x:hover{background:#F9E9E2; color:#A5503B; opacity:1}
+.sup-cell{
+  padding:2px 6px; text-align:center; vertical-align:middle; cursor:pointer;
+  font-size:12px; font-weight:700; color:var(--ink); letter-spacing:-.02em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:background .12s;
+}
+.sup-cell:empty::before{content:'·'; color:rgba(59,45,31,.16); font-weight:800}
+.sup-cell:hover{background:#FFF6DC}
+.sup-cell.today{background:rgba(246,218,127,.26)}
+.sup-cell.today:hover{background:rgba(246,218,127,.5)}
+.sup-cell.today:empty::before{color:rgba(138,106,31,.30)}
+.sup-cell.editing{overflow:visible; padding:1px 3px; background:#fff}
+.sup-input{
+  display:block; width:100%; height:22px; padding:0 3px; margin:0;
+  border:1.5px solid #D9B44A; border-radius:6px; background:#fff;
+  font-size:14px; font-weight:700; color:var(--ink); text-align:center; line-height:1.1;
+  outline:none; box-shadow:0 0 0 3px rgba(246,218,127,.45);
+}
+.sup-input-lab{text-align:left}
+
+/* settings modal: 준비물 줄 편집 행 */
+.ed-row.sup-ed{display:grid; grid-template-columns:76px repeat(5, minmax(0,1fr)) 30px; gap:4px; align-items:center}
+.ed-row.sup-ed input{width:100%; min-width:0; padding:6px 4px; font-size:12px; text-align:center; border-radius:8px}
+.ed-row.sup-ed input[data-spf="label"]{text-align:left; font-weight:800; padding-left:7px}
+.ed-row.sup-ed .ed-del{width:30px; height:30px}
+.ed-row.sup-ed .ed-del[disabled]{opacity:.3; pointer-events:none}
+
+/* ---------- 거실 태블릿 가로: 준비물 표가 들어가도 카드가 넉넉하도록 슬림 조정 ---------- */
+@media (orientation: landscape) and (min-width: 900px){
+  #app{gap:5px; padding:6px 12px 6px}
+  .topbar{min-height:50px; gap:12px}
+  .brand-icon{width:32px; height:32px; font-size:17px; border-radius:11px}
+  .brand-name{font-size:18px}
+  .clock-hm{font-size:46px}
+  .clock-sec{font-size:21px}
+  .clock-date{font-size:11.5px; margin-top:0}
+  .weather{padding:4px 10px; border-radius:15px; gap:8px}
+  .weather .w-ico{font-size:24px}
+  .weather .w-temp{font-size:23px}
+  .weather .w-desc{font-size:12.5px}
+  .tbtn{padding:6px 10px; font-size:12px; border-radius:10px}
+  .callout{min-height:30px; padding:2px 12px; font-size:17.5px; border-radius:12px}
+  .modebar{margin-top:-3px}
+  .modeseg{padding:2px}
+  .modebtn{padding:3px 11px; font-size:12px}
+  .board{gap:10px}
+  .kidcol{padding:7px 10px 7px}
+  .khead{gap:7px}
+  .kavatar{width:38px; height:38px; font-size:21px; border-width:2px}
+  .kname{font-size:22px}
+  .kname .kage{font-size:12px}
+  .kstats{font-size:12px; margin-top:1px}
+  .kprog{margin-top:4px; height:5px}
+  .know{min-height:92px; gap:9px; margin-top:4px}
+  .kdial{width:92px; height:92px}
+  .know-eyebrow{font-size:10.5px}
+  .know-title{font-size:25px}
+  .know-sub{font-size:11.5px; margin-top:1px}
+  .klists{margin-top:2px}
+  .ksec-head{margin:1px 1px 2px}
+  .ksec-head h3{font-size:16px}
+  .ksec-sub{font-size:10px}
+  .rlist{gap:3px}
+  .rt{min-height:40px; padding:3px 7px 3px 9px; gap:6px}
+  .rt-time{font-size:13px; min-width:38px}
+  .rt-title{font-size:14px}
+  .rt-min{font-size:10.5px}
+  .rt-start,.rt-done{padding:4px 8px; font-size:11.5px; border-radius:8px}
+  .slist{gap:3px}
+  .sl{font-size:11px; padding:2px 7px}
+  .familybar{min-height:38px; padding:4px 10px; border-radius:15px}
+  .fb-memo{font-size:12.5px}
+  .dday{font-size:11.5px; padding:3px 8px}
+  .dday b{font-size:15px}
+  .fb-mom{font-size:11.5px; padding:4px 9px}
+}
+
+/* ---------- 세로(폰·세로 태블릿): 준비물 표 컴팩트 + 가로 스크롤(sticky 이름 열) ---------- */
+@media (max-width: 899px), (orientation: portrait){
+  .supplies{padding:4px 8px 5px; border-radius:15px; --sup-kid-w:58px; --sup-lab-w:58px}
+  .sup-title{font-size:15px}
+  .sup-hint{font-size:10.5px}
+  .sup-toggle{padding:2px 8px; font-size:10.5px}
+  .sup-table{width:100%; min-width:470px}
+  .sup-scroll{max-height:calc(6 * 28px + 20px)}
+  .sup-table thead th{height:18px; font-size:10.5px}
+  .sup-table tbody th,.sup-table tbody td{height:28px}
+  .sup-kid{padding:3px 3px 3px 5px}
+  .sup-kid-in{gap:3px}
+  .sup-av{font-size:14px}
+  .sup-kname{font-size:13px}
+  .sup-addrow{margin-top:3px; padding:1px 5px; font-size:9.5px}
+  .sup-lab{padding:2px 2px 2px 3px}
+  .sup-lab .sup-badge{font-size:10px; padding:2px 4px; border-radius:6px}
+  .sup-x{width:13px; height:17px; font-size:9px; margin-left:0}
+  .sup-cell{font-size:11.5px; padding:2px 4px}
+  .sup-input{font-size:16px; height:24px}
+  .ed-row.sup-ed{grid-template-columns:repeat(5, minmax(0,1fr)) 30px; gap:4px}
+  .ed-row.sup-ed input{font-size:12px; padding:6px 3px}
+  .ed-row.sup-ed input[data-spf="label"]{grid-column:1 / span 5; grid-row:1}
+  .ed-row.sup-ed .ed-del{grid-column:6; grid-row:1}
+  .ed-row.sup-ed input:not([data-spf="label"]){grid-row:2}
+}
+
+/* 좁은 가로(1024×768 등)는 조금 더 촘촘하게 */
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
+  .kdial{width:82px; height:82px}
+  .know{min-height:82px}
+  .know-title{font-size:23px}
+  .rt{min-height:38px}
+  .ksec-head{margin:0 1px 1px}
+}
+
 /* ---------- night sleep clock ---------- */
 .night{
   position:fixed; inset:0; z-index:1000; background:#14100B; color:#D9B57A;

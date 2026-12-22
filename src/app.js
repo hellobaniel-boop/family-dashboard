@@ -16,7 +16,7 @@
   const MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -167,6 +167,44 @@
     { id: 'm4', time: '17:00', title: '저녁 준비', category: '일정', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' }
   ];
 
+  /* ---------------- 🎒 요일별 준비물 (아이별 줄 배열) ----------------
+     state.supplies = { [kidId]: [ { id, label, mon, tue, wed, thu, fri }, ... ] } */
+  const SUPPLY_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  const SUPPLY_DAY_KO = { mon: '월', tue: '화', wed: '수', thu: '목', fri: '금' };
+  const SUPPLY_LABELS = ['복장', '준비물', '행사·메모'];
+  const SUPPLY_MAX_ROWS = 8;
+
+  function defaultSampleSupplies() {
+    return {
+      k1: [
+        { id: 'k1sp1', label: '복장', mon: '단정복', tue: '', wed: '체육복', thu: '', fri: '자유복' },
+        { id: 'k1sp2', label: '준비물', mon: '실내화·물통', tue: '', wed: '줄넘기', thu: '', fri: '도서관 책' },
+        { id: 'k1sp3', label: '행사·메모', mon: '', tue: '', wed: '', thu: '방과후 공개수업', fri: '' }
+      ],
+      k2: [
+        { id: 'k2sp1', label: '복장', mon: '활동복', tue: '', wed: '', thu: '여벌옷 확인', fri: '' },
+        { id: 'k2sp2', label: '준비물', mon: '낮잠이불', tue: '', wed: '', thu: '', fri: '낮잠이불 챙기기' },
+        { id: 'k2sp3', label: '행사·메모', mon: '', tue: '', wed: '', thu: '', fri: '생일파티' }
+      ]
+    };
+  }
+  function blankSupplyRows() {
+    return SUPPLY_LABELS.map(l => ({ id: uid('sp'), label: l, mon: '', tue: '', wed: '', thu: '', fri: '' }));
+  }
+  function normSupplyRow(r) {
+    r = r || {};
+    const o = { id: r.id || uid('sp'), label: String(r.label == null ? '' : r.label).trim().slice(0, 12) || '메모' };
+    SUPPLY_DAYS.forEach(d => { o[d] = String(r[d] == null ? '' : r[d]).trim().slice(0, 24); });
+    return o;
+  }
+  function supLabelTone(label) {
+    const s = String(label || '');
+    if (s.indexOf('복장') >= 0 || s.indexOf('옷') >= 0) return 'lilac';
+    if (s.indexOf('준비') >= 0) return 'mint';
+    if (s.indexOf('행사') >= 0 || s.indexOf('메모') >= 0) return 'peach';
+    return 'butter';
+  }
+
   /* ---------------- state ---------------- */
   function makeDefaultState() {
     return {
@@ -207,12 +245,13 @@
         memo: '이번 주 준비물: 수요일 체육복 · 금요일 도서관 책 반납',
         ddays: [{ id: 'd1', emoji: '🎄', label: '크리스마스', date: '2026-12-25' }]
       },
+      supplies: defaultSampleSupplies(),
       settings: {
         pointsPerDone: 10, resetDaily: true, sound: true, tts: true,
         nightAuto: true, nightStart: '22:00', nightEnd: '07:00'
       },
       running: {},
-      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null },
+      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null, suppliesCollapsed: false },
       cloud: { on: false, databaseURL: '', apiKey: '', room: '', authBase: '' },
       meta: { updatedAt: 0, deviceId: '' },
       momItems: MOM_DEFAULT_ITEMS.map(x => Object.assign({}, x))
@@ -285,6 +324,15 @@
     out.meta = Object.assign({}, d.meta, s.meta || {});
     out.running = (s.running && typeof s.running === 'object') ? s.running : {};
     out.kids = (Array.isArray(s.kids) && s.kids.length) ? s.kids.slice(0, 4).map(normKid) : d.kids;
+    // 🎒 요일별 준비물: 기존 저장분에 supplies가 없으면 기본 샘플로 안전 마이그레이션 · 삭제한 아이 정리
+    const defSup = d.supplies;
+    out.supplies = {};
+    out.kids.forEach(k => {
+      const src = (s.supplies && typeof s.supplies === 'object' && Array.isArray(s.supplies[k.id]) && s.supplies[k.id].length) ? s.supplies[k.id] : null;
+      if (src) out.supplies[k.id] = src.slice(0, SUPPLY_MAX_ROWS).map(normSupplyRow);
+      else if (defSup[k.id]) out.supplies[k.id] = defSup[k.id].map(x => Object.assign({}, x));
+      else out.supplies[k.id] = blankSupplyRows();
+    });
     // 👩 엄마 일정: 기존 저장분에 momItems가 없으면 기본 샘플로 안전 마이그레이션
     out.momItems = Array.isArray(s.momItems) ? s.momItems.map(normMomItem) : d.momItems.map(normMomItem);
     if (!out.kids.some(k => k.id === out.ui.activeTab) && out.ui.activeTab !== 'family' && out.ui.activeTab !== 'mom') out.ui.activeTab = out.kids[0].id;
@@ -665,9 +713,164 @@
       '<p class="fp-tip">이 화면은 거실 태블릿에 띄워 두고 아이가 직접 루틴을 시작·완료해요.</p>';
   }
 
+  /* ---------------- render: 🎒 요일별 준비물 표 ---------------- */
+  let supEdit = null;   // 인라인 편집 중인 칸 { el, kind, kidId, sid, day, input }
+
+  function supRowRef(kidId, sid) {
+    const rows = (state.supplies && state.supplies[kidId]) || [];
+    return rows.find(r => r.id === sid) || null;
+  }
+  function supLabInnerHTML(kidId, row) {
+    const rows = (state.supplies && state.supplies[kidId]) || [];
+    return '<button type="button" class="sup-badge sup-b-' + supLabelTone(row.label) + '" data-sup-label aria-label="' + esc(row.label) + ' 줄 이름 바꾸기" title="눌러서 줄 이름 바꾸기">' + esc(row.label) + '</button>' +
+      (rows.length > 1 ? '<button type="button" class="sup-x" data-sup-del="' + esc(row.id) + '" data-kid="' + esc(kidId) + '" aria-label="' + esc(row.label) + ' 줄 삭제" title="줄 삭제">✕</button>' : '');
+  }
+  function supAria(kid, row, day, val) {
+    return (kid ? kid.name : '') + ' ' + row.label + ' ' + SUPPLY_DAY_KO[day] + '요일 ' + (val ? val + ' · 눌러서 수정' : '비어 있음 · 눌러서 입력');
+  }
+  function paintSupCell(el, kid, row, day) {
+    const val = String(row[day] || '').trim();
+    el.classList.remove('editing');
+    el.textContent = val;
+    el.classList.toggle('has-val', !!val);
+    el.setAttribute('aria-label', supAria(kid, row, day, val));
+  }
+  function paintSupLabel(el, kidId, row) {
+    el.classList.remove('editing');
+    el.innerHTML = supLabInnerHTML(kidId, row);
+  }
+
+  function renderSupplies() {
+    const p = $('#suppliesPanel'); if (!p) return;
+    supEdit = null;
+    const now = new Date();
+    const dow = now.getDay();
+    const todayCol = (dow >= 1 && dow <= 5) ? SUPPLY_DAYS[dow - 1] : '';
+    const todayKo = ['일', '월', '화', '수', '목', '금', '토'][dow];
+    const tk = todayKey(now);
+    p.dataset.daykey = tk;
+    p.dataset.todaycol = todayCol;
+    const collapsed = !!state.ui.suppliesCollapsed;
+    p.classList.toggle('collapsed', collapsed);
+
+    let h = '<div class="sup-head">' +
+      '<span class="sup-title">🎒 요일별 준비물</span>' +
+      '<span class="sup-hint">' + (todayCol ? '오늘: ' + esc(todayKo) + '요일 · 칸을 눌러 수정' : '주말 · 다음 주 월요일 준비') + '</span>' +
+      '<button type="button" class="sup-toggle" data-sup-toggle aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '준비물 표 펼치기' : '준비물 표 접기') + '">' + (collapsed ? '▸ 펼치기' : '▾ 접기') + '</button>' +
+      '</div>';
+    if (!collapsed) {
+      h += '<div class="sup-scroll"><table class="sup-table">' +
+        '<colgroup><col class="c-kid"><col class="c-lab">' + SUPPLY_DAYS.map(() => '<col class="c-day">').join('') + '</colgroup>' +
+        '<thead><tr>' +
+          '<th class="sup-corner" colspan="2" scope="col" aria-label="아이 · 구분"></th>' +
+          SUPPLY_DAYS.map(d => '<th scope="col" class="sup-dayh' + (d === todayCol ? ' today' : '') + '">' + SUPPLY_DAY_KO[d] + '</th>').join('') +
+        '</tr></thead><tbody>';
+      state.kids.forEach(kid => {
+        const rows = (state.supplies && state.supplies[kid.id]) || [];
+        const span = Math.max(1, rows.length);
+        const c = KID_COLORS[kid.color] || KID_COLORS.butter;
+        rows.forEach((row, ri) => {
+          h += '<tr class="sup-row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
+          if (ri === 0) {
+            h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="--s-kc:' + c.main + '">' +
+              '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +
+              '<button type="button" class="sup-addrow" data-sup-add-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 준비물 줄 추가" title="' + esc(kid.name) + ' 줄 추가">＋ 줄</button>' +
+              '</th>';
+          }
+          h += '<th class="sup-lab" scope="row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">' + supLabInnerHTML(kid.id, row) + '</th>';
+          SUPPLY_DAYS.forEach(d => {
+            const val = String(row[d] || '').trim();
+            h += '<td class="sup-cell' + (d === todayCol ? ' today' : '') + (val ? ' has-val' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '" data-day="' + d + '" tabindex="0" role="button" aria-label="' + esc(supAria(kid, row, d, val)) + '">' + esc(val) + '</td>';
+          });
+          h += '</tr>';
+        });
+      });
+      h += '</tbody></table></div>';
+    }
+    p.innerHTML = h;
+  }
+
+  function openSupEditor(el, kind, kidId, sid, day) {
+    if (supEdit) { const prev = supEdit; supEdit = null; commitSupEdit(prev); }   // 다른 칸 편집 먼저 저장
+    const row = supRowRef(kidId, sid); if (!row) return;
+    const orig = kind === 'label' ? String(row.label || '') : String(row[day] || '');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'sup-input' + (kind === 'label' ? ' sup-input-lab' : '');
+    input.maxLength = kind === 'label' ? 12 : 24;
+    input.value = orig;
+    input.setAttribute('aria-label', kind === 'label' ? '줄 이름' : (SUPPLY_DAY_KO[day] + '요일 준비물'));
+    el.innerHTML = '';
+    el.appendChild(input);
+    el.classList.add('editing');
+    supEdit = { el: el, kind: kind, kidId: kidId, sid: sid, day: day, input: input };
+    input.focus();
+    try { input.select(); } catch (e) {}
+    input.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') { ev.preventDefault(); commitSupEdit(); try { input.blur(); } catch (e) {} }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancelSupEdit(); }
+    });
+    input.addEventListener('blur', () => { if (supEdit && supEdit.input === input) commitSupEdit(); });
+    input.addEventListener('click', (ev) => ev.stopPropagation());
+  }
+
+  function cancelSupEdit() {
+    if (!supEdit) return;
+    const ctx = supEdit; supEdit = null;
+    const row = supRowRef(ctx.kidId, ctx.sid);
+    if (!row) { renderSupplies(); return; }
+    if (ctx.kind === 'label') paintSupLabel(ctx.el, ctx.kidId, row);
+    else paintSupCell(ctx.el, kidById(ctx.kidId), row, ctx.day);
+  }
+
+  function commitSupEdit(ctx) {
+    ctx = ctx || supEdit;
+    if (!ctx) return;
+    if (ctx === supEdit) supEdit = null;
+    const row = supRowRef(ctx.kidId, ctx.sid);
+    if (!row) { renderSupplies(); return; }
+    const raw = String(ctx.input.value || '').trim();
+    if (ctx.kind === 'label') {
+      const v = raw.slice(0, 12) || '메모';
+      const changed = v !== row.label;
+      if (changed) { row.label = v; touch(); }
+      paintSupLabel(ctx.el, ctx.kidId, row);
+    } else {
+      const v = raw.slice(0, 24);
+      const changed = v !== String(row[ctx.day] || '');
+      if (changed) { row[ctx.day] = v; touch(); }
+      paintSupCell(ctx.el, kidById(ctx.kidId), row, ctx.day);
+    }
+  }
+
+  function addSupplyRow(kidId) {
+    const kid = kidById(kidId); if (!kid) return;
+    if (!state.supplies[kidId]) state.supplies[kidId] = [];
+    const rows = state.supplies[kidId];
+    if (rows.length >= SUPPLY_MAX_ROWS) { toast('준비물 줄은 아이당 최대 ' + SUPPLY_MAX_ROWS + '개까지예요'); return; }
+    rows.push({ id: uid('sp'), label: '메모', mon: '', tue: '', wed: '', thu: '', fri: '' });
+    touch(); renderSupplies();
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+    toast('＋ ' + kid.name + ' 줄을 추가했어요. 줄 이름을 눌러 바꿀 수 있어요');
+  }
+
+  function deleteSupplyRow(kidId, sid) {
+    const rows = state.supplies && state.supplies[kidId]; if (!rows) return;
+    if (rows.length <= 1) { toast('줄은 최소 1개는 남겨 주세요'); return; }
+    const row = rows.find(r => r.id === sid); if (!row) return;
+    const filled = SUPPLY_DAYS.some(d => String(row[d] || '').trim());
+    if (filled && !window.confirm('"' + row.label + '" 줄을 지울까요? 적어 둔 내용도 함께 지워져요.')) return;
+    state.supplies[kidId] = rows.filter(r => r.id !== sid);
+    touch(); renderSupplies();
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+    toast('줄을 지웠어요');
+  }
+
   function renderAll() {
     renderTabs();
     renderBoard();
+    renderSupplies();
     renderFamilyBar();
     renderFamilyPanel();
     renderMomPanel();
@@ -1628,7 +1831,7 @@
     softTimer = setTimeout(() => { softRefresh(); }, 220);
   }
   function softRefresh() {
-    renderTabs(); renderBoard(); renderFamilyBar(); renderFamilyPanel(); renderMomPanel(); updateSoundBtn();
+    renderTabs(); renderBoard(); renderSupplies(); renderFamilyBar(); renderFamilyPanel(); renderMomPanel(); updateSoundBtn();
     updateDynamic(new Date());
   }
 
@@ -1701,6 +1904,16 @@
       '</div>').join('') +
       '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-sched>＋ 일정 추가</button></div>' +
       '<div class="panel-foot"><button type="button" class="btn btn-sm btn-danger-soft" data-del-kid="' + esc(kid.id) + '"' + (state.kids.length <= 1 ? ' disabled' : '') + '>이 아이 삭제</button></div></div>';
+
+    const supRows = (state.supplies && state.supplies[kid.id]) || [];
+    h += '<div class="panel" id="settingsSupplies"><h3>🎒 요일별 준비물 줄 <small>' + supRows.length + '개 · 줄 이름과 월~금 내용</small></h3><div class="ed-list">' +
+      supRows.map(r => '<div class="ed-row sup-ed" data-spid="' + esc(r.id) + '">' +
+        '<input type="text" maxlength="12" value="' + esc(r.label) + '" data-spf="label" data-kid="' + esc(kid.id) + '" data-spid="' + esc(r.id) + '" placeholder="줄 이름" aria-label="줄 이름">' +
+        SUPPLY_DAYS.map(d => '<input type="text" maxlength="24" value="' + esc(r[d] || '') + '" data-spf="' + d + '" data-kid="' + esc(kid.id) + '" data-spid="' + esc(r.id) + '" placeholder="' + SUPPLY_DAY_KO[d] + '" aria-label="' + SUPPLY_DAY_KO[d] + '요일">').join('') +
+        '<button type="button" class="ed-del" data-del-srow="' + esc(r.id) + '" data-kid="' + esc(kid.id) + '" aria-label="' + esc(r.label) + ' 줄 삭제"' + (supRows.length <= 1 ? ' disabled' : '') + '>✕</button>' +
+      '</div>').join('') +
+      '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-srow>＋ 준비물 줄 추가</button></div>' +
+      '<p class="note">아이들 보드 표에서도 아이 이름 아래 <b>＋ 줄</b>, 줄 이름 배지를 눌러 바로 추가·이름 변경을 할 수 있어요.</p></div>';
     return h;
   }
 
@@ -1821,6 +2034,13 @@
     } else if (d.sf !== undefined) {
       const kid = kidById(d.kid); const x = kid && kid.schedule.find(y => y.id === d.sid);
       if (x) { x[d.sf] = d.sf === 'time' ? normTime(t.value) : String(t.value || '').slice(0, 30); return true; }
+    } else if (d.spf !== undefined) {
+      const row = supRowRef(d.kid, d.spid);
+      if (row) {
+        if (d.spf === 'label') row.label = String(t.value || '').trim().slice(0, 12) || '메모';
+        else if (SUPPLY_DAYS.indexOf(d.spf) >= 0) row[d.spf] = String(t.value || '').trim().slice(0, 24);
+        return true;
+      }
     } else if (d.mf !== undefined) {
       const it = state.momItems.find(y => y.id === d.mid);
       if (it) {
@@ -1854,6 +2074,8 @@
     const av = AVATARS[state.kids.length % AVATARS.length];
     const kid = { id: uid('k'), name: '아이 ' + (state.kids.length + 1), call: '', age: '', avatar: av, color: color, points: 0, routines: [], schedule: [] };
     state.kids.push(kid);
+    if (!state.supplies) state.supplies = {};
+    state.supplies[kid.id] = blankSupplyRows();   // 새 아이도 기본 3줄(복장·준비물·행사·메모) 자동 생성
     settingsUI.kidId = kid.id;
     touch(); renderAll(); renderSettingsTab();
   }
@@ -1887,6 +2109,7 @@
         x.repeatDays === 'all' ? 'a' : (Array.isArray(x.repeatDays) ? x.repeatDays.join('') : 'a'),
         x.note || '', x.doneOn || ''
       ]),
+      sp: state.kids.map(k => (state.supplies[k.id] || []).map(r => [r.label, r.mon || '', r.tue || '', r.wed || '', r.thu || '', r.fri || ''])),
       st: {
         p: +state.settings.pointsPerDone || 10, r: state.settings.resetDaily ? 1 : 0,
         so: state.settings.sound ? 1 : 0, tt: state.settings.tts ? 1 : 0,
@@ -1923,6 +2146,20 @@
     } else {
       out.momItems = makeDefaultState().momItems;
     }
+    // 🎒 요일별 준비물 (공유 코드·JSON·클라우드 동기화에 포함 · 없는 예전 코드는 기본 샘플로)
+    out.supplies = {};
+    const sampleSup = defaultSampleSupplies();
+    out.kids.forEach((k, i) => {
+      const src = (o.sp && Array.isArray(o.sp[i])) ? o.sp[i] : null;
+      if (src && src.length) {
+        out.supplies[k.id] = src.slice(0, SUPPLY_MAX_ROWS).map(r => normSupplyRow(Array.isArray(r)
+          ? { label: r[0], mon: r[1], tue: r[2], wed: r[3], thu: r[4], fri: r[5] }
+          : r));
+      } else {
+        const def = sampleSup['k' + (i + 1)];
+        out.supplies[k.id] = def ? def.map(x => Object.assign({}, x)) : blankSupplyRows();
+      }
+    });
     const st = o.st || {};
     out.settings = Object.assign(out.settings, {
       pointsPerDone: Math.max(1, +st.p || 10), resetDaily: st.r !== 0, sound: st.so !== 0, tts: st.tt !== 0,
@@ -2268,7 +2505,11 @@
     }
     const minKey = tk + ' ' + now.getHours() + ':' + now.getMinutes();
     if (minKey !== lastMinKey) { lastMinKey = minKey; rerender = true; }
-    if (rerender) { renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); }
+    if (rerender) {
+      renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar();
+      const spEl = $('#suppliesPanel');
+      if (spEl && spEl.dataset.daykey !== tk && !supEdit) renderSupplies();
+    }
 
     // clocks
     const hm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -2432,6 +2673,32 @@
       openSettings(b.dataset.openSettings);
     });
 
+    // 🎒 요일별 준비물 표: 인라인 편집 · 줄 추가/삭제 · 접기
+    const sup = $('#suppliesPanel');
+    sup.addEventListener('click', (e) => {
+      const tog = e.target.closest('[data-sup-toggle]');
+      if (tog) { state.ui.suppliesCollapsed = !state.ui.suppliesCollapsed; saveLocal(); renderSupplies(); return; }
+      const addBtn = e.target.closest('[data-sup-add-kid]');
+      if (addBtn) { addSupplyRow(addBtn.dataset.supAddKid); return; }
+      const delBtn = e.target.closest('[data-sup-del]');
+      if (delBtn) { deleteSupplyRow(delBtn.dataset.kid, delBtn.dataset.supDel); return; }
+      const labBtn = e.target.closest('[data-sup-label]');
+      if (labBtn) {
+        const th = labBtn.closest('.sup-lab');
+        if (th && !th.querySelector('.sup-input')) openSupEditor(th, 'label', th.dataset.kid, th.dataset.sid, '');
+        return;
+      }
+      const cell = e.target.closest('.sup-cell');
+      if (cell && !cell.querySelector('.sup-input')) openSupEditor(cell, 'cell', cell.dataset.kid, cell.dataset.sid, cell.dataset.day);
+    });
+    sup.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const cell = e.target.closest('.sup-cell');
+      if (!cell || e.target.closest('.sup-input')) return;
+      e.preventDefault();
+      openSupEditor(cell, 'cell', cell.dataset.kid, cell.dataset.sid, cell.dataset.day);
+    });
+
     // settings modal
     $('#settingsClose').addEventListener('click', closeSettings);
     $('#settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
@@ -2499,6 +2766,8 @@
         k.schedule = k.schedule.filter(x => x.id !== d.delSched);
         touch(); softRefresh(); renderSettingsTab(true); return;
       }
+      if (d.addSrow !== undefined) { addSupplyRow(kidId); return; }
+      if (d.delSrow) { deleteSupplyRow(d.kid, d.delSrow); return; }
       if (d.addMom !== undefined) {
         state.momItems.push({ id: uid('m'), time: '09:00', title: '새 일정', category: '일정', remindBefore: 10, repeatDays: 'all', done: false, doneOn: null, note: '' });
         touch(); softRefresh(); renderSettingsTab(true); return;
@@ -2513,6 +2782,7 @@
         if (!window.confirm('"' + k.name + '"을(를) 삭제할까요? 이 아이의 루틴과 포인트가 함께 지워져요.')) return;
         state.kids = state.kids.filter(x => x.id !== d.delKid);
         delete state.running[d.delKid];
+        if (state.supplies) delete state.supplies[d.delKid];
         if (state.ui.activeTab === d.delKid) state.ui.activeTab = state.kids[0].id;
         settingsUI.kidId = state.kids[0].id;
         touch(); renderAll(); renderSettingsTab(); return;
