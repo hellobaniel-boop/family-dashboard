@@ -246,7 +246,7 @@ with sync_playwright() as p:
           'audio/*.mp3 13종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 13종 포함')
-    check("const VERSION = 'v4'" in sw_txt, 'sw.js 캐시 VERSION v4')
+    check("const VERSION = 'v5'" in sw_txt, 'sw.js 캐시 VERSION v5')
 
     # ================================================================ 1) 시작 멘트 · 즉시 재생
     print('\n=== 1) ▶ 시작 클릭 즉시 1단어 음성(MP3 클립) ===')

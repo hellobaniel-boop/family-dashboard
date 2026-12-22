@@ -24,7 +24,7 @@ def check(cond, label, extra=''):
 
 # ---------- 1) HTTP: 전 파일 200 + index MD5 일치
 print('=== HTTP 검증 ===')
-assets = ['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+assets = ['', 'index.html', 'ipad.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
           'fonts/Pretendard-Regular.woff2', 'fonts/Pretendard-SemiBold.woff2', 'fonts/Pretendard-Bold.woff2',
           'fonts/OwnglyphBerryRyeowon.woff2', 'vendor/qrcode.js', 'README.md',
           'audio/start_letsgo.mp3', 'audio/start_start.mp3', 'audio/start_go.mp3',
@@ -43,6 +43,10 @@ local_md5 = hashlib.md5(open(os.path.join(ROOT, 'index.html'), 'rb').read()).hex
 live = urllib.request.urlopen(URL + 'index.html', timeout=30).read()
 live_md5 = hashlib.md5(live).hexdigest()
 check(local_md5 == live_md5, '로컬/실서버 index.html MD5 일치', local_md5)
+local_md5_ipad = hashlib.md5(open(os.path.join(ROOT, 'ipad.html'), 'rb').read()).hexdigest()
+live_ipad = urllib.request.urlopen(URL + 'ipad.html', timeout=30).read()
+live_md5_ipad = hashlib.md5(live_ipad).hexdigest()
+check(local_md5_ipad == live_md5_ipad, '로컬/실서버 ipad.html MD5 일치', local_md5_ipad)
 
 console_errors = []
 page_errors = []
@@ -76,6 +80,8 @@ with sync_playwright() as p:
     check(pg.locator('#suppliesPanel').is_visible() and pg.locator('.sup-row').count() == 6 and pg.locator('.sup-cell.today').count() == 6 and pg.inner_text('.sup-title') == '🎒 요일별 준비물' and pg.inner_text('.sup-hint') == '오늘: 화요일 · 칸을 눌러 수정', '라이브 🎒 요일별 준비물 6줄·오늘(화) 강조', pg.inner_text('.sup-hint'))
     check(pg.evaluate("(() => { const s = document.querySelector('#suppliesPanel').getBoundingClientRect(); const b = document.querySelector('#board').getBoundingClientRect(); return s.top >= 0 && s.bottom <= b.top + 1; })()"), '라이브 준비물 표가 아이 카드 위(아이들 보드 최상단)')
     check(pg.locator('.sup-row[data-kid="k1"] .sup-badge').count() == 3 and pg.locator('.sup-row[data-kid="k1"] .sup-badge').nth(2).inner_text() == '행사·메모', '라이브 첫째 3줄(복장·준비물·행사·메모)')
+    sep = pg.evaluate("""(function () { var r = document.querySelector('.sup-row.kid-sep'); if (!r) return ['none']; var td = r.querySelector('.sup-cell'); var cs = getComputedStyle(td); return [document.querySelectorAll('.sup-row.kid-sep').length, cs.borderTopWidth, cs.borderTopColor]; })()""")
+    check(sep[0] == 1 and sep[1] == '3px' and sep[2] == 'rgb(181, 139, 79)', '라이브 준비물표 첫째↔둘째 구분선 3px #B58B4F', str(sep))
     check(pg.evaluate("document.fonts.check('16px Pretendard') && document.fonts.check('16px OwnglyphBerry')"), '라이브 브랜드 서체 로드')
     check(pg.evaluate('document.documentElement.scrollHeight <= innerHeight + 1'), '라이브 1280×800 넘침 없음')
     pg.screenshot(path=os.path.join(OUT, 'live_landscape_1280.png'))
@@ -149,6 +155,26 @@ with sync_playwright() as p:
     pp_.screenshot(path=os.path.join(OUT, 'live_mom_tab_390.png'))
     print('  saved live_mom_tab_390.png')
     ctx.close()
+
+    # ---------- 5) iPad 3 (iOS 9.3.2) UA → 라이브 자동 리다이렉트 + ipad.html 동작
+    print('\n=== 라이브 iPad 3 (iOS 9.3.2) 자동 리다이렉트 ===')
+    UA_IPAD3 = 'Mozilla/5.0 (iPad; CPU OS 9_3_2 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0 Mobile/15E148 Safari/601.1'
+    ictx = b.new_context(viewport={'width': 1024, 'height': 768}, locale='ko-KR', timezone_id='Asia/Seoul', user_agent=UA_IPAD3)
+    ipg = ictx.new_page()
+    attach(ipg, 'live-ipad')
+    ipg.clock.install(time=datetime.datetime(2026, 12, 22, 10, 35, 20))
+    ipg.goto(URL, wait_until='domcontentloaded')
+    try:
+        ipg.wait_for_url('**/ipad.html*', timeout=10000)
+    except Exception:
+        pass
+    ipg.wait_for_timeout(1800)
+    check('ipad.html' in ipg.url, '라이브 iPad iOS 9.3.2 UA → ipad.html 자동 이동', ipg.url)
+    check(ipg.title() == '우리집 가족 대시보드 · 아이패드' and ipg.inner_text('#clockHM') == '10:35', '라이브 ipad.html 시계 10:35', ipg.title() + ' / ' + ipg.inner_text('#clockHM'))
+    check(ipg.locator('.kidcol').count() == 2 and ipg.locator('.sup-row.kid-sep').count() == 1, '라이브 ipad.html 2컬럼 · 준비물 구분선')
+    ipg.screenshot(path=os.path.join(OUT, 'live_ipad3_1024.png'))
+    print('  saved live_ipad3_1024.png')
+    ictx.close()
     b.close()
 
 print('\nconsole errors:', len(console_errors), console_errors[:5])

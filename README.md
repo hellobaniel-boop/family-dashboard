@@ -136,6 +136,22 @@
 - 태블릿/폰에서 주소를 열고 “홈 화면에 추가”
 - `index.html`을 고치면 `sw.js`의 `VERSION`을 올려 주세요 (페이지 이동은 네트워크 우선이라 온라인에서는 바로 반영돼요)
 
+## 📟 아이패드 3 (iOS 9.3.2) 호환판 `ipad.html`
+
+2012년 iPad 3(`MD330KH/A` · iOS 9.3.2 · 1024×768)에서도 같은 대시보드가 작동하도록 **ES5 전용 호환판**을 저장소 루트에 함께 둬요.
+
+- 주소: `https://hellobaniel-boop.github.io/family-dashboard/ipad.html`
+- **자동 안내**: `index.html` 맨 앞의 아주 가벼운 ES5 체크가 `iPad; CPU OS 9_3_2` 같은 iOS 9 Safari를 감지하면 `ipad.html`로 자동 이동해요(해시 `#s=…` 도 유지 · 최신 기기는 그대로 `index.html`).
+- **문법**: `var` · `function(){}` · `XMLHttpRequest` · HTML5 `Audio` · SVG만 사용(ES6+ 문법·`fetch`·`Promise`·`CSS 변수`·그리드·`gap`·`sticky` 없음). 정적 검사 `tools/check_ipad_es5.py`.
+- **폰트**: woff2 웹폰트 없이 `-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic'` 시스템 폰트(깔끔·초경량). `apple-mobile-web-app-capable=yes`로 홈 화면 추가 시 풀화면.
+- **기능**: 실시간 시계 · Open-Meteo 남양주 다산동 날씨 · 호명 배너 · 🎒 요일별 준비물표(아이 블록 사이 굵은 구분선) · 아이별 2컬럼 카드(동그리 시계·루틴 타이머·MP3 클립 13종·⭐ 적립·일정 동선) · 하단 가족 바 · 👩 엄마 일정 탭(기본 4개·추가/편집/삭제/완료·미리듣기·인앱 팝업·5분 스누즈·`mom_pickup_30`/`mom_drop_10`/`mom_alert`) · 야간 수면 시계(22:00~07:00 자동·터치 30초 밝아짐) · 설정(이름·나이·포인트 단위·루틴/엄마 일정 관리·야간 시간) · `FD1.r.` 비압축 공유 코드/JSON 백업·복원.
+- 저장소 키(`fd_state_v1` · `fd_mom_alerts_v1`)는 최신판과 같아요. 개인정보 하드코딩은 없어요.
+
+### 아이패드 세팅 3줄
+1. **설정 → 디스플레이 및 밝기 → 자동 잠금 → 안 함**
+2. Safari로 주소를 열고 **공유 → 홈 화면에 추가** → 홈 화면 아이콘으로 열기(주소창 없는 풀화면)
+3. **소리 테스트**: 🔊 버튼 옆 아이 이름 옆 `▶ 시작`을 한 번 톡 누르면 `레츠고!` 소리가 나요. 안 들리면 설정 → 소리 볼륨을 올리고 화면을 한 번 톡 누른 뒤 다시 눌러 주세요.
+
 ## 빌드 · 검증
 
 ```
@@ -148,6 +164,9 @@ LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_start_voice.py   # 1단어 음성 클립·TTS 68항목
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/test_mom_schedule.py  # 👩 엄마 일정·알림·.ics 143항목
+python3 work/family-tablet-dashboard/tools/check_ipad_es5.py       # ipad.html iOS 9 ES5 정적 검사
+LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
+  python3 work/family-tablet-dashboard/tools/test_ipad.py          # ipad.html 1024×768 · 768×1024 · 리다이렉트 검증
 LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
   python3 work/family-tablet-dashboard/tools/live_verify.py        # 라이브 실서버 검증
 ```

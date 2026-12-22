@@ -765,12 +765,14 @@
           '<th class="sup-corner" colspan="2" scope="col" aria-label="아이 · 구분"></th>' +
           SUPPLY_DAYS.map(d => '<th scope="col" class="sup-dayh' + (d === todayCol ? ' today' : '') + '">' + SUPPLY_DAY_KO[d] + '</th>').join('') +
         '</tr></thead><tbody>';
-      state.kids.forEach(kid => {
+      state.kids.forEach((kid, ki) => {
         const rows = (state.supplies && state.supplies[kid.id]) || [];
         const span = Math.max(1, rows.length);
         const c = KID_COLORS[kid.color] || KID_COLORS.butter;
         rows.forEach((row, ri) => {
-          h += '<tr class="sup-row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
+          // 첫째↔둘째, 2↔3, 3↔4 아이 블록 사이에 굵은 구분선을 그릴 행
+          const kidSep = ki > 0 && ri === 0;
+          h += '<tr class="sup-row' + (kidSep ? ' kid-sep' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
           if (ri === 0) {
             h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="--s-kc:' + c.main + '">' +
               '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +

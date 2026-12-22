@@ -2,6 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+/* iPad 3 · iOS 9.3.2 자동 호환판 이동 (ES5 전용 · 최신 기기는 통과) */
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    var old = /(?:CPU OS|iPhone OS|OS) 9[_;]/.test(ua);
+    var apple = /iPad|iPhone|iPod/i.test(ua);
+    if (old && apple && !/ipad\.html/i.test(location.pathname)) {
+      location.replace('ipad.html' + (location.hash || ''));
+    }
+  } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리집 가족 대시보드 · @twoai_mom</title>
 <meta name="description" content="거실 태블릿에 상시 띄워 두는 우리집 가족 대시보드. 아이별 하루 동그리 시계, 루틴 타이머·완료 ⭐ 적립, 오늘 일정·동선, 👩 엄마 일정 차임벨·음성·팝업 알림과 .ics 내보내기, 남양주 다산동 실시간 날씨, 야간 수면 시계, 화면 꺼짐 방지까지 한 화면에.">
@@ -497,6 +510,10 @@ h1,h2,h3,p,ul{margin:0}
 .sup-dayh{border-bottom:1px solid var(--line2)}
 .sup-dayh.today{color:var(--ink); background:linear-gradient(180deg, rgba(246,218,127,.12), rgba(246,218,127,.62)); border-radius:8px 8px 0 0}
 .sup-table tbody th,.sup-table tbody td{height:26px; border-top:1px solid var(--line2)}
+/* 아이 블록(첫째·둘째·셋째·넷째) 사이 굵은 따뜻한 브라운 구분선 */
+.sup-row.kid-sep th,.sup-row.kid-sep td{border-top:3px solid #B58B4F !important}
+.sup-row.kid-sep .sup-kid{box-shadow:inset 3px 0 0 var(--s-kc,#F6DA7F), 1px 0 0 var(--line2)}
+.sup-row.kid-sep .sup-lab{box-shadow:1px 0 0 var(--line2)}
 .sup-kid{
   position:sticky; left:0; z-index:3; width:var(--sup-kid-w); padding:3px 4px 3px 7px;
   text-align:left; vertical-align:middle; background:#FFFDF7 !important;
@@ -1667,12 +1684,14 @@ h1,h2,h3,p,ul{margin:0}
           '<th class="sup-corner" colspan="2" scope="col" aria-label="아이 · 구분"></th>' +
           SUPPLY_DAYS.map(d => '<th scope="col" class="sup-dayh' + (d === todayCol ? ' today' : '') + '">' + SUPPLY_DAY_KO[d] + '</th>').join('') +
         '</tr></thead><tbody>';
-      state.kids.forEach(kid => {
+      state.kids.forEach((kid, ki) => {
         const rows = (state.supplies && state.supplies[kid.id]) || [];
         const span = Math.max(1, rows.length);
         const c = KID_COLORS[kid.color] || KID_COLORS.butter;
         rows.forEach((row, ri) => {
-          h += '<tr class="sup-row" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
+          // 첫째↔둘째, 2↔3, 3↔4 아이 블록 사이에 굵은 구분선을 그릴 행
+          const kidSep = ki > 0 && ri === 0;
+          h += '<tr class="sup-row' + (kidSep ? ' kid-sep' : '') + '" data-kid="' + esc(kid.id) + '" data-sid="' + esc(row.id) + '">';
           if (ri === 0) {
             h += '<th class="sup-kid" scope="rowgroup" rowspan="' + span + '" data-kid="' + esc(kid.id) + '" style="--s-kc:' + c.main + '">' +
               '<span class="sup-kid-in"><span class="sup-av" aria-hidden="true">' + esc(kid.avatar || '🐰') + '</span><span class="sup-kname">' + esc(kid.name) + '</span></span>' +

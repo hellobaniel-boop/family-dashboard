@@ -476,6 +476,10 @@ h1,h2,h3,p,ul{margin:0}
 .sup-dayh{border-bottom:1px solid var(--line2)}
 .sup-dayh.today{color:var(--ink); background:linear-gradient(180deg, rgba(246,218,127,.12), rgba(246,218,127,.62)); border-radius:8px 8px 0 0}
 .sup-table tbody th,.sup-table tbody td{height:26px; border-top:1px solid var(--line2)}
+/* 아이 블록(첫째·둘째·셋째·넷째) 사이 굵은 따뜻한 브라운 구분선 */
+.sup-row.kid-sep th,.sup-row.kid-sep td{border-top:3px solid #B58B4F !important}
+.sup-row.kid-sep .sup-kid{box-shadow:inset 3px 0 0 var(--s-kc,#F6DA7F), 1px 0 0 var(--line2)}
+.sup-row.kid-sep .sup-lab{box-shadow:1px 0 0 var(--line2)}
 .sup-kid{
   position:sticky; left:0; z-index:3; width:var(--sup-kid-w); padding:3px 4px 3px 7px;
   text-align:left; vertical-align:middle; background:#FFFDF7 !important;
