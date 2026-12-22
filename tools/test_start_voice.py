@@ -306,7 +306,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v22'" in sw_txt, 'sw.js 캐시 VERSION v22')
+    check("const VERSION = 'v23'" in sw_txt, 'sw.js 캐시 VERSION v23')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re
@@ -617,7 +617,8 @@ with sync_playwright() as p:
     check(p7.locator('#board .kdial').count() == 0 and p7.locator('#board .dial-slice').count() == 0, 'V1.5: 아이 카드 안 시계(.kdial/.dial-slice) 0개', p7.locator('#board .kdial').count())
     check(p7.locator('#board .kclock').count() == 0 and p7.locator('#board [data-dialtime]').count() == 0, 'V1.5: 아이 카드 안 전자시계 0개', p7.locator('#board .kclock').count())
     hh = p7.inner_text('#clockHM')
-    check((':' in hh) and (not hh.startswith('0')) and int(hh.split(':')[0]) <= 12 and p7.inner_text('#clockPeriod') in ('오전', '오후'), 'V1.5: 헤더 시계는 12시간제 + 오전/오후 배지', hh + ' ' + p7.inner_text('#clockPeriod'))
+    pk7 = p7.evaluate("() => { const am = document.querySelector('#clockAm'), pm = document.querySelector('#clockPm'); return { am: am.textContent, pm: pm.textContent, on: (am.classList.contains('on') ? '오전' : (pm.classList.contains('on') ? '오후' : '')) }; }")
+    check((':' in hh) and (not hh.startswith('0')) and int(hh.split(':')[0]) <= 12 and pk7['am'] == '오전' and pk7['pm'] == '오후' and pk7['on'] in ('오전', '오후'), 'V1.6: 헤더 시계는 12시간제 + 오전(위)/오후(아래) 세로 스택', hh + ' ' + str(pk7))
 
     # (b) 첫 시작 → 30분 제한 시간 종료(보상 마감) → 다시 [▶ 시작]
     clear_spy(p7)
@@ -694,7 +695,8 @@ with sync_playwright() as p:
     # V1.5: ipad.html 도 아이 카드 안 시계 제거 · 헤더 12시간 시계 1곳
     check(p8.locator('#board .kdial').count() == 0 and p8.locator('#board .dial-slice').count() == 0, 'ipad.html V1.5: 아이 카드 안 시계 0개', p8.locator('#board .kdial').count())
     hh8 = p8.inner_text('#clockHM')
-    check((':' in hh8) and (not hh8.startswith('0')) and int(hh8.split(':')[0]) <= 12 and p8.inner_text('#clockPeriod') in ('오전', '오후'), 'ipad.html V1.5: 헤더 시계는 12시간제 + 오전/오후 배지', hh8 + ' ' + p8.inner_text('#clockPeriod'))
+    pk8 = p8.evaluate("() => { const am = document.querySelector('#clockAm'), pm = document.querySelector('#clockPm'); return { am: am.textContent, pm: pm.textContent, on: (am.classList.contains('on') ? '오전' : (pm.classList.contains('on') ? '오후' : '')) }; }")
+    check((':' in hh8) and (not hh8.startswith('0')) and int(hh8.split(':')[0]) <= 12 and pk8['am'] == '오전' and pk8['pm'] == '오후' and pk8['on'] in ('오전', '오후'), 'ipad.html V1.6: 헤더 시계는 12시간제 + 오전(위)/오후(아래) 세로 스택', hh8 + ' ' + str(pk8))
     ctx8.close()
 
     browser.close()

@@ -2,17 +2,26 @@
 
   <header class="topbar v15" id="topbar">
     <div class="hd-left">
-      <div class="hd-clock">
-        <div class="clock-date" id="clockDate">날짜를 불러오는 중…</div>
-        <div class="hd-time">
-          <span class="hd-period" id="clockPeriod">오전</span>
-          <span class="clock-hm" id="clockHM">--:--</span>
-          <span class="clock-sec" id="clockSec">:--</span>
+      <div class="hd-date" id="dateStrip" aria-label="날짜">
+        <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
+        <div class="mc-cells" role="group" aria-label="어제 오늘 내일">
+          <div class="mc-cell yest" data-mc="-1"><span class="mc-k">어제</span><span class="mc-d" id="clockYest">--</span></div>
+          <div class="mc-cell today on" data-mc="0"><span class="mc-k">오늘</span><span class="mc-d" id="clockToday">--</span></div>
+          <div class="mc-cell tom" data-mc="1"><span class="mc-k">내일</span><span class="mc-d" id="clockTom">--</span></div>
         </div>
       </div>
+      <span class="hd-sep" aria-hidden="true"></span>
       <div class="weather" id="weatherBox" aria-live="off">
         <span class="w-ico" data-ico="partly" data-isize="24"></span>
         <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
+      </div>
+      <span class="hd-sep" aria-hidden="true"></span>
+      <div class="hd-clock">
+        <div class="hd-time">
+          <span class="hd-period" id="clockPeriod" aria-label="오전"><span class="ampm am on" id="clockAm">오전</span><span class="ampm pm" id="clockPm">오후</span></span>
+          <span class="clock-hm" id="clockHM"><span class="flip-h" id="clockH">--</span><span class="flip-colon">:</span><span class="flip-m" id="clockM">--</span></span>
+          <span class="clock-sec" id="clockSec">:--</span>
+        </div>
       </div>
       <span id="syncBadge" class="syncbadge" hidden title="실시간 동기화"><span class="sb-ico" data-ico="cloud" data-isize="13"></span><span class="sb-txt">동기화됨</span></span>
     </div>
@@ -24,6 +33,7 @@
         <button id="btnMomMode" class="hbtn" type="button" data-hd="mom" aria-pressed="false" title="엄마 모드 (엄마 일정 전체)"><span class="tb-ico" data-ico="mom" data-isize="14"></span><span class="tb-txt">엄마 모드</span></button>
         <button id="btnLayout" class="hbtn" type="button" aria-haspopup="menu" aria-expanded="false" title="화면구성 (둘 다 / 첫째 / 둘째)"><span class="tb-ico">ᐧ</span><span class="tb-txt">화면구성</span></button>
         <button id="btnSound" class="hbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico" data-ico="soundOn" data-isize="14"></span><span class="tb-txt">소리</span></button>
+        <button id="btnReload" class="hbtn hbtn-reload" type="button" title="새로고침 (데이터는 그대로)" aria-label="새로고침"><span class="tb-ico" data-ico="reload" data-isize="14"></span><span class="tb-txt">새로고침</span></button>
       </div>
       <div class="layoutpop" id="layoutPop" role="menu" aria-label="화면구성 선택" hidden></div>
     </div>
