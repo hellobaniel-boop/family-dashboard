@@ -58,6 +58,7 @@ INDEX_URL = BASE + 'index.html'
 
 SPY = r"""
 window.__plays = [];
+window.__waPlays = [];
 window.__speaks = [];
 window.__xhr = [];
 (function () {
@@ -75,6 +76,30 @@ window.__xhr = [];
         return p;
       } catch (e) { return undefined; }
     };
+  } catch (e) {}
+  /* iPad ES5판은 MP3 18종을 Web Audio BufferSource 로 재생 (iOS 9 HTMLAudio 차단 우회) */
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && AC.prototype && AC.prototype.createBufferSource) {
+      var origBS = AC.prototype.createBufferSource;
+      AC.prototype.createBufferSource = function () {
+        var node = origBS.call(this);
+        try {
+          var origStart = node.start;
+          var origNote = node.noteOn;
+          var hooked = function () {
+            try {
+              var buf = node.buffer;
+              if (buf && buf.__fdKey) window.__waPlays.push('audio/' + buf.__fdKey + '.mp3');
+            } catch (e) {}
+            return origStart.apply(node, arguments);
+          };
+          node.start = hooked;
+          if (origNote) node.noteOn = function () { return hooked.apply(node, arguments); };
+        } catch (e) {}
+        return node;
+      };
+    }
   } catch (e) {}
   try {
     if (window.speechSynthesis && window.speechSynthesis.speak) {
@@ -115,11 +140,11 @@ def new_ctx(browser, w, h, ua=None, no_speech=False):
 
 
 def plays(page):
-    return page.evaluate('window.__plays || []')
+    return page.evaluate('(window.__plays || []).concat(window.__waPlays || [])')
 
 
 def clear_plays(page):
-    page.evaluate('window.__plays = []')
+    page.evaluate('window.__plays = []; window.__waPlays = [];')
 
 
 SAMPLE_OK = {

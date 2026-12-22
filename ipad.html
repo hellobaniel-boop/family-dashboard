@@ -2554,11 +2554,23 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     '클리어!': 'done_clear', '굿!': 'done_good', '최고!': 'done_best',
     '퍼펙트!': 'done_perfect', '올클리어!': 'done_allclear'
   };
+  /* iOS 9.3.2 Safari 는 HTMLAudioElement.play() 가 첫 제스처 뒤에도 막히므로,
+     MP3 18종을 XHR(responseType=arraybuffer) → decodeAudioData(콜백 2인자) →
+     createBufferSource() 로 차임벨(chime)과 같은 AudioContext 에서 재생한다. */
   var clipEls = {};
-  var mediaUnlocked = false;
+  var decodedClips = {};   /* key → AudioBuffer */
+  var clipArrays = {};     /* key → ArrayBuffer (XHR 원본) */
+  var clipState = {};      /* '' | 'get' | 'array' | 'decode' | 'ok' */
+  var clipTries = {};
+  var pendingClip = '';
+  var pendingClipAt = 0;
+  var silentBuf = null;
+  var activeSources = [];
+  var audioUnlocked = false;
 
   function preloadVoiceClips() {
-    for (var k in VOICE_CLIPS) {
+    var k;
+    for (k in VOICE_CLIPS) {
       if (!Object.prototype.hasOwnProperty.call(VOICE_CLIPS, k)) continue;
       try {
         var a = new Audio();
@@ -2567,40 +2579,149 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
         try { a.load(); } catch (e12) {}
         clipEls[k] = a;
       } catch (e13) {}
+      getClipArray(k);
     }
   }
-  function unlockMediaOnce() {
-    if (mediaUnlocked) return;
-    mediaUnlocked = true;
-    for (var k in clipEls) {
-      if (!Object.prototype.hasOwnProperty.call(clipEls, k)) continue;
-      try {
-        var a = clipEls[k];
-        a.volume = 0;
-        var p = a.play();
-        if (p && p.catch) p.catch(function () {});
-        try { a.pause(); a.currentTime = 0; } catch (e14) {}
-        a.volume = 1;
-      } catch (e15) {}
+  function getClipArray(key) {
+    var st = clipState[key];
+    if (st === 'get' || st === 'array' || st === 'decode' || st === 'ok') return;
+    if ((clipTries[key] || 0) >= 3) return;
+    clipTries[key] = (clipTries[key] || 0) + 1;
+    clipState[key] = 'get';
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', VOICE_CLIPS[key], true);
+      xhr.responseType = 'arraybuffer';
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        try {
+          if (xhr.status === 200 || xhr.status === 0) {
+            var ab = xhr.response;
+            if (ab && ab.byteLength) {
+              clipArrays[key] = ab;
+              if (ac) tryDecodeClip(key);
+              else clipState[key] = 'array';
+              return;
+            }
+          }
+          clipState[key] = '';
+        } catch (e14) { clipState[key] = ''; }
+      };
+      xhr.send(null);
+    } catch (e15) { clipState[key] = ''; }
+  }
+  function tryDecodeClip(key) {
+    var ab = clipArrays[key];
+    var ctx = ac;
+    if (!ab || !ctx || !ctx.decodeAudioData) return;
+    var st = clipState[key];
+    if (st === 'decode' || st === 'ok') return;
+    clipState[key] = 'decode';
+    var onOk = function (decoded) {
+      if (!decoded) { clipState[key] = ''; return; }
+      try { decoded.__fdKey = key; } catch (e16) {}
+      decodedClips[key] = decoded;
+      clipState[key] = 'ok';
+      if (pendingClip === key && (Date.now() - pendingClipAt) < 4000) {
+        pendingClip = '';
+        playDecodedClip(key);
+      }
+    };
+    var onErr = function () {
+      clipState[key] = '';
+      /* Safari 9 는 실패한 버퍼를 재사용하지 못하므로 원본을 비우고 다음 제스처에 다시 받는다 */
+      delete clipArrays[key];
+    };
+    try {
+      /* iOS 9 은 콜백 2인자 형식만 지원 */
+      ctx.decodeAudioData(ab, onOk, onErr);
+    } catch (e17) {
+      clipState[key] = '';
+      delete clipArrays[key];
     }
+  }
+  function decodeAllPending() {
+    if (!ac) return;
+    var k;
+    for (k in VOICE_CLIPS) {
+      if (!Object.prototype.hasOwnProperty.call(VOICE_CLIPS, k)) continue;
+      if (clipState[k] === 'ok' || clipState[k] === 'decode') continue;
+      if (clipArrays[k]) tryDecodeClip(k);
+      else getClipArray(k);
+    }
+  }
+  function clipStatus() {
+    var ok = 0, total = 0, k;
+    for (k in VOICE_CLIPS) {
+      if (!Object.prototype.hasOwnProperty.call(VOICE_CLIPS, k)) continue;
+      total++;
+      if (decodedClips[k]) ok++;
+    }
+    return ok + '/' + total;
+  }
+  function playDecodedClip(key) {
+    var buf = decodedClips[key];
+    var ctx = ensureAudio();
+    if (!buf || !ctx) return false;
+    try {
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      if (src.start) src.start(0); else if (src.noteOn) src.noteOn(0);
+      activeSources.push(src);
+      if (activeSources.length > 24) activeSources.shift();
+      return true;
+    } catch (e18) { return false; }
+  }
+  function unlockMediaOnce() {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var wasSuspended = false;
+    try { wasSuspended = (ctx.state === 'suspended'); } catch (e19) {}
+    try { if (wasSuspended && ctx.resume) ctx.resume(); } catch (e20) {}
+    if (!audioUnlocked || wasSuspended) {
+      try {
+        if (!silentBuf) silentBuf = ctx.createBuffer(1, 1, 22050);
+        var s = ctx.createBufferSource();
+        s.buffer = silentBuf;
+        s.connect(ctx.destination);
+        if (s.start) s.start(0); else if (s.noteOn) s.noteOn(0);
+        audioUnlocked = true;
+      } catch (e21) {}
+    }
+    decodeAllPending();
   }
   function playClip(key) {
     if (!state.settings.sound) return false;
+    if (decodedClips[key]) return playDecodedClip(key);
+    var ctx = ensureAudio();
+    if (ctx) {
+      if ((clipTries[key] || 0) >= 3) return false; /* 디코딩 3회 실패 → TTS 폴백 */
+      /* 아직 디코딩 중이면 끝나는 즉시 재생 (첫 터치 직후 첫 클릭 대비) */
+      pendingClip = key;
+      pendingClipAt = Date.now();
+      decodeAllPending();
+      if (decodedClips[key]) { pendingClip = ''; return playDecodedClip(key); }
+      return true;
+    }
+    /* Web Audio 자체를 못 쓰는 브라우저만 기존 <audio> 폴백 */
     var a = clipEls[key];
     if (!a) return false;
     try {
-      try { a.pause(); } catch (e16) {}
-      try { if (a.readyState > 0) a.currentTime = 0; } catch (e17) {}
+      try { a.pause(); } catch (e22) {}
+      try { if (a.readyState > 0) a.currentTime = 0; } catch (e23) {}
       a.muted = false;
       var p = a.play();
       if (p && p.catch) p.catch(function () {});
       return true;
-    } catch (e18) { return false; }
+    } catch (e24) { return false; }
   }
   function voiceLine(text) {
     if (!state.settings.sound || !state.settings.tts) return;
     var key = LINE_CLIPS[text];
-    if (key && clipEls[key] && playClip(key)) return;
+    if (key && (decodedClips[key] || clipEls[key])) {
+      if (playClip(key)) return;
+    }
     speak(text);
   }
 
@@ -4620,7 +4741,8 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
     return '<div class="panel"><h3>🔊 소리 · 음성 안내</h3>' +
       '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음 · 엄마 일정 알림음)</span></label>' +
       '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>짧은 게임 음성 안내 (예: "레츠고!", "클리어!", "허리업!")</span></label>' +
-      '<p class="note">아이패드는 화면을 한 번 톡 누른 뒤부터 소리가 나요. 위쪽 🔊 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
+      '<div class="chip-row"><button type="button" class="btn btn-soft btn-sm" data-sound-test>🔊 소리 테스트</button></div>' +
+      '<p class="note">아이패드는 화면을 한 번 톡 누른 뒤부터 소리가 나요. 「소리 테스트」로 차임벨과 게임 음성(디코딩된 클립 수)을 바로 확인할 수 있어요. 위쪽 🔊 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
       '<div class="panel"><h3>🌙 야간 수면 시계</h3>' +
       '<label class="check"><input type="checkbox" data-set="nightAuto"' + (s.nightAuto ? ' checked' : '') + '><span>정해진 시간에 자동으로 어두운 시계로 바뀌어요</span></label>' +
       '<div class="row"><label class="fld inline"><span>시작 (HH:MM)</span><input type="text" maxlength="5" value="' + esc(s.nightStart) + '" data-set="nightStart" style="width:64px"></label>' +
@@ -5451,7 +5573,6 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   /* ---------------- events ---------------- */
   function onFirstTouch() {
     unlockMediaOnce();
-    ensureAudio();
   }
 
   function bindEvents() {
@@ -5480,7 +5601,13 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       state.settings.sound = !state.settings.sound;
       saveLocal();
       updateSoundBtn();
-      if (state.settings.sound) { ensureAudio(); chime('start'); }
+      if (state.settings.sound) {
+        unlockMediaOnce();
+        chime('start');
+        toast('🔊 소리 켜짐 · 음성 클립 ' + clipStatus());
+      } else {
+        toast('🔇 소리 꺼짐');
+      }
       if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
     });
 
@@ -5916,6 +6043,17 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       if (hasAttr(btn, 'data-sync-disconnect')) { syncDisconnect(); return; }
       if (hasAttr(btn, 'data-sync-now')) { syncNow(); return; }
       if (hasAttr(btn, 'data-sync-copy-link')) { syncCopyLink(); return; }
+      if (hasAttr(btn, 'data-sound-test')) {
+        state.settings.sound = true;
+        saveLocal();
+        updateSoundBtn();
+        unlockMediaOnce();
+        chime('start');
+        var stPlayed = playClip('start_letsgo');
+        toast('🔊 소리 테스트 · 음성 클립 ' + clipStatus() + (stPlayed ? ' · 재생' : ' · 준비 중'));
+        if (settingsUI.open && settingsUI.tab === 'display') renderSettingsTab(true);
+        return;
+      }
       if (hasAttr(btn, 'data-night-toggle')) {
         if (isNightNow()) { state.ui.nightOverride = 'off'; nightPeekUntil = 0; }
         else { state.ui.nightOverride = 'on'; }
@@ -5947,7 +6085,9 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
       if (document.visibilityState === 'visible') { tick(true); if (sync.room) syncPull(false); }
     });
     document.addEventListener('touchstart', onFirstTouch, true);
+    document.addEventListener('touchend', onFirstTouch, true);
     document.addEventListener('mousedown', onFirstTouch, true);
+    document.addEventListener('click', onFirstTouch, true);
 
     window.addEventListener('storage', function (e) {
       if (e.key === STORAGE_KEY && e.newValue) {

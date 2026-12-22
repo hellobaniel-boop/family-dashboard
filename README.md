@@ -8,6 +8,7 @@
 - 기존 데이터 스키마와 Firebase 방 연결 유지. 서비스 워커 v13. iPad ES5 정적 검사 23/23 및 Node 회귀 검사 통과. 실제 구형 기기 및 운영 방 양방향 동기화는 미검증.
 - 2026-12-22 iPad 3(iOS 9.3.2) 멈춤 수정: strict 모드 `try` 블록 안 `function end()` 선언을 iOS 9.3.2 JavaScriptCore(WebKit 601.1.46)가 SyntaxError로 거부해 스크립트 전체가 실행되지 않던 문제(v1.4.0부터). `var end = function (...)` 함수식으로 변경하고, `<head>`에 ES5 `window.onerror` 오류 배너 안전망(별도 스크립트) 추가. 서비스 워커 v14, `check_ipad_es5.py`에 strict 블록 안 function 선언 검사 추가(26/26).
 - 2026-12-22 시작 음성·사운드 복구: V1.4.5의 `toggleStart()`가 보상 제한 시간 만료 시 조기 `return`해 `chime('start')`·MP3 시작 멘트(`voiceLine`)·타이머 시작까지 건너뛰던 회귀를 수정. 제한 시간이 지나도 [▶ 시작]·[▶ 바로 시작]에서 기존처럼 상승 3음 + 1단어 MP3 클립이 재생되고 타이머가 다시 돌며, 보상 포인트만 `FD.rewardDone`이 0P 처리(안내 토스트에 `(오늘 보상은 이미 끝났어)` 표시). 서비스 워커 v15.
+- 2026-12-22 iPad 3(iOS 9.3.2) 게임 음성 복구: 실기기에서 차임벨(`chime`, Web Audio API)은 정상이었고 18종 MP3(`HTMLAudioElement`)만 무음이던 문제. `ipad.app.js`의 MP3 재생을 차임벨과 같은 `AudioContext`의 Web Audio 경로로 전환 — 18클립을 `XMLHttpRequest(responseType='arraybuffer')` → `decodeAudioData(buf, ok, err)`(iOS 9 콜백 2인자) → `createBufferSource()` 로 디코딩·캐싱하고, 디코딩 전이면 디코딩 완료 즉시 이어 재생(pending). 첫 제스처마다 `ctx.resume()` + 무음 1샘플 `BufferSource` 로 오디오 잠금 해제, `touchend`/`click` 도 감지. 디코딩 완료 전·Web Audio 미지원 브라우저만 `<audio>` 폴백. `chime()`/`aNote()` 음색·타이밍은 그대로. 상단 `🔊 소리` 토글과 `설정 > 🎨 화면·소리 > 🔊 소리 테스트` 버튼이 디코딩된 클립 수(`n/18`)를 토스트로 표시. 서비스 워커 v16. `check_ipad_es5.py` 26/26 PASS, `test_start_voice.py` 93/93 PASS(iPad Web Audio `BufferSource` 재생 검증 추가).
 
 
 

@@ -71,6 +71,9 @@ SPY = r"""
   window.__clipPlays = [];
   window.__allVoices = [];
   window.__unlockPlays = [];
+  window.__unlockBufs = [];
+  window.__decodeOk = 0;
+  window.__decodeFail = 0;
   const fakeSynth = {
     speaking: false, pending: false, paused: false, onvoiceschanged: null,
     speak(u) {
@@ -101,6 +104,43 @@ SPY = r"""
         const o = orig.call(this);
         window.__oscHz.push(o);
         return o;
+      };
+    }
+    /* iPad ES5판: MP3 18종을 decodeAudioData → createBufferSource 로 재생 (iOS 9 HTMLAudio 차단 우회) */
+    if (AC && AC.prototype && AC.prototype.createBufferSource) {
+      const origBS = AC.prototype.createBufferSource;
+      AC.prototype.createBufferSource = function () {
+        const node = origBS.call(this);
+        try {
+          const origStart = node.start;
+          const origNote = node.noteOn;
+          const hooked = function () {
+            try {
+              const buf = node.buffer;
+              if (buf && buf.__fdKey) {
+                const file = buf.__fdKey + '.mp3';
+                window.__clipPlays.push({ file: file, at: performance.now(), via: 'webaudio' });
+                window.__allVoices.push({ kind: 'clip', file: file });
+              } else {
+                window.__unlockBufs.push({ at: performance.now() });
+              }
+            } catch (e) {}
+            return origStart.apply(node, arguments);
+          };
+          node.start = hooked;
+          if (origNote) {
+            node.noteOn = function () { return hooked.apply(node, arguments); };
+          }
+        } catch (e) {}
+        return node;
+      };
+    }
+    if (AC && AC.prototype && AC.prototype.decodeAudioData) {
+      const origDec = AC.prototype.decodeAudioData;
+      AC.prototype.decodeAudioData = function (ab, ok, err) {
+        const wrapOk = function (buf) { window.__decodeOk = (window.__decodeOk || 0) + 1; try { return ok && ok(buf); } catch (e) {} };
+        const wrapErr = function (e) { window.__decodeFail = (window.__decodeFail || 0) + 1; try { return err && err(e); } catch (x) {} };
+        try { return origDec.call(this, ab, wrapOk, wrapErr); } catch (e) { return origDec.call(this, ab); }
       };
     }
   } catch (e) {}
@@ -157,16 +197,32 @@ def spy(page):
       calls: window.__ttsCalls.slice(),
       hz: window.__oscHz.map(o => Math.round(o.frequency.value)),
       clips: window.__clipPlays.map(c => c.file),
+      clipSrc: window.__clipPlays.map(c => ({ file: c.file, via: c.via || 'audio' })),
       all: window.__allVoices.slice(),
-      unlock: window.__unlockPlays.length
+      unlock: window.__unlockPlays.length,
+      unlockBuf: window.__unlockBufs.length,
+      decodeOk: window.__decodeOk || 0,
+      decodeFail: window.__decodeFail || 0
     })""")
     for v in s['all']:
         VOICES_SEEN.append(v.get('text') if v.get('kind') == 'tts' else CLIP_TO_TEXT.get(v.get('file'), v.get('file')))
     return s
 
 
+def wait_decoded(page, n=18, timeout_ms=8000):
+    """iPad ES5판 Web Audio 디코딩 완료 카운트(__decodeOk) 대기."""
+    waited = 0
+    while waited < timeout_ms:
+        ok = page.evaluate("() => (window.__decodeOk || 0)")
+        if ok >= n:
+            return ok
+        page.wait_for_timeout(100)
+        waited += 100
+    return page.evaluate("() => (window.__decodeOk || 0)")
+
+
 def clear_spy(page):
-    page.evaluate("() => { window.__ttsCalls.length = 0; window.__oscHz.length = 0; window.__clipPlays.length = 0; window.__allVoices.length = 0; window.__unlockPlays.length = 0; }")
+    page.evaluate("() => { window.__ttsCalls.length = 0; window.__oscHz.length = 0; window.__clipPlays.length = 0; window.__allVoices.length = 0; window.__unlockPlays.length = 0; window.__unlockBufs.length = 0; }")
 
 
 def speaks_of(page):
@@ -245,7 +301,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v15'" in sw_txt, 'sw.js 캐시 VERSION v15')
+    check("const VERSION = 'v16'" in sw_txt, 'sw.js 캐시 VERSION v16')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re
@@ -610,12 +666,20 @@ with sync_playwright() as p:
     p8.wait_for_timeout(700)
     fix_random(p8)
     clear_spy(p8)
+    # 첫 터치: 화면 아무 곳이나 톡 → Web Audio unlock(무음 1샘플 BufferSource) + MP3 18종 디코딩 시작
+    p8.click('#clockDate')
+    dec_ok = wait_decoded(p8, 18)
+    s_un = p8.evaluate("() => ({ bufUnlock: window.__unlockBufs.length, decodeOk: window.__decodeOk || 0, decodeFail: window.__decodeFail || 0 })")
+    check(s_un['bufUnlock'] >= 1, 'ipad.html: 첫 터치에서 Web Audio 무음 1샘플 BufferSource 재생(unlock)', s_un)
+    check(s_un['decodeOk'] >= 18 and s_un['decodeFail'] == 0, 'ipad.html: MP3 18종 XHR arraybuffer → decodeAudioData(콜백) 디코딩 완료 18/18', s_un)
+    clear_spy(p8)
     start_click(p8, 'k1', 'k1r2')
     s_ip = spy(p8)
     v_ip = voice_of(p8)
     check(s_ip['clips'] == ['start_letsgo.mp3'] and s_ip['hz'] == [659, 880, 1319], 'ipad.html: [▶ 시작] 클릭 즉시 MP3 클립(레츠고!) + 상승 3음 효과음', '%s / %s' % (s_ip['clips'], s_ip['hz']))
+    check(s_ip['clipSrc'] and all(c['via'] == 'webaudio' for c in s_ip['clipSrc']), 'ipad.html: MP3 클립은 HTMLAudioElement 가 아니라 Web Audio BufferSource 로 재생', s_ip['clipSrc'])
     check(v_ip == ['레츠고!'], 'ipad.html: [▶ 시작] 1단어 시작 멘트', v_ip)
-    check(s_ip['unlock'] >= 18, 'ipad.html: 첫 터치에서 18개 MP3 클립 잠금 해제(unlockMediaOnce) 실행', s_ip['unlock'])
+    check(s_ip['unlock'] == 0, 'ipad.html: HTMLAudioElement 잠금 해제(<audio>.play) 미사용', s_ip['unlock'])
     # 30분 제한 시간 종료 후 다시 [▶ 시작]
     p8.clock.fast_forward(31 * 60 * 1000); p8.wait_for_timeout(300)
     clear_spy(p8)

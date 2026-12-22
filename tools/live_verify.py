@@ -110,7 +110,7 @@ with sync_playwright() as p:
     man = pg.evaluate("""async() => { const r = await fetch('./manifest.webmanifest'); const j = await r.json(); return [r.status, j.name, j.display, (j.icons||[]).length]; }""")
     check(man[0] == 200 and man[1] == '우리집 가족 대시보드' and man[2] == 'standalone', 'manifest 로드', str(man))
     sw_txt = urllib.request.urlopen(URL + 'sw.js', timeout=30).read().decode('utf-8')
-    check("const VERSION = 'v15'" in sw_txt, 'sw.js 캐시 VERSION v15', '')
+    check("const VERSION = 'v16'" in sw_txt, 'sw.js 캐시 VERSION v16', '')
 
     # 미션 체크 & ⭐
     k1 = pg.locator('.kidcol[data-kid="k1"]')
