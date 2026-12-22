@@ -34,7 +34,7 @@
 
   <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
 
-  <section class="supplies" id="suppliesPanel" aria-label="요일별 준비물"></section>
+  <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
 
   <main class="board" id="board" data-nk="2"></main>
 
@@ -66,6 +66,7 @@
       <button type="button" data-stab="mom">👩 엄마</button>
       <button type="button" data-stab="family">🏠 가족</button>
       <button type="button" data-stab="sync">🔄 동기화</button>
+      <button type="button" data-stab="lock">🔒 잠금·보안</button>
       <button type="button" data-stab="display">🎨 화면·소리</button>
     </nav>
     <div class="modal-body" id="settingsBody"></div>
@@ -107,6 +108,11 @@
       <button type="button" class="btn btn-primary" id="importApply">이 설정 불러오기</button>
     </div>
   </div>
+</div>
+
+<!-- 24h donguri clock activity detail popover -->
+<div class="dialpop" id="dialPop" hidden role="dialog" aria-label="활동 상세">
+  <div class="dp-card" id="dialPopCard"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

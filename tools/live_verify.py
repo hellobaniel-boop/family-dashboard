@@ -76,8 +76,8 @@ with sync_playwright() as p:
     wbox = pg.inner_text('#weatherBox').replace('\n', ' ')
     check(len(wx) >= 1 and wx[-1][0] == 200 and '°' in wbox and '최고' in wbox and '최저' in wbox, '라이브 Open-Meteo 실수신 + 날씨 표시', wbox + ' / ' + str(wx[:1]))
     check(pg.inner_text('#calloutText') == '둘째야, 책 읽어주기 할 시간이야!', '라이브 호명 배너', pg.inner_text('#calloutText'))
-    check(pg.locator('.kidcol').count() == 2 and pg.locator('.kdial svg').count() == 2 and pg.locator('.rt').count() == 8, '라이브 2컬럼·동그리 시계·루틴 8개')
-    check(pg.locator('#suppliesPanel').is_visible() and pg.locator('.sup-row').count() == 6 and pg.locator('.sup-cell.today').count() == 6 and pg.inner_text('.sup-title') == '🎒 요일별 준비물' and pg.locator('.sup-hint').count() == 0 and pg.locator('.sup-x').count() == 0 and pg.locator('.sup-addrow').count() == 0, '라이브 🎒 요일별 준비물 6줄·오늘(화) 강조·잔버튼 제거', pg.inner_text('[data-sup-toggle]'))
+    check(pg.locator('.kidcol').count() == 2 and pg.locator('.kdial svg').count() == 2 and pg.locator('.rt').count() == 8 and pg.locator('.dial-minnum').count() == 24 and pg.locator('.dial-hour').count() == 48, '라이브 2컬럼·확대 24h 동그리 시계(5분 숫자 24·시 48)·루틴 8개')
+    check(pg.locator('#suppliesPanel').is_visible() and pg.locator('.sup-row').count() == 6 and pg.locator('.sup-cell.today').count() == 6 and pg.inner_text('.sup-title') == '🎒 하루일정&준비물' and pg.locator('.sup-dayh').count() == 7 and pg.locator('.sup-summary .ss-item').count() == 2 and pg.locator('.sup-hint').count() == 0 and pg.locator('.sup-x').count() == 0 and pg.locator('.sup-addrow').count() == 0, '라이브 🎒 하루일정&준비물 6줄·7일(월~일)·오늘(화) 강조·오늘/내일 요약', pg.inner_text('[data-sup-toggle]'))
     check(pg.evaluate("(() => { const s = document.querySelector('#suppliesPanel').getBoundingClientRect(); const b = document.querySelector('#board').getBoundingClientRect(); return s.top >= 0 && s.bottom <= b.top + 1; })()"), '라이브 준비물 표가 아이 카드 위(아이들 보드 최상단)')
     check(pg.locator('.sup-row[data-kid="k1"] .sup-badge').count() == 3 and pg.locator('.sup-row[data-kid="k1"] .sup-badge').nth(2).inner_text() == '행사·메모', '라이브 첫째 3줄(복장·준비물·행사·메모)')
     sep = pg.evaluate("""(function () { var r = document.querySelector('.sup-row.kid-sep'); if (!r) return ['none']; var td = r.querySelector('.sup-cell'); var cs = getComputedStyle(td); return [document.querySelectorAll('.sup-row.kid-sep').length, cs.borderTopWidth, cs.borderTopColor]; })()""")
@@ -110,7 +110,7 @@ with sync_playwright() as p:
     man = pg.evaluate("""async() => { const r = await fetch('./manifest.webmanifest'); const j = await r.json(); return [r.status, j.name, j.display, (j.icons||[]).length]; }""")
     check(man[0] == 200 and man[1] == '우리집 가족 대시보드' and man[2] == 'standalone', 'manifest 로드', str(man))
     sw_txt = urllib.request.urlopen(URL + 'sw.js', timeout=30).read().decode('utf-8')
-    check("const VERSION = 'v7'" in sw_txt, 'sw.js 캐시 VERSION v7', '')
+    check("const VERSION = 'v8'" in sw_txt, 'sw.js 캐시 VERSION v8', '')
 
     # 미션 체크 & ⭐
     k1 = pg.locator('.kidcol[data-kid="k1"]')
@@ -173,7 +173,7 @@ with sync_playwright() as p:
     ipg.wait_for_timeout(1800)
     check('ipad.html' in ipg.url, '라이브 iPad iOS 9.3.2 UA → ipad.html 자동 이동', ipg.url)
     check(ipg.title() == '우리집 가족 대시보드 · 아이패드' and ipg.inner_text('#clockHM') == '10:35', '라이브 ipad.html 시계 10:35', ipg.title() + ' / ' + ipg.inner_text('#clockHM'))
-    check(ipg.locator('.kidcol').count() == 2 and ipg.locator('.sup-row.kid-sep').count() == 1, '라이브 ipad.html 2컬럼 · 준비물 구분선')
+    check(ipg.locator('.kidcol').count() == 2 and ipg.locator('.sup-row.kid-sep').count() == 1 and ipg.locator('.dial-minnum').count() == 24, '라이브 ipad.html 2컬럼 · 준비물 구분선 · V1.4 시계')
     ipg.screenshot(path=os.path.join(OUT, 'live_ipad3_1024.png'))
     print('  saved live_ipad3_1024.png')
     ictx.close()

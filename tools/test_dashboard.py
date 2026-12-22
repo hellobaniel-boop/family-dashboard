@@ -400,8 +400,8 @@ with sync_playwright() as p:
     # A 기기에서 내용 수정: 첫째 루틴 제목 하나 바꾸고 완료 1개
     pa.click('#btnSettings')
     pa.wait_for_timeout(300)
-    pa.locator('input[data-rf="title"][data-rid="k1r2"]').fill('수학 숙제')
-    pa.locator('input[data-rf="title"][data-rid="k1r2"]').dispatch_event('change')
+    pa.locator('input[data-pi="title"][data-pid="k1r2"]').fill('수학 숙제')
+    pa.locator('input[data-pi="title"][data-pid="k1r2"]').dispatch_event('change')
     pa.wait_for_timeout(200)
     pa.click('#settingsClose')
     pa.wait_for_timeout(200)
@@ -501,7 +501,7 @@ with sync_playwright() as p:
     CS.puts.clear()
     pc.reload(wait_until='networkidle')
     pc.wait_for_timeout(1600)
-    check(CS.store is not None and CS.store.get('v') == 1 and CS.store.get('by') == 'dev-A' and CS.store['data']['kids'][0]['name'] == '첫째', '첫 연결(원격 비어 있음) → 로컬 상태를 PUT 업로드 (v/rev/by/data)', str(CS.store.get('by')) if CS.store else 'None')
+    check(CS.store is not None and CS.store.get('v') == 2 and CS.store.get('by') == 'dev-A' and CS.store['data']['kids'][0]['name'] == '첫째', '첫 연결(원격 비어 있음) → 로컬 상태를 PUT 업로드 (v/rev/by/data)', str(CS.store.get('by')) if CS.store else 'None')
     check(isinstance(CS.store.get('rev'), int) and CS.store['rev'] > 0 and 'cloud' not in CS.store.get('data', {}), 'rev = ms 타임스탬프 · data 에 예전 cloud 설정 없음', CS.store.get('rev'))
     badge = pc.inner_text('#syncBadge').replace('\n', ' ')
     check('동기화됨' in badge, '상단 동기화 상태 배지 (☁️ 동기화됨 HH:MM)', badge)
@@ -570,15 +570,17 @@ with sync_playwright() as p:
     pd.click('#btnSettings'); pd.wait_for_timeout(200)
     pd.click('[data-sel-kid="k1"]'); pd.wait_for_timeout(200)
     # 루틴 추가/삭제
-    pd.click('[data-add-routine]'); pd.wait_for_timeout(200)
-    pd.click('[data-add-routine]'); pd.wait_for_timeout(200)
+    pd.click('[data-add-routine="day"]'); pd.wait_for_timeout(250)
+    # 같은 시간·제목 중복 등록은 막히므로(중복 방지) 첫 추가 루틴의 이름을 바꾼 뒤 하나 더 추가
+    pd.locator('.plan-ed[data-sec="day"] input[data-pi="title"]').last.fill('새 루틴 둘'); pd.locator('.plan-ed[data-sec="day"] input[data-pi="title"]').last.dispatch_event('change'); pd.wait_for_timeout(250)
+    pd.click('[data-add-routine="day"]'); pd.wait_for_timeout(250)
     n_after_add = pd.locator('.kidcol[data-kid="k1"] .rt').count()
     check(n_after_add == 6, '루틴 추가', n_after_add)
-    pd.locator('[data-del-routine]').last.click(); pd.wait_for_timeout(200)
+    pd.locator('[data-del-routine]').last.click(); pd.wait_for_timeout(250)
     check(pd.locator('.kidcol[data-kid="k1"] .rt').count() == 5, '루틴 삭제', pd.locator('.kidcol[data-kid="k1"] .rt').count())
     # 색상 변경
     pd.click('[data-set-color="lilac"]'); pd.wait_for_timeout(200)
-    check('#C9BCEB' in (pd.locator('.kidcol[data-kid="k1"]').get_attribute('style') or ''), '카드 색상 변경', pd.locator('.kidcol[data-kid="k1"]').get_attribute('style')[:40])
+    check('#C5B9E4' in (pd.locator('.kidcol[data-kid="k1"]').get_attribute('style') or ''), '카드 색상 변경', pd.locator('.kidcol[data-kid="k1"]').get_attribute('style')[:40])
     # 가족 탭: D-day 추가, 메모 변경
     pd.click('#settingsTabs button[data-stab="family"]'); pd.wait_for_timeout(200)
     pd.click('[data-add-dday]'); pd.wait_for_timeout(200)

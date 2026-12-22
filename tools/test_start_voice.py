@@ -200,7 +200,7 @@ def reset_row_clean(page, kid='k1', rid='k1r2'):
 
 def set_routine_min(page, rid, mins):
     page.click('#btnSettings'); page.wait_for_timeout(250)
-    inp = page.locator('input[data-rf="min"][data-rid="%s"]' % rid)
+    inp = page.locator('input[data-pi="min"][data-pid="%s"]' % rid)
     inp.fill(str(mins))
     inp.dispatch_event('change')
     page.wait_for_timeout(200)
@@ -249,7 +249,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v7'" in sw_txt, 'sw.js 캐시 VERSION v7')
+    check("const VERSION = 'v8'" in sw_txt, 'sw.js 캐시 VERSION v8')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re

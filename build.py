@@ -107,7 +107,7 @@ def read_src(name):
 def build_index():
     css = read_src("style.css")
     body = read_src("body.html")
-    js = read_src("app.js")
+    js = read_src("v14core.js") + "\n" + read_src("app.js")
     html = HEAD + css + TAIL + body + FOOT + js + END
     open(OUT, "w", encoding="utf-8").write(html)
     print("built", OUT, f"{len(html) / 1024:.1f} KB")
@@ -116,7 +116,7 @@ def build_index():
 def build_ipad():
     css = read_src("ipad.style.css")
     body = read_src("ipad.body.html")
-    js = read_src("ipad.app.js")
+    js = read_src("v14core.js") + "\n" + read_src("ipad.app.js")
     html = IPAD_HEAD + css + IPAD_TAIL + body + IPAD_FOOT + js + IPAD_END
     open(OUT_IPAD, "w", encoding="utf-8").write(html)
     print("built", OUT_IPAD, f"{len(html) / 1024:.1f} KB")

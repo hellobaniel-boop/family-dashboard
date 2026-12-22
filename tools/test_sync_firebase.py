@@ -149,7 +149,7 @@ with sync_playwright() as p:
     check('#room=' in A.url, '폰: #room 해시 유지 (홈 화면 바로가기·재방문 호환)', A.url[-46:])
     check(any(x.startswith('GET') for x in reqA) and any(x.startswith('PUT') for x in reqA), '폰: 방 코드 진입 → 실서버 GET(초기 확인) + PUT(로컬 업로드) 요청', len(reqA))
     rem = get_state()
-    ok = rem is not None and rem.get('v') == 1 and isinstance(rem.get('rev'), int) and rem.get('by') and isinstance(rem.get('data'), dict)
+    ok = rem is not None and rem.get('v') == 2 and isinstance(rem.get('rev'), int) and rem.get('by') and isinstance(rem.get('data'), dict)
     check(ok, '폰 첫 연결(원격 비어 있음) → 로컬 state 를 실서버에 PUT 업로드 (v·rev·by·data)', ('by=%s rev=%s' % (rem.get('by'), rem.get('rev'))) if rem else 'None')
     devA = A.evaluate("localStorage.getItem('fd_device_v1')")
     if ok:
@@ -267,6 +267,7 @@ with sync_playwright() as p:
     cur = get_state()
     ext2 = json.loads(json.dumps(cur))
     ext2['data']['supplies']['k1'][0]['mon'] = '원격에서바뀜'
+    ext2['data']['family']['memo'] = '병합메모6'
     ext2['rev'] = cur['rev'] + 500
     ext2['by'] = 'dev-external'
     req_http('PUT', STATE_URL, ext2)
@@ -280,9 +281,10 @@ with sync_playwright() as p:
     B.evaluate("document.activeElement && document.activeElement.blur()")
     B.wait_for_timeout(1600)
     mon_after = B.locator('.sup-row[data-kid="k1"]').nth(0).locator('.sup-cell[data-day="mon"]').inner_text()
-    check(mon_after == '원격에서바뀜' and state_of(B)['supplies']['k1'][0]['mon'] == '원격에서바뀜', 'blur 후 보류해 둔 원격 변경 반영', mon_after)
-    rem, el = wait_remote(lambda j: j['data']['supplies']['k1'][0].get('mon') == '원격에서바뀜', timeout=4)
-    check(rem is not None and rem['data']['supplies']['k1'][0].get('mon') == '원격에서바뀜', '실서버 최종값 유지 (원격에서바뀜)', rem['data']['supplies']['k1'][0].get('mon') if rem else None)
+    # V1.4 항목 단위 LWW: 같은 칸은 blur로 커밋된 이 기기 수정(더 최신)이 남고, 다른 칸(가족 메모)의 원격 변경은 함께 병합돼요
+    check(mon_after == '편집중입력' and state_of(B)['supplies']['k1'][0]['mon'] == '편집중입력' and state_of(B)['family']['memo'] == '병합메모6', 'blur 후 병합 (편집 칸은 최신 로컬 유지 · 다른 칸 원격 변경은 반영)', '%s / memo=%s' % (mon_after, state_of(B)['family']['memo']))
+    rem, el = wait_remote(lambda j: j['data']['supplies']['k1'][0].get('mon') == '편집중입력' and j['data']['family'].get('memo') == '병합메모6', timeout=4)
+    check(rem is not None and rem['data']['supplies']['k1'][0].get('mon') == '편집중입력' and rem['data']['family'].get('memo') == '병합메모6', '실서버 최종값 = 로컬 편집 + 원격 메모 병합', (rem['data']['supplies']['k1'][0].get('mon') + ' / ' + rem['data']['family'].get('memo')) if rem else None)
 
     # ============================================================ 7) 방 코드 없는 공개 방문자(요청 0건) + 설정 입력 연결/지금 동기화/해제
     print('\n=== 7) 방 코드 없는 공개 방문자 = 클라우드 요청 0건 · 설정에서 방 코드 입력 연결/해제 ===')
@@ -309,8 +311,8 @@ with sync_playwright() as p:
     check(C.evaluate("localStorage.getItem('fd_sync_room_v1')") == ROOM and len(reqC) >= 1, '설정에서 방 코드 입력 + [연결] → 실서버 GET 요청(원격 있음 → 덮어쓰기)', 'requests=%d' % len(reqC))
     check('연결됨' in C.inner_text('#syncStatus') and C.input_value('#syncRoomInput') == ROOM, '연결 후 상태 "연결됨" · 입력칸 유지', C.inner_text('#syncStatus')[:48])
     stC = state_of(C)
-    check(stC['supplies']['k1'][0]['mon'] == '원격에서바뀜' and stC['family']['memo'] == '자동폴링확인(6초)' and sum(1 for m in stC['momItems'] if m.get('done')) == 2,
-          '설정 연결 첫 GET → 원격 데이터로 덮어쓰기 (준비물·메모·엄마 일정)', 'mon=%s' % stC['supplies']['k1'][0]['mon'])
+    check(stC['supplies']['k1'][0]['mon'] == '편집중입력' and stC['family']['memo'] == '병합메모6' and sum(1 for m in stC['momItems'] if m.get('done')) == 2,
+          '설정 연결 첫 GET → 원격 데이터로 덮어쓰기 (준비물·메모·엄마 일정)', 'mon=%s memo=%s' % (stC['supplies']['k1'][0]['mon'], stC['family']['memo']))
     C.click('[data-sync-now]')
     C.wait_for_timeout(1600)
     check('동기화했어요' in C.inner_text('#toast') or '동기화하는 중' in C.inner_text('#toast'), '[지금 동기화] 버튼 동작', C.inner_text('#toast')[:40])
@@ -350,7 +352,7 @@ with sync_playwright() as p:
     D.wait_for_timeout(2800)
     check('ipad.html#room=' + ROOM in D.url, 'iOS 9 UA + #room 링크 → ipad.html 자동 이동 · 해시 유지', D.url[-58:])
     check(D.locator('#syncBadge').is_visible() and D.evaluate("localStorage.getItem('fd_sync_room_v1')") == ROOM, '자동 이동 후에도 방 코드로 바로 연결', (D.get_attribute('#syncBadge', 'title') or '')[:44])
-    check(state_of(D)['supplies']['k1'][0]['mon'] == '원격에서바뀜', 'iOS 9 호환판 첫 연결 GET → 원격 데이터 반영')
+    check(state_of(D)['supplies']['k1'][0]['mon'] == '편집중입력', 'iOS 9 호환판 첫 연결 GET → 원격 데이터 반영')
     ctxD.close()
 
     ctxA.close()

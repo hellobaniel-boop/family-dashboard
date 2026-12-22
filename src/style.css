@@ -8,8 +8,10 @@
 @font-face{font-family:'OwnglyphBerry';src:url('./fonts/OwnglyphBerryRyeowon.woff2') format('woff2');font-weight:400;font-display:swap}
 
 :root{
-  --cream:#FCF6E8; --card:#FBF4DF; --butter:#F6DA7F; --milk:#FFFDF7; --ink:#3B2D1F;
-  --ink2:#6B5A47; --ink3:#9C8A73; --line:rgba(59,45,31,.11); --line2:rgba(59,45,31,.06);
+  /* V1.4 컬러 가이드: 배경 #FCF6E8 · 메인 #1E3D2E · 강조 #F6DA7F · 첫째 #F2B8A6 · 둘째 #AED5C4 · 서브 #C5B9E4 */
+  --cream:#FCF6E8; --card:#FBF4DF; --butter:#F6DA7F; --milk:#FFFDF7; --ink:#1E3D2E;
+  --peach:#F2B8A6; --mint:#AED5C4; --lilac:#C5B9E4;
+  --ink2:#4C5C52; --ink3:#8A958C; --line:rgba(30,61,46,.12); --line2:rgba(30,61,46,.07);
   --shadow:0 12px 30px rgba(128,96,44,.10), 0 2px 6px rgba(128,96,44,.05);
   --shadow-sm:0 3px 10px rgba(128,96,44,.08);
   --font:'Pretendard','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
@@ -544,7 +546,7 @@ h1,h2,h3,p,ul{margin:0}
 .sup-input-lab{text-align:center}
 
 /* settings modal: 준비물 줄 편집 행 */
-.ed-row.sup-ed{display:grid; grid-template-columns:76px repeat(5, minmax(0,1fr)) 30px; gap:4px; align-items:center}
+.ed-row.sup-ed{display:grid; grid-template-columns:76px repeat(7, minmax(0,1fr)) 30px; gap:4px; align-items:center}
 .ed-row.sup-ed input{width:100%; min-width:0; padding:6px 4px; font-size:12px; text-align:center; border-radius:8px}
 .ed-row.sup-ed input[data-spf="label"]{text-align:left; font-weight:800; padding-left:7px}
 .ed-row.sup-ed .ed-del{width:30px; height:30px}
@@ -627,11 +629,11 @@ h1,h2,h3,p,ul{margin:0}
   .sup-lab .sup-badge{width:58px; font-size:9.5px; padding:2px 0; border-radius:6px}
   .sup-cell{font-size:12.5px; padding:0 4px}
   .sup-input{font-size:16px; height:24px}
-  .ed-row.sup-ed{grid-template-columns:repeat(5, minmax(0,1fr)) 30px; gap:4px}
+  .ed-row.sup-ed{grid-template-columns:repeat(4, minmax(0,1fr)) 30px; gap:4px}
   .ed-row.sup-ed input{font-size:12px; padding:6px 3px}
   .ed-row.sup-ed input[data-spf="label"]{grid-column:1 / span 5; grid-row:1}
-  .ed-row.sup-ed .ed-del{grid-column:6; grid-row:1}
-  .ed-row.sup-ed input:not([data-spf="label"]){grid-row:2}
+  .ed-row.sup-ed .ed-del{grid-column:5; grid-row:1}
+  .ed-row.sup-ed input:not([data-spf="label"]){grid-row:auto}
 }
 
 /* 좁은 가로(1024×768 등)는 조금 더 촘촘하게 */
@@ -791,4 +793,212 @@ h1,h2,h3,p,ul{margin:0}
   .kname{font-size:23px}
   .callout{min-height:34px; font-size:19px}
   .familybar{min-height:44px}
+}
+
+/* ============================================================
+   V1.4 — 24h 교육용 동그리 시계 · 하루일정&준비물 · 부모 PIN · 활동 상세
+   ============================================================ */
+.kdial-wrap{display:flex; flex-direction:column; align-items:center; gap:3px; flex:0 0 auto}
+.kdial{position:relative; width:156px; height:156px; flex:0 0 auto; cursor:default}
+.kdial svg{width:100%; height:100%; display:block; overflow:visible; -webkit-user-select:none; user-select:none}
+.kdial svg text{pointer-events:none; font-family:var(--font); -webkit-user-select:none; user-select:none}
+.dial-minnum{font-family:var(--font); font-weight:800; letter-spacing:-.03em}
+.dial-hour{font-size:10.8px; font-weight:700; fill:#1E3D2E; opacity:.85; letter-spacing:-.04em}
+.dial-hour.cur{opacity:1; font-weight:800; fill:#1E3D2E; paint-order:stroke; stroke:#F6DA7F; stroke-width:2.6px; stroke-linejoin:round}
+.dial-dot{transition:r .15s}
+.dial-dot.curmin{stroke:#1E3D2E; stroke-width:1.5px; fill:#1E3D2E}
+.dial-slice{cursor:pointer; transition:opacity .2s, filter .2s, stroke-width .15s; opacity:.92}
+.dial-slice:hover{opacity:1; filter:brightness(1.05)}
+.dial-slice.cur{stroke:#1E3D2E; stroke-width:2.6px; opacity:1; filter:drop-shadow(0 0 2px rgba(30,61,46,.35))}
+.dial-center{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:40%; height:40%; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; text-align:center}
+.dial-center .dial-time{font-family:var(--display); font-weight:400; font-size:20px; line-height:1; color:var(--ink); letter-spacing:.01em; font-variant-numeric:tabular-nums; white-space:nowrap; fill:none}
+.dial-sub{font-size:7.5px; font-weight:800; color:var(--ink3); letter-spacing:.12em; margin-top:1px; line-height:1}
+.dial-legend{display:flex; flex-wrap:wrap; justify-content:center; gap:0 8px; margin-top:1px; max-width:none; font-size:8.5px; font-weight:700; color:var(--ink2); line-height:1.25}
+.dl-role{display:inline-flex; align-items:center; gap:2px; white-space:nowrap}
+.dl-role b{display:inline-block; padding:0 3px; border-radius:4px; font-size:8.5px; font-weight:800}
+.dl-role .dl-min{background:#FBEBC2; color:#7A5A14}
+.dl-role .dl-hr{background:#DCEBE3; color:#1E3D2E}
+.dl-cat{display:inline-flex; align-items:center; gap:2px; white-space:nowrap}
+.dl-cat i{display:inline-block; width:6px; height:6px; border-radius:50%}
+
+.kmode{margin-left:auto; font-size:10px; font-weight:800; padding:1px 7px; border-radius:999px; background:rgba(30,61,46,.08); color:var(--ink2); white-space:nowrap}
+.know-next{font-size:12.5px; font-weight:800; color:var(--ink2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.know-next:empty{display:none}
+.know-mode{font-size:9.5px; font-weight:800; letter-spacing:.02em; padding:1px 6px; border-radius:999px; background:#DCEBE3; color:#1E3D2E; margin-left:3px}
+.ksec-count{margin-left:auto; font-size:11px; font-weight:800; color:var(--ink3)}
+.rt-cat{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:1px}
+.rt-link,.rt-ex,.rt-temp{margin-left:4px; font-size:11px; vertical-align:0}
+.rt.next{box-shadow:inset 3px 0 0 rgba(30,61,46,.22); background:rgba(30,61,46,.035); border-radius:9px; border-bottom-color:transparent}
+.rt.next .rt-title{font-weight:800}
+.rt.running{background:rgba(246,218,127,.28); border-radius:9px}
+
+/* 하루일정&준비물 */
+.mode-badge{margin-left:4px; padding:1px 7px; border-radius:999px; background:#DCEBE3; color:#1E3D2E; font-size:10px; font-weight:800; white-space:nowrap; line-height:1.5}
+.sup-summary{display:flex; gap:6px; margin-top:3px; min-width:0; flex:1 1 auto; justify-content:flex-end}
+.ss-item{flex:0 1 auto; max-width:50%; min-width:0; display:flex; align-items:center; gap:6px; padding:2px 8px; border-radius:9px; background:rgba(246,218,127,.30); border:1px solid rgba(201,154,46,.24); font-size:10.5px; font-weight:700; color:var(--ink2); white-space:nowrap; overflow:hidden}
+.ss-item.tom{background:rgba(197,185,228,.22); border-color:rgba(91,75,153,.18)}
+.ss-date{flex:0 0 auto}
+.ss-date b{font-weight:800; color:var(--ink); margin-right:2px}
+.ss-kids{display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden}
+.ss-kid{display:inline-flex; align-items:center; gap:3px; min-width:0; overflow:hidden}
+.ss-kid .ss-name{font-weight:800; color:var(--ink)}
+.ss-kid .ss-r small{font-weight:700; color:var(--ink3)}
+.ss-kid .ss-sup{color:#5B4B99; overflow:hidden; text-overflow:ellipsis}
+.ss-kid .ss-sup.none{color:var(--ink3); font-weight:600}
+.sup-cell{position:relative; text-align:left; white-space:nowrap; overflow:hidden; padding:0 3px}
+.sup-txt{display:inline-block; vertical-align:middle; max-width:calc(100% - 20px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sup-chk{display:inline-flex; vertical-align:middle; margin-right:3px; flex:0 0 auto; width:15px; height:15px; border-radius:50%; border:1.5px solid #C2BFAE; background:#FFFDF7; font-size:10px; font-weight:800; line-height:1; color:transparent; align-items:center; justify-content:center; padding:0}
+.sup-chk.on{background:#1E3D2E; border-color:#1E3D2E; color:#FFF4D6}
+.sup-cell.checked .sup-txt{color:var(--ink3); text-decoration:line-through; text-decoration-thickness:1.2px}
+.sup-cell.linked .sup-chk{border-style:dashed; border-color:#6B57AB}
+.sup-cell.linked .sup-chk.on{background:#6B57AB; border-color:#6B57AB; color:#fff}
+.sup-cell.linked::after{content:''; position:absolute; right:2px; top:2px; width:4px; height:4px; border-radius:50%; background:#6B57AB; pointer-events:none}
+
+/* 24h 시계 활동 상세 팝오버 */
+.dialpop{position:fixed; inset:0; z-index:960; display:flex; align-items:flex-end; justify-content:center; padding:14px; background:rgba(30,61,46,.28)}
+.dp-card{width:min(430px, 100%); display:flex; flex-direction:column; gap:7px; background:var(--milk); border-radius:22px; padding:14px 16px 13px; box-shadow:0 18px 50px rgba(30,61,46,.28); animation:dpUp .22s ease}
+@keyframes dpUp{0%{transform:translateY(14px); opacity:0} 100%{transform:translateY(0); opacity:1}}
+.dp-head{display:flex; align-items:center; gap:6px}
+.dp-av{font-size:21px; line-height:1}
+.dp-kid{font-family:var(--display); font-size:20px; color:var(--ink)}
+.dp-cat{padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:800}
+.dp-close{margin-left:auto; width:32px; height:32px; border-radius:50%; background:var(--card); border:1px solid var(--line); font-weight:700}
+.dp-title{font-family:var(--display); font-weight:400; font-size:31px; line-height:1.12; color:var(--ink); word-break:keep-all}
+.dp-rows{display:flex; flex-direction:column; gap:4px}
+.dp-rows>div{display:flex; gap:8px; font-size:13.5px; align-items:baseline}
+.dp-rows span{flex:0 0 40px; color:var(--ink3); font-weight:700}
+.dp-rows b{font-weight:800; color:var(--ink)}
+.dp-btns{display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; margin-top:4px}
+.dp-btns .btn{padding:10px 14px}
+
+/* 🔒 PIN 잠금 · 보안 탭 · 설정 편집 */
+.settings-tabs.locked{display:none}
+.pin-gate{display:flex; flex-direction:column; align-items:center; gap:8px; padding:20px 10px 12px; max-width:360px; margin:0 auto}
+.pin-ico{font-size:42px; line-height:1}
+.pin-title{font-family:var(--display); font-weight:400; font-size:25px; text-align:center; color:var(--ink)}
+.pin-dots{display:flex; gap:11px; margin:4px 0 6px}
+.pin-dots i{display:block; width:17px; height:17px; border-radius:50%; border:2px solid #B8C6BC; background:#fff}
+.pin-dots i.on{background:var(--ink); border-color:var(--ink)}
+.pin-pad{display:grid; grid-template-columns:repeat(3, 70px); gap:8px}
+.pin-key{height:54px; border-radius:16px; background:var(--card); border:1px solid var(--line); font-size:23px; font-weight:800; color:var(--ink)}
+.pin-key:active{transform:scale(.96); background:#FBF1D6}
+.pin-key.fn{font-size:13px; font-weight:800; color:var(--ink2)}
+.pin-help-btn{font-size:12.5px; font-weight:700; color:var(--ink2); text-decoration:underline; padding:5px}
+.pin-help{font-size:12px; font-weight:600; color:var(--ink2); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; line-height:1.55}
+.pin-note{font-size:11.5px; color:var(--ink3); font-weight:600; text-align:center; line-height:1.45}
+.pin-form{display:flex; flex-direction:column; gap:6px}
+.pin-form .fld input{padding:9px 10px; border-radius:11px; border:1px solid var(--line); background:#fff; font-size:16px; letter-spacing:.25em; font-weight:800}
+.plan-ed{flex-wrap:wrap}
+.plan-ed input[type=time]{width:92px}
+.plan-ed input[type=text]{flex:1 1 110px; width:auto}
+.plan-ed select{padding:6px 5px; border-radius:9px; border:1px solid var(--line); background:#fff; font-size:12px; font-weight:700; color:var(--ink); flex:0 0 auto}
+.plan-ed select.pi-link{max-width:112px}
+.ex-ed{flex-wrap:wrap; gap:4px; background:var(--card); border-radius:12px; padding:4px 6px}
+.ex-ed.skipped .ex-name{text-decoration:line-through; opacity:.5}
+.ex-ed.skipped input[type=time], .ex-ed.skipped input[type=text]{opacity:.45}
+.ex-skip{display:inline-flex; align-items:center; gap:3px; font-size:12px; font-weight:800; color:#9C4738; flex:0 0 auto}
+.ex-skip input{width:16px; height:16px; accent-color:#C2553B}
+.ex-name{font-size:12.5px; font-weight:800; color:var(--ink); flex:1 1 70px; min-width:60px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ex-ed input[type=time]{width:86px}
+.ex-ed input[type=text]{flex:1 1 90px; width:auto}
+.ex-clear{background:#EEF0F7; color:#5B4B99}
+.day-chips .mday{min-width:36px; justify-content:center; padding:6px 9px}
+.mode-chips .mode-chip.on{background:var(--ink); border-color:transparent; color:#FFF4D6}
+.panel code{font-family:ui-monospace, Menlo, monospace; font-size:11.5px; background:#fff; border:1px solid var(--line); border-radius:5px; padding:0 3px}
+
+/* V1.4 레이아웃: 거실 아이패드 가로(1024×768) 최우선 — 시계 확대 */
+@media (orientation: landscape) and (min-width: 900px){
+  .kdial{width:140px; height:140px}
+  .kdial .dial-time{font-size:18px}
+  .know{min-height:148px; gap:12px; margin-top:2px; align-items:center}
+  .know-title{font-size:25px}
+  .know-sub{font-size:12px}
+  .know-next{font-size:12px}
+  .sup-summary{font-size:10px; margin-top:0}
+  .dial-legend{font-size:8.5px; gap:0 7px}
+  .clock-hm{font-size:40px}
+  .clock-sec{font-size:19px}
+  .topbar{min-height:44px; gap:10px}
+  .callout{min-height:26px; padding:1px 10px; font-size:16.5px}
+  .kavatar{width:36px; height:36px; font-size:20px}
+  .kname{font-size:21px}
+  .sup-table tbody th, .sup-table tbody td{height:24px}
+  .sup-scroll{max-height:calc(6 * 24px + 18px)}
+  .rt{min-height:35px; height:35px; padding:0 3px 0 9px}
+  .rt-title{font-size:15px}
+  .ksec-head{margin:2px 1px 1px}
+  .ksec-head h3{font-size:16.5px}
+}
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
+  .kdial{width:138px; height:138px}
+  .kdial .dial-time{font-size:17.5px}
+  .dial-sub{font-size:6.5px}
+  .dial-legend{font-size:7.8px; gap:0 5px; margin-top:0}
+  .dl-role b{font-size:7.8px; padding:0 2px}
+  .dl-cat i{width:5px; height:5px}
+  .know{min-height:140px; gap:10px; margin-top:2px}
+  .know-title{font-size:23px}
+  .know-sub{font-size:10.5px}
+  .know-next{font-size:10.5px}
+  .ksec-head{margin:2px 1px 1px}
+  .ksec-head h3{font-size:15.5px}
+  .rt{min-height:33px; height:33px}
+  .rt-time{font-size:13px}
+  .rt-title{font-size:14px}
+  .rt-start{width:58px; flex-basis:58px; height:25px}
+  .rt-done{width:52px; flex-basis:52px; height:25px}
+  .sup-table thead th{height:16px}
+  .sup-table tbody th, .sup-table tbody td{height:23px}
+  .sup-scroll{max-height:calc(6 * 23px + 18px)}
+  .supplies{padding:3px 11px 4px}
+  .kidcol{padding:6px 11px 4px}
+  .khead{gap:6px}
+  .kavatar{width:34px; height:34px; font-size:19px}
+  .kname{font-size:20px}
+  .kstats{font-size:11px}
+  .kprog{margin-top:4px}
+  .klists{margin-top:2px}
+  .slist{margin:2px 0 1px}
+}
+@media (orientation: portrait) and (min-width: 600px){
+  .kdial{width:200px; height:200px}
+  .kdial .dial-time{font-size:25px}
+  .dial-sub{font-size:9px}
+  .dial-legend{font-size:10px}
+  .know{min-height:214px; gap:14px}
+  .know-title{font-size:35px}
+  .sup-title{font-size:19px}
+  .ss-item{font-size:11.5px}
+}
+@media (max-width: 899px), (orientation: portrait){
+  .kdial{width:124px; height:124px}
+  .kdial .dial-time{font-size:16px}
+  .dial-sub{font-size:6.5px}
+  .dial-legend{font-size:7.5px; gap:0 4px}
+  .know{min-height:130px; gap:10px; margin-top:2px}
+  .know-title{font-size:24px}
+  .know-sub{font-size:11px}
+  .know-next{font-size:11px}
+  .sup-title{font-size:15px}
+  .sup-table{min-width:560px}
+  .sup-table tbody th, .sup-table tbody td{height:23px}
+  .sup-scroll{max-height:calc(6 * 23px + 19px)}
+  .sup-summary{flex-direction:column; gap:2px; margin-top:2px; flex:1 1 100%; order:5; justify-content:flex-start}
+  .ss-item{flex:1 1 auto; max-width:100%; padding:1px 6px; font-size:9.5px}
+  .ss-kid .ss-sup{max-width:150px}
+  .sup-head{flex-wrap:wrap; min-height:0}
+  .sup-head .sup-toggle{margin-left:auto}
+}
+
+/* 768×1024 세로 태블릿: 폰 규칙 뒤에서도 큰 시계 유지 */
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 899px){
+  .kdial{width:196px; height:196px}
+  .kdial .dial-time{font-size:25px}
+  .dial-sub{font-size:9px}
+  .dial-legend{font-size:10px; gap:0 7px}
+  .know{min-height:210px; gap:14px}
+  .know-title{font-size:35px}
+  .sup-table tbody th, .sup-table tbody td{height:26px}
+  .sup-scroll{max-height:calc(6 * 26px + 21px)}
+  .ss-item{font-size:11px; padding:2px 8px}
 }
