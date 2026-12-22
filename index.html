@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리집 가족 대시보드 · @twoai_mom</title>
-<meta name="description" content="거실 태블릿에 상시 띄워 두는 우리집 가족 대시보드. 아이별 하루 동그리 시계, 루틴 타이머·완료 ⭐ 적립, 오늘 일정·동선, 남양주 다산동 실시간 날씨, 야간 수면 시계, 화면 꺼짐 방지까지 한 화면에.">
+<meta name="description" content="거실 태블릿에 상시 띄워 두는 우리집 가족 대시보드. 아이별 하루 동그리 시계, 루틴 타이머·완료 ⭐ 적립, 오늘 일정·동선, 👩 엄마 일정 차임벨·음성·팝업 알림과 .ics 내보내기, 남양주 다산동 실시간 날씨, 야간 수면 시계, 화면 꺼짐 방지까지 한 화면에.">
 <meta name="theme-color" content="#FCF6E8">
 <meta name="apple-mobile-web-app-title" content="우리집 대시보드">
 <meta name="application-name" content="우리집 대시보드">
@@ -264,6 +264,89 @@ h1,h2,h3,p,ul{margin:0}
 .fp-btn{width:100%; padding:13px; border-radius:16px; background:var(--butter); font-weight:800; font-size:15px; color:var(--ink); box-shadow:var(--shadow-sm)}
 .fp-tip{font-size:12.5px; color:var(--ink3); text-align:center; font-weight:600; padding:0 6px}
 
+/* ---------- mode bar (landscape · 아이들 보드 ↔ 엄마 일정) ---------- */
+.modebar{flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; margin-top:-3px}
+.modeseg{display:inline-flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow-sm)}
+.modebtn{padding:5px 14px; border-radius:999px; font-size:13.5px; font-weight:800; color:var(--ink2); white-space:nowrap; transition:background .15s, color .15s}
+.modebtn:hover{color:var(--ink)}
+.modebtn.on{background:var(--butter); color:var(--ink); box-shadow:0 1px 4px rgba(128,96,44,.14)}
+
+/* ---------- 👩 엄마 일정 panel ---------- */
+.mompanel{display:none; flex:1 1 auto; min-height:0; flex-direction:column; gap:10px; overflow-y:auto; padding-bottom:6px; scrollbar-width:none}
+.mompanel::-webkit-scrollbar{display:none}
+.mompanel.show{display:flex}
+#app.mom-active .board, #app.mom-active .familybar{display:none}
+.mom-head{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:9px 14px; flex-wrap:wrap; background:var(--milk); border:1.5px solid var(--line); border-radius:20px; padding:11px 15px; box-shadow:var(--shadow-sm)}
+.mom-headline{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; min-width:0}
+.mom-title{font-family:var(--display); font-weight:400; font-size:27px; line-height:1.1; color:var(--ink); white-space:nowrap}
+.mom-sum{display:inline-flex; align-items:center; padding:3px 11px; border-radius:999px; background:var(--butter); font-size:13px; font-weight:800; color:var(--ink); white-space:nowrap}
+.mom-date{font-size:12.5px; font-weight:700; color:var(--ink3); white-space:nowrap}
+.mom-actions{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.mbtn{display:inline-flex; align-items:center; gap:5px; padding:8px 12px; border-radius:12px; background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:800; color:var(--ink2); white-space:nowrap; box-shadow:0 2px 6px rgba(128,96,44,.05); transition:background .15s, transform .08s}
+.mbtn:hover{background:#FFF6DF}
+.mbtn:active{transform:scale(.97)}
+.mbtn.primary{background:var(--butter); border-color:transparent; color:var(--ink)}
+.mbtn.mperm.granted{background:#E7F3E4; border-color:#BCD8B8; color:#2F5E3B}
+.mbtn.mperm.denied{background:#FAEBE4; border-color:#EFD3C8; color:#9C4733}
+.mbtn.mperm.unsupported{background:#F3EEE4; color:var(--ink3)}
+.mom-card{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; background:linear-gradient(180deg, rgba(244,183,159,.20) 0%, rgba(251,244,223,.9) 46%, var(--milk) 100%); border:1.5px solid rgba(244,183,159,.65); border-radius:22px; padding:12px 14px 10px; box-shadow:var(--shadow); overflow:hidden}
+.momlist{list-style:none; padding:0; display:flex; flex-direction:column; gap:6px; overflow-y:auto; min-height:0; flex:1 1 auto; scrollbar-width:none}
+.momlist::-webkit-scrollbar{display:none}
+.mrow{position:relative; display:flex; align-items:center; gap:9px; background:var(--milk); border:1.5px solid transparent; border-radius:15px; padding:8px 10px 8px 13px; min-height:56px; box-shadow:0 2px 6px rgba(128,96,44,.05); transition:border-color .15s, background .15s, opacity .2s}
+.mr-time{flex:0 0 auto; min-width:48px; font-size:16px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums}
+.mr-cat{flex:0 0 auto; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:800; color:var(--ink); white-space:nowrap}
+.mr-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px}
+.mr-title{font-size:16px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mr-note{font-size:11.5px; font-weight:600; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mr-remind{flex:0 0 auto; display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; background:#FBEFC8; border:1px solid rgba(201,154,46,.32); font-size:12px; font-weight:800; color:#7A5A14; white-space:nowrap}
+.mr-btns{flex:0 0 auto; display:flex; align-items:center; gap:4px}
+.mr-done{padding:7px 11px; border-radius:10px; background:#FBE4D8; border:1px solid rgba(59,45,31,.08); font-size:12.5px; font-weight:800; color:#7A452F; white-space:nowrap}
+.mr-done:hover{background:#F8D5C4}
+.mr-edit,.mr-del{width:32px; height:32px; border-radius:9px; display:grid; place-items:center; font-size:13px; font-weight:800; border:1px solid var(--line); background:var(--card)}
+.mr-edit{background:#F3EEE4}
+.mr-del{background:#F9E9E2; color:#A5503B}
+.mr-del:hover{background:#F4D8CE}
+.mrow.done{opacity:.55}
+.mrow.done .mr-title{text-decoration:line-through; text-decoration-thickness:1.5px; text-decoration-color:rgba(59,45,31,.42)}
+.mrow.done .mr-done{background:var(--ink); color:#FFF4D6; border-color:var(--ink)}
+.mrow.past, .mrow.offday{opacity:.5}
+.mrow.next{background:#fff; border-color:rgba(244,183,159,.95); box-shadow:0 3px 10px rgba(128,96,44,.10)}
+.mrow.next::before{content:""; position:absolute; left:0; top:10px; bottom:10px; width:4px; border-radius:0 4px 4px 0; background:#E8946F}
+.mrow.next.imminent{border-color:#D9774E}
+.mom-empty{padding:18px 8px; text-align:center; font-size:14px; font-weight:600; color:var(--ink2)}
+.mom-tip{flex:0 0 auto; font-size:12.5px; font-weight:600; color:var(--ink2); line-height:1.5; padding:0 3px}
+.mom-edit-card{width:min(560px, 100%)}
+.mom-quick .kchip, .mom-days .kchip{padding:6px 11px; font-size:12.5px}
+.mom-days .mday{min-width:36px; justify-content:center; padding:6px 8px}
+.mom-edit-desc{font-size:13px; font-weight:800; color:#7A5A14; background:#FBF1CF; border:1px solid rgba(201,154,46,.3); border-radius:11px; padding:8px 11px}
+.ed-row select{padding:7px 6px; border-radius:10px; border:1px solid var(--line); background:#fff; font-size:13px; font-weight:600; color:var(--ink); outline:none; flex:0 0 auto}
+.ed-row.mom-ed{flex-wrap:wrap}
+.ed-row.mom-ed input[type=text]{flex:1 1 130px; width:auto}
+.ed-row.mom-ed input[type=time]{width:96px}
+.ed-row.mom-ed .mom-ed-note{flex:1 1 100%; width:auto}
+
+/* family bar: 엄마 다음 일정 한 줄 프리뷰 */
+.fb-mom{flex:0 1 auto; max-width:36%; display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; background:linear-gradient(135deg,#FBF0C2,#F8E0A0); border:1px solid rgba(201,154,46,.35); font-size:13px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; box-shadow:0 2px 6px rgba(128,96,44,.07)}
+.fb-mom:hover{filter:brightness(1.03)}
+.fb-mom-lbl{flex:0 0 auto}
+.fb-mom-txt{overflow:hidden; text-overflow:ellipsis}
+.familybar .fb-memo{flex:1 1 120px}
+.familybar .fb-days{flex:0 1 auto; max-width:46%}
+
+/* ---------- mom alert popup (non-blocking top card) ---------- */
+.momalert{position:fixed; left:50%; top:12px; transform:translateX(-50%); z-index:1150; width:min(560px, calc(100vw - 20px)); pointer-events:none}
+.ma-card{pointer-events:auto; display:flex; flex-direction:column; gap:4px; padding:13px 17px 12px; border-radius:22px; border:1.5px solid rgba(201,154,46,.55); background:linear-gradient(160deg,#FFFCF2 0%,#FCEFCB 100%); box-shadow:0 18px 46px rgba(90,60,20,.28), 0 3px 10px rgba(90,60,20,.12); animation:maDrop .38s cubic-bezier(.2,.9,.3,1.04)}
+@keyframes maDrop{0%{transform:translateY(-20px); opacity:0} 100%{transform:translateY(0); opacity:1}}
+.ma-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.ma-badge{display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; background:var(--butter); font-size:12px; font-weight:800; color:var(--ink)}
+.ma-prev{padding:1px 6px; border-radius:999px; background:var(--ink); color:#FFF4D6; font-size:10.5px; font-weight:800; margin-left:4px}
+.ma-cat{padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:800; color:var(--ink); background:#F4B79F}
+.ma-title{font-family:var(--display); font-weight:400; font-size:32px; line-height:1.14; color:var(--ink); word-break:keep-all}
+.ma-sub{font-size:15px; font-weight:800; color:var(--ink2); line-height:1.4; word-break:keep-all}
+.ma-note{font-size:13px; font-weight:600; color:var(--ink2)}
+.ma-btns{display:flex; justify-content:flex-end; gap:7px; margin-top:6px; flex-wrap:wrap}
+.ma-btns .btn{padding:9px 14px}
+
 /* ---------- portrait layout (phone & portrait tablet) ---------- */
 @media (max-width: 899px), (orientation: portrait){
   #app{padding:8px 10px 10px; gap:6px}
@@ -289,6 +372,23 @@ h1,h2,h3,p,ul{margin:0}
   .kidcol{display:none !important}
   .kidcol.active{display:flex !important}
   #app.fam-active .board{display:none}
+  .modebar{display:none}
+  .mompanel{gap:8px}
+  .mom-head{padding:10px 12px; gap:8px; border-radius:18px}
+  .mom-title{font-size:23px}
+  .mom-sum{font-size:12px; padding:2px 9px}
+  .mom-actions{gap:5px}
+  .mbtn{padding:8px 10px; font-size:12px; border-radius:11px}
+  .mom-card{padding:10px 10px 8px; border-radius:18px}
+  .mrow{flex-wrap:wrap; gap:5px 7px; padding:9px 9px 9px 11px; min-height:0}
+  .mr-time{font-size:15px; min-width:42px}
+  .mr-main{flex:1 1 110px}
+  .mr-title{font-size:15px}
+  .mr-btns{margin-left:auto}
+  .mr-done{padding:8px 11px}
+  .ma-title{font-size:26px}
+  .ma-sub{font-size:14px}
+  .momalert{top:8px; width:calc(100vw - 16px)}
   .familybar{display:none}
   .familypanel.show{display:flex}
   .kavatar{width:44px; height:44px; font-size:24px}
@@ -555,11 +655,20 @@ h1,h2,h3,p,ul{margin:0}
     <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
   </div>
 
+  <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
+    <div class="modeseg">
+      <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true">👶 아이들 보드</button>
+      <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false">👩 엄마 일정</button>
+    </div>
+  </div>
+
   <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
 
   <main class="board" id="board" data-nk="2"></main>
 
   <section class="familypanel" id="familyPanel"></section>
+
+  <section class="mompanel" id="momPanel" hidden></section>
 
   <footer class="familybar" id="familyBar"></footer>
 </div>
@@ -582,11 +691,37 @@ h1,h2,h3,p,ul{margin:0}
     </header>
     <nav class="settings-tabs" id="settingsTabs" aria-label="설정 구역">
       <button type="button" data-stab="kids" class="on">👧 아이·루틴</button>
+      <button type="button" data-stab="mom">👩 엄마</button>
       <button type="button" data-stab="family">🏠 가족</button>
       <button type="button" data-stab="sync">🔄 동기화</button>
       <button type="button" data-stab="display">🎨 화면·소리</button>
     </nav>
     <div class="modal-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- mom schedule add/edit -->
+<div class="modal" id="momEditModal" hidden>
+  <div class="modal-card mom-edit-card" role="dialog" aria-modal="true" aria-labelledby="momEditTitle">
+    <header class="modal-head">
+      <h2 id="momEditTitle">👩 엄마 일정 추가</h2>
+      <button class="modal-close" id="momEditClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body" id="momEditBody"></div>
+  </div>
+</div>
+
+<!-- mom alert popup card (non-blocking top card) -->
+<div class="momalert" id="momAlert" hidden role="alertdialog" aria-live="assertive" aria-label="엄마 일정 알림">
+  <div class="ma-card">
+    <div class="ma-top"><span class="ma-badge" id="momAlertBadge">🔔 엄마 일정 알림</span><span class="ma-cat" id="momAlertCat">하원</span></div>
+    <p class="ma-title" id="momAlertTitle">하원 시간</p>
+    <p class="ma-sub" id="momAlertSub">15:30 · 30분 전이에요! 슬슬 준비해 볼까요?</p>
+    <p class="ma-note" id="momAlertNote" hidden></p>
+    <div class="ma-btns">
+      <button type="button" class="btn btn-soft" id="momAlertSnooze">⏰ 5분 뒤 다시 알림</button>
+      <button type="button" class="btn btn-primary" id="momAlertOk">✅ 확인</button>
+    </div>
   </div>
 </div>
 
@@ -603,6 +738,7 @@ h1,h2,h3,p,ul{margin:0}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 
 <script src="./vendor/qrcode.js"></script>
 <script>
@@ -621,7 +757,10 @@ h1,h2,h3,p,ul{margin:0}
   const STORAGE_KEY = 'fd_state_v1';
   const WEATHER_KEY = 'fd_weather_v1';
   const DEVICE_KEY = 'fd_device_v1';
-  const APP_VERSION = '1.0.0';
+  const MOM_ALERT_KEY = 'fd_mom_alerts_v1';
+  const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
+  const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
+  const APP_VERSION = '1.1.0';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -679,59 +818,37 @@ h1,h2,h3,p,ul{margin:0}
     return n + josa(n);
   }
 
-  /* 게임 미션 톤 음성 멘트 · 시작 멘트는 직전 것과 겹치지 않게 랜덤 순환 */
-  const START_LINES = [
-    '{who}, {title} 미션 시작! {min}분 레츠고!',
-    '{who}, {title} 챌린지 스타트! 준비, 출발!',
-    '{who}, {title} 미션 오픈! 클리어하러 가자!',
-    '{who}, {title} 타임! {min}분 화이팅, 레츠고!'
-  ];
+  /* 게임 미션 톤 1단어 음성 멘트 (이름·호칭 없이 짧게 · 직전과 겹치지 않게 랜덤 순환) */
+  const START_LINES = ['레츠고!', '스타트!', '출발!', '고!'];
   const START_LINE_KEY = 'fd_start_line_v1';
   let lastStartLineIdx = -1;
   try {
     const v = parseInt(localStorage.getItem(START_LINE_KEY), 10);
     if (v >= 0 && v < START_LINES.length) lastStartLineIdx = v;
   } catch (e) {}
-  function fillLine(tpl, kid, r) {
-    return tpl
-      .replace('{who}', voc(kid))
-      .replace('{title}', String(r.title || '루틴'))
-      .replace('{min}', String(+r.min || 10));
-  }
-  function nextStartLine(kid, r) {
+  function nextStartLine() {
     const pool = [];
     for (let i = 0; i < START_LINES.length; i++) if (i !== lastStartLineIdx) pool.push(i);
     const idx = pool[Math.floor(Math.random() * pool.length)];
     lastStartLineIdx = idx;
     try { localStorage.setItem(START_LINE_KEY, String(idx)); } catch (e) {}
-    return fillLine(START_LINES[idx], kid, r);
+    return START_LINES[idx];
   }
-  function resumeLine(kid, r) {
-    return String(r.title || '루틴') + ' 미션 다시 출발! 레츠고!';
+  function resumeLine() {
+    return '다시 출발!';
   }
-  function clearLine(kid, r) {
-    return voc(kid) + ', ' + String(r.title || '루틴') + ' 미션 클리어! 완전 잘했어!';
-  }
-  /* 5분 경과 응원 · 1분 남음 마지막 스퍼트 (같은 틱에 겹치면 1분 남음 우선) */
-  const CHEER5_LINES = [
-    '{who}, 조금만 더 힘내! {left}분 남았어!',
-    '{who}, 시간이 얼마 안 남았어! 허리업!',
-    '{who}, 멋지게 달리고 있어! 끝까지 화이팅!'
-  ];
-  const SPRINT1_LINES = [
-    '{who}, 1분 남았어! 마지막 스퍼트, 허리업!',
-    '{who}, 시간이 얼마 안 남았어! 거의 다 왔어!'
-  ];
-  /* 완료 칭찬 (남은 미션이 있을 때는 랜덤 3종, 오늘 전부 클리어하면 한 문장) */
-  const DONE_NEXT_LINES = [
-    '{who}, 잘했어! {pts}점 획득! 다음 미션도 도전해 봐!',
-    '{who}, 우와 미션 클리어! {pts}점 획득! 다음 미션도 레츠고!',
-    '{who}, 최고야! {pts}점 획득! 이제 다음 미션 가보자!'
-  ];
-  const DONE_ALL_LINE = '{who}, 대박! {pts}점 획득! 오늘 미션 전부 클리어! 완전 멋져!';
+  /* 종료 · 5분 경과 응원 · 1분 남음 마지막 스퍼트 (같은 틱에 겹치면 1분 남음 우선) */
+  const TIMER_END_LINES = ['타임업!', '끝!'];
+  const CHEER5_LINES = ['허리업!', '힘내!'];
+  const SPRINT1_LINES = ['스퍼트!', '허리업!'];
+  /* 완료 칭찬 (남은 미션이 있으면 3종, 오늘 전부 클리어하면 2종) */
+  const DONE_NEXT_LINES = ['클리어!', '굿!', '최고!'];
+  const DONE_ALL_LINES = ['퍼펙트!', '올클리어!'];
   let lastCheer5Idx = -1;
   let lastSprint1Idx = -1;
   let lastDoneNextIdx = -1;
+  let lastDoneAllIdx = -1;
+  let lastEndIdx = -1;
   function pickIdx(len, last) {
     if (len <= 1) return 0;
     const pool = [];
@@ -743,22 +860,29 @@ h1,h2,h3,p,ul{margin:0}
     let text;
     if (kind === 'sprint') {
       const i = pickIdx(SPRINT1_LINES.length, lastSprint1Idx); lastSprint1Idx = i;
-      text = SPRINT1_LINES[i].replace('{who}', voc(kid));
+      text = SPRINT1_LINES[i];
     } else {
       const i = pickIdx(CHEER5_LINES.length, lastCheer5Idx); lastCheer5Idx = i;
-      text = CHEER5_LINES[i].replace('{who}', voc(kid)).replace('{left}', String(left));
+      text = CHEER5_LINES[i];
     }
     chime(kind === 'sprint' ? 'sprint' : 'cheer');
-    speak(text);
+    voiceLine(text);
     const mark = kind === 'sprint' ? '🏁 ' : '🔥 ';
-    bannerFlash = { text: mark + text, until: Date.now() + 12000 };
-    toast(mark + text);
+    const bannerText = kind === 'sprint' ? (text + ' 1분 남았어!') : (text + ' ' + left + '분 남았어!');
+    bannerFlash = { text: mark + bannerText, until: Date.now() + 12000 };
+    toast(mark + bannerText);
   }
-  function donePraise(kid, award, allDone) {
-    const who = voc(kid);
-    if (allDone) return DONE_ALL_LINE.replace('{who}', who).replace('{pts}', String(award));
+  function nextEndLine() {
+    const i = pickIdx(TIMER_END_LINES.length, lastEndIdx); lastEndIdx = i;
+    return TIMER_END_LINES[i];
+  }
+  function donePraise(allDone) {
+    if (allDone) {
+      const i = pickIdx(DONE_ALL_LINES.length, lastDoneAllIdx); lastDoneAllIdx = i;
+      return DONE_ALL_LINES[i];
+    }
     const i = pickIdx(DONE_NEXT_LINES.length, lastDoneNextIdx); lastDoneNextIdx = i;
-    return DONE_NEXT_LINES[i].replace('{who}', who).replace('{pts}', String(award));
+    return DONE_NEXT_LINES[i];
   }
   function fmtClockMs(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000));
@@ -777,6 +901,15 @@ h1,h2,h3,p,ul{margin:0}
   const KID_COLOR_KEYS = Object.keys(KID_COLORS);
   const AVATARS = ['🐰', '🐻', '🦊', '🐱', '🐼', '🐥', '🦁', '🐨'];
   const SLICE_PALETTE = ['#F6DA7F', '#F3BBA1', '#A9D6BC', '#C9BCEB', '#F4D9A0', '#BFD3E8'];
+  const MOM_CATEGORIES = ['등원', '하원', '일정', '살림'];
+  const MOM_CAT_COLORS = { '등원': '#F6DA7F', '하원': '#F4B79F', '일정': '#C9BCEB', '살림': '#A9D6BC' };
+  const MOM_DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+  const MOM_DEFAULT_ITEMS = [
+    { id: 'm1', time: '08:30', title: '등원 준비', category: '등원', remindBefore: 10, repeatDays: 'all', done: false, doneOn: null, note: '' },
+    { id: 'm2', time: '15:30', title: '하원 시간', category: '하원', remindBefore: 30, repeatDays: 'all', done: false, doneOn: null, note: '' },
+    { id: 'm3', time: '11:00', title: '오늘의 집안일', category: '살림', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' },
+    { id: 'm4', time: '17:00', title: '저녁 준비', category: '일정', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' }
+  ];
 
   /* ---------------- state ---------------- */
   function makeDefaultState() {
@@ -823,9 +956,34 @@ h1,h2,h3,p,ul{margin:0}
         nightAuto: true, nightStart: '22:00', nightEnd: '07:00'
       },
       running: {},
-      ui: { activeTab: 'k1', nightOverride: null },
+      ui: { activeTab: 'k1', lastTab: 'k1', nightOverride: null },
       cloud: { on: false, databaseURL: '', apiKey: '', room: '', authBase: '' },
-      meta: { updatedAt: 0, deviceId: '' }
+      meta: { updatedAt: 0, deviceId: '' },
+      momItems: MOM_DEFAULT_ITEMS.map(x => Object.assign({}, x))
+    };
+  }
+
+  function normMomItem(x) {
+    x = x || {};
+    const cat = MOM_CATEGORIES.indexOf(x.category) >= 0 ? x.category : '일정';
+    let days = x.repeatDays;
+    if (days !== 'all') {
+      let picked = [];
+      if (Array.isArray(days)) picked = days.map(d => parseInt(d, 10)).filter(d => d >= 0 && d <= 6);
+      const out = [];
+      for (let d = 0; d <= 6; d++) if (picked.indexOf(d) >= 0) out.push(d);
+      days = out.length === 7 ? 'all' : out;
+    }
+    return {
+      id: x.id || uid('m'),
+      time: normTime(x.time),
+      title: String(x.title || '일정').slice(0, 30),
+      category: cat,
+      remindBefore: Math.max(0, Math.min(180, Math.round(+x.remindBefore || 0))),
+      repeatDays: days,
+      done: !!x.done,
+      doneOn: x.doneOn || null,
+      note: String(x.note || '').slice(0, 80)
     };
   }
 
@@ -871,8 +1029,22 @@ h1,h2,h3,p,ul{margin:0}
     out.meta = Object.assign({}, d.meta, s.meta || {});
     out.running = (s.running && typeof s.running === 'object') ? s.running : {};
     out.kids = (Array.isArray(s.kids) && s.kids.length) ? s.kids.slice(0, 4).map(normKid) : d.kids;
-    if (!out.kids.some(k => k.id === out.ui.activeTab) && out.ui.activeTab !== 'family') out.ui.activeTab = out.kids[0].id;
+    // 👩 엄마 일정: 기존 저장분에 momItems가 없으면 기본 샘플로 안전 마이그레이션
+    out.momItems = Array.isArray(s.momItems) ? s.momItems.map(normMomItem) : d.momItems.map(normMomItem);
+    if (!out.kids.some(k => k.id === out.ui.activeTab) && out.ui.activeTab !== 'family' && out.ui.activeTab !== 'mom') out.ui.activeTab = out.kids[0].id;
+    if (out.ui.activeTab !== 'mom' && out.ui.activeTab !== 'family') out.ui.lastTab = out.ui.activeTab;
     return out;
+  }
+
+  /* 자정이 지나면 엄마 일정 done 초기화 (resetDaily가 켜져 있을 때) */
+  function syncMomDoneDay(tk) {
+    tk = tk || todayKey();
+    let changed = false;
+    state.momItems.forEach(it => {
+      if (it.done && !it.doneOn) { it.doneOn = tk; changed = true; }
+      if (it.done && state.settings.resetDaily && it.doneOn !== tk) { it.done = false; it.doneOn = null; changed = true; }
+    });
+    return changed;
   }
 
   let state = null;
@@ -894,6 +1066,7 @@ h1,h2,h3,p,ul{margin:0}
       state.meta.updatedAt = Date.now();
     }
     state.meta.deviceId = getDeviceId();
+    syncMomDoneDay();
     saveLocal();
   }
 
@@ -974,6 +1147,9 @@ h1,h2,h3,p,ul{margin:0}
       aNote(ctx, 1318.5, t + 0.4, 0.7, 0.07, 'triangle');
     } else if (kind === 'timer') {
       [0, 0.55].forEach(k => { aNote(ctx, 880, t + k, 0.9, 0.16); aNote(ctx, 1318.5, t + k, 0.55, 0.07); });
+    } else if (kind === 'mom') {
+      // 엄마 일정 전용 맑은 차임벨: 따뜻한 감쇠 벨톤 (도-미-솔-높은도 · sine, 아이들 triangle 게임음과 구분)
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => aNote(ctx, f, t + i * 0.17, 1.0 + i * 0.16, 0.12, 'sine'));
     } else if (kind === 'soft') { aNote(ctx, 440, t, 0.16, 0.07); }
   }
   function pickKoVoice() {
@@ -988,18 +1164,84 @@ h1,h2,h3,p,ul{margin:0}
     } catch (e) { return null; }
   }
   function speak(text) {
-    if (!state.settings.sound || !state.settings.tts) return;
+    if (!state.settings.sound || !state.settings.tts) return false;
     try {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window) || !window.speechSynthesis) return false;
       const synth = window.speechSynthesis;
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR'; u.rate = 0.97; u.pitch = 1.1;
+      u.lang = 'ko-KR'; u.rate = 1.08; u.pitch = 1.05;
       const kv = pickKoVoice();
       if (kv) u.voice = kv;
       // 모바일·태블릿 정책상 사용자 클릭 핸들러 안에서 동기적으로 cancel → speak
       synth.cancel();
       synth.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------------- 게임 톤 음성 클립 (speech CLI 음성 · audio/*.mp3) ---------------- */
+  const VOICE_CLIPS = {
+    start_letsgo: './audio/start_letsgo.mp3',
+    start_start: './audio/start_start.mp3',
+    start_go: './audio/start_go.mp3',
+    cheer_hurry: './audio/cheer_hurry.mp3',
+    cheer_fight: './audio/cheer_fight.mp3',
+    cheer_spurt: './audio/cheer_spurt.mp3',
+    end_timeup: './audio/end_timeup.mp3',
+    done_clear: './audio/done_clear.mp3',
+    done_good: './audio/done_good.mp3',
+    done_perfect: './audio/done_perfect.mp3',
+    mom_pickup_30: './audio/mom_pickup_30.mp3',
+    mom_drop_10: './audio/mom_drop_10.mp3',
+    mom_alert: './audio/mom_alert.mp3'
+  };
+  const LINE_CLIPS = {
+    '레츠고!': 'start_letsgo', '스타트!': 'start_start', '출발!': 'start_go',
+    '허리업!': 'cheer_hurry', '힘내!': 'cheer_fight', '스퍼트!': 'cheer_spurt',
+    '타임업!': 'end_timeup',
+    '클리어!': 'done_clear', '굿!': 'done_good', '퍼펙트!': 'done_perfect'
+  };
+  const clipEls = {};
+  let mediaUnlocked = false;
+  function preloadVoiceClips() {
+    Object.keys(VOICE_CLIPS).forEach(k => {
+      try {
+        const a = new Audio();
+        a.preload = 'auto';
+        a.src = VOICE_CLIPS[k];
+        try { a.load(); } catch (e) {}
+        clipEls[k] = a;
+      } catch (e) {}
+    });
+  }
+  function unlockMediaOnce() {
+    if (mediaUnlocked) return;
+    mediaUnlocked = true;
+    try {
+      // 첫 터치에서 무음 짧은 오디오를 재생해 모바일 자동 재생 잠금을 풀어 둠 (이후 타이머 발동 때도 소리 재생 가능)
+      const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=');
+      a.muted = true;
+      const p = a.play(); if (p && p.catch) p.catch(() => {});
     } catch (e) {}
+  }
+  function playClip(key) {
+    if (!state.settings.sound) return false;
+    const a = clipEls[key]; if (!a) return false;
+    try {
+      try { a.pause(); } catch (e) {}
+      try { if (a.readyState > 0) a.currentTime = 0; } catch (e) {}
+      a.muted = false;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  }
+  /* 짧은 게임 톤 음성 한 줄: MP3 클립이 있으면 클립, 없으면 짧은 TTS 폴백 */
+  function voiceLine(text) {
+    if (!state.settings.sound || !state.settings.tts) return;
+    const key = LINE_CLIPS[text];
+    if (key && clipEls[key] && playClip(key)) return;
+    speak(text);
   }
 
   /* ---------------- toast / stars ---------------- */
@@ -1070,7 +1312,7 @@ h1,h2,h3,p,ul{margin:0}
   /* ---------------- render: tabs / board ---------------- */
   function renderTabs() {
     const box = $('#kidTabs'); if (!box) return;
-    if (state.ui.activeTab !== 'family' && !state.kids.some(k => k.id === state.ui.activeTab)) {
+    if (state.ui.activeTab !== 'family' && state.ui.activeTab !== 'mom' && !state.kids.some(k => k.id === state.ui.activeTab)) {
       state.ui.activeTab = state.kids[0] ? state.kids[0].id : 'family';
     }
     let h = '';
@@ -1078,6 +1320,7 @@ h1,h2,h3,p,ul{margin:0}
       const c = KID_COLORS[k.color] || KID_COLORS.butter;
       h += '<button type="button" class="tab' + (state.ui.activeTab === k.id ? ' on' : '') + '" data-tab="' + esc(k.id) + '" style="--kc:' + c.main + '"><span class="tab-av">' + esc(k.avatar) + '</span><span>' + esc(k.name) + '</span></button>';
     });
+    h += '<button type="button" class="tab' + (state.ui.activeTab === 'mom' ? ' on' : '') + '" data-tab="mom" style="--kc:#F4B79F"><span class="tab-av">👩</span><span>엄마</span></button>';
     h += '<button type="button" class="tab' + (state.ui.activeTab === 'family' ? ' on' : '') + '" data-tab="family" style="--kc:#F6DA7F"><span class="tab-av">🏠</span><span>가족</span></button>';
     box.innerHTML = h;
   }
@@ -1140,7 +1383,8 @@ h1,h2,h3,p,ul{margin:0}
     const bar = $('#familyBar'); if (!bar) return;
     const memo = String(state.family.memo || '').trim();
     const days = state.family.ddays.slice().sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
-    bar.innerHTML = '<div class="fb-memo"><span class="pin">📌</span><span class="fb-memo-txt">' + esc(memo || '이번 주 메모를 적어 보세요 (⚙️ 부모 설정 > 가족)') + '</span></div>' +
+    bar.innerHTML = '<button type="button" class="fb-mom" id="momPreview" data-open-mom title="엄마 다음 일정 · 눌러서 엄마 일정 보기" aria-label="엄마 다음 일정 보기"><span class="fb-mom-lbl">👩</span><span class="fb-mom-txt">' + esc(momPreviewText(new Date())) + '</span></button>' +
+      '<div class="fb-memo"><span class="pin">📌</span><span class="fb-memo-txt">' + esc(memo || '이번 주 메모를 적어 보세요 (⚙️ 부모 설정 > 가족)') + '</span></div>' +
       '<div class="fb-days">' + days.map(d => {
         const info = ddayInfo(d.date);
         return '<span class="dday ' + info.cls + '"><span>' + esc(d.emoji || '📌') + ' ' + esc(d.label) + '</span><b>' + info.txt + '</b></span>';
@@ -1170,6 +1414,7 @@ h1,h2,h3,p,ul{margin:0}
     renderBoard();
     renderFamilyBar();
     renderFamilyPanel();
+    renderMomPanel();
     updateSoundBtn();
     tick(true);
   }
@@ -1188,7 +1433,7 @@ h1,h2,h3,p,ul{margin:0}
     if (rt && !isDone(rt, todayKey())) timeupSet.add(kidId + '|' + rid);
     chime('timer');
     if (rt) {
-      speak(clearLine(kid, rt));
+      voiceLine(nextEndLine());
       bannerFlash = { text: '⏰ ' + voc(kid) + ', ' + rt.title + ' 시간 끝! 완료를 눌러줘 ⭐', until: Date.now() + 20000 };
       toast('⏰ ' + rt.title + ' 시간이 끝났어! 완료를 눌러 ⭐');
     }
@@ -1373,6 +1618,538 @@ h1,h2,h3,p,ul{margin:0}
     });
 
     updateBanner(now);
+    checkMomAlerts(now);
+  }
+
+  /* ---------------- 👩 엄마 일정 (momItems) ---------------- */
+  function momActiveToday(it, now) {
+    now = now || new Date();
+    if (!it) return false;
+    if (it.repeatDays === 'all') return true;
+    if (Array.isArray(it.repeatDays)) {
+      if (!it.repeatDays.length) return true; // 오늘만
+      return it.repeatDays.indexOf(now.getDay()) >= 0;
+    }
+    return true;
+  }
+  function momActiveDays(it) {
+    if (it && Array.isArray(it.repeatDays)) return it.repeatDays.length ? it.repeatDays.slice() : [0, 1, 2, 3, 4, 5, 6];
+    return [0, 1, 2, 3, 4, 5, 6];
+  }
+  function momAlertMin(it) {
+    return Math.max(0, toMin(it.time) - Math.max(0, Math.round(+it.remindBefore || 0)));
+  }
+  function minToHHMM(m) {
+    m = ((Math.round(m) % 1440) + 1440) % 1440;
+    return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+  }
+  function momSorted() {
+    return state.momItems.slice().sort((a, b) => toMin(a.time) - toMin(b.time) || String(a.title).localeCompare(String(b.title)));
+  }
+  function isMomDone(it, tk) {
+    if (!it || !it.done) return false;
+    if (!state.settings.resetDaily) return true;
+    return it.doneOn === tk;
+  }
+  function momRepeatLabel(days) {
+    if (days === 'all') return '매일';
+    if (Array.isArray(days)) {
+      if (days.length === 7) return '매일';
+      if (!days.length) return '오늘만';
+      return days.slice().sort((a, b) => a - b).map(d => MOM_DAY_NAMES[d]).join('·') + '요일';
+    }
+    return '매일';
+  }
+  function momSpeechText(it) {
+    const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+    const title = String(it.title || '일정').trim();
+    return rb > 0 ? (title + ' ' + rb + '분 전!') : (title + '!');
+  }
+  function momClipKey(it) {
+    const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+    const t = String(it.title || '');
+    if (rb === 30 && /하원/.test(t)) return 'mom_pickup_30';
+    if (rb === 10 && /등원/.test(t)) return 'mom_drop_10';
+    return '';
+  }
+  /* 엄마 일정 음성: 기본 제목은 따뜻한 MP3 클립 · 커스텀 제목은 짧은 TTS 폴백(없으면 mom_alert.mp3) */
+  function voiceMomAlert(it) {
+    if (!state.settings.sound || !state.settings.tts) return;
+    const key = momClipKey(it);
+    if (key && clipEls[key] && playClip(key)) return;
+    if (!speak(momSpeechText(it))) playClip('mom_alert');
+  }
+  function momAlertCardSub(it) {
+    const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+    return it.time + ' · ' + (rb > 0 ? rb + '분 전이에요! 슬슬 준비해 볼까요?' : '지금 시간이에요!');
+  }
+  function momNotifTitle(it) {
+    const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+    return '👩 엄마 일정 · ' + it.title + (rb > 0 ? ' ' + rb + '분 전' : ' 시간');
+  }
+  function momNotifBody(it) {
+    const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+    if (it.note) return it.time + ' · ' + it.note;
+    return it.time + ' · ' + (rb > 0 ? rb + '분 전 알림' : '지금 시간이에요');
+  }
+
+  /* 알림 발동 기록(로컬스토리지 · 날짜별 하루 1회) + 스누즈 */
+  let momAlertStore = null;
+  let momAlertStoreDay = '';
+  function momStore() {
+    const tk = todayKey();
+    if (!momAlertStore || momAlertStoreDay !== tk) {
+      let o = null;
+      try { o = JSON.parse(localStorage.getItem(MOM_ALERT_KEY) || 'null'); } catch (e) {}
+      if (!o || typeof o !== 'object') o = {};
+      const snooze = Array.isArray(o.snooze) ? o.snooze.filter(s => s && s.itemId && +s.dueAt) : [];
+      momAlertStore = (o.day === tk && o.fired && typeof o.fired === 'object')
+        ? { day: tk, fired: o.fired, snooze: snooze }
+        : { day: tk, fired: {}, snooze: snooze };
+      momAlertStoreDay = tk;
+    }
+    return momAlertStore;
+  }
+  function momStoreSave() {
+    saveMomAlertsNow(momStore());
+  }
+  function saveMomAlertsNow(st) {
+    try { localStorage.setItem(MOM_ALERT_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  function checkMomAlerts(now) {
+    now = now || new Date();
+    const st = momStore();
+    const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+    // 1) 스누즈(5분 뒤 다시 알림) 도래
+    for (let i = st.snooze.length - 1; i >= 0; i--) {
+      const s = st.snooze[i];
+      if (s && now.getTime() >= +s.dueAt) {
+        st.snooze.splice(i, 1);
+        momStoreSave();
+        const it = state.momItems.find(x => x.id === s.itemId);
+        if (it && momActiveToday(it, now) && !isMomDone(it, tk)) fireMomAlert(it, { snooze: true, now: now });
+      }
+    }
+    // 2) 오늘 알림 시각 도달 → 하루 1회
+    state.momItems.forEach(it => {
+      if (!momActiveToday(it, now) || isMomDone(it, tk)) return;
+      const am = momAlertMin(it);
+      if (m < am || (m - am) > MOM_GRACE_MIN) return;
+      const key = it.id + '@' + am;
+      if (st.fired[key]) return;
+      st.fired[key] = now.getTime();
+      momStoreSave();
+      fireMomAlert(it, { now: now });
+    });
+  }
+
+  let momAlertCur = null;
+  function fireMomAlert(it, opts) {
+    opts = opts || {};
+    chime('mom');                 // 1) 엄마 전용 맑은 차임벨
+    voiceMomAlert(it);            // 2) 짧은 한국어 음성(MP3 클립 · 커스텀 제목은 TTS 폴백)
+    showMomAlertCard(it, opts);   // 3) 인앱 팝업 카드
+    notifyMom(it, opts);          // 4) 브라우저 시스템 팝업 (권한 granted일 때만)
+  }
+  function showMomAlertCard(it, opts) {
+    const box = $('#momAlert'); if (!box) return;
+    const badge = $('#momAlertBadge');
+    if (badge) {
+      badge.innerHTML = '🔔 엄마 일정 알림' +
+        (opts.preview ? ' <span class="ma-prev">미리듣기</span>' : (opts.snooze ? ' <span class="ma-prev">5분 뒤 다시 알림</span>' : ''));
+    }
+    const cat = $('#momAlertCat');
+    if (cat) { cat.textContent = it.category || '일정'; cat.style.background = MOM_CAT_COLORS[it.category] || '#F6DA7F'; }
+    const ti = $('#momAlertTitle'); if (ti) ti.textContent = it.title;
+    const sub = $('#momAlertSub'); if (sub) sub.textContent = momAlertCardSub(it);
+    const note = $('#momAlertNote');
+    if (note) {
+      if (it.note) { note.hidden = false; note.textContent = '📝 ' + it.note; }
+      else { note.hidden = true; note.textContent = ''; }
+    }
+    momAlertCur = { id: it.id, preview: !!opts.preview };
+    box.hidden = true; void box.offsetWidth; box.hidden = false; // 다시 떠도 슬라이드 애니메이션 재생
+  }
+  function hideMomAlertCard() {
+    const box = $('#momAlert'); if (box) box.hidden = true;
+    momAlertCur = null;
+  }
+  function notifyMom(it) {
+    try {
+      if (typeof Notification === 'undefined' || !Notification) return false;
+      if (Notification.permission !== 'granted') return false;
+      const title = momNotifTitle(it);
+      const opt = { body: momNotifBody(it), tag: 'mom-alert-' + it.id, icon: './icon-192.png', badge: './icon-192.png', lang: 'ko-KR' };
+      try {
+        const n = new Notification(title, opt);
+        try {
+          if (n && n.addEventListener) n.addEventListener('click', () => { try { window.focus(); n.close(); } catch (e) {} });
+        } catch (e) {}
+        return true;
+      } catch (e1) {
+        // 모바일 크롬은 new Notification 생성자가 막혀 있어요 → 서비스 워커 알림으로 폴백
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(reg => { try { reg.showNotification(title, opt); } catch (e2) {} }).catch(() => {});
+            return true;
+          }
+        } catch (e2) {}
+        return false;
+      }
+    } catch (e) { return false; }
+  }
+  function addMomSnooze(id, minutes) {
+    const st = momStore();
+    st.snooze = st.snooze.filter(s => s && s.itemId !== id);
+    st.snooze.push({ itemId: id, dueAt: Date.now() + Math.max(1, Math.round(minutes || MOM_SNOOZE_MIN)) * 60000 });
+    momStoreSave();
+  }
+  function momPermState() {
+    try {
+      if (typeof Notification === 'undefined' || !Notification) return 'unsupported';
+      const p = Notification.permission;
+      if (p === 'granted') return 'granted';
+      if (p === 'denied') return 'denied';
+      return 'default';
+    } catch (e) { return 'unsupported'; }
+  }
+  function momPermLabel(st) {
+    if (st === 'granted') return '🔔 팝업 알림 허용됨';
+    if (st === 'denied') return '🚫 팝업 알림 차단됨';
+    if (st === 'unsupported') return '🔕 팝업 알림 미지원';
+    return '🔔 팝업 알림 허용';
+  }
+  function requestMomPermission() {
+    const st = momPermState();
+    if (st === 'granted') { toast('🔔 팝업 알림이 이미 허용돼 있어요'); return; }
+    if (st === 'denied') { toast('브라우저 주소창 옆 🔒 설정에서 알림을 허용으로 바꿔 주세요'); return; }
+    if (st === 'unsupported') { toast('이 브라우저는 팝업 알림을 지원하지 않아요. 화면 팝업·음성으로 알려드릴게요'); return; }
+    let done = false;
+    const finish = (res) => {
+      if (done) return; done = true;
+      renderMomPanel();
+      const nowSt = momPermState();
+      if (res === 'granted' || nowSt === 'granted') toast('🔔 팝업 알림을 허용했어요! 이제 브라우저 알림으로도 떠요');
+      else if (res === 'denied' || nowSt === 'denied') toast('팝업 알림이 차단됐어요. 화면 팝업·음성으로는 계속 알려드릴게요');
+      else toast('팝업 알림 권한을 아직 허용하지 않았어요. 화면 팝업·음성으로 알려드릴게요');
+    };
+    try {
+      const p = Notification.requestPermission(function (res) { finish(res); });
+      if (p && typeof p.then === 'function') p.then(res => finish(res)).catch(() => finish(null));
+    } catch (e) { finish(null); }
+  }
+  function previewMomAlert() {
+    ensureAudio();
+    const now = new Date();
+    const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+    const cand = momSorted().filter(it => momActiveToday(it, now));
+    const upcoming = cand.filter(it => toMin(it.time) >= m && !isMomDone(it, tk));
+    const it = upcoming.find(it => (+it.remindBefore || 0) > 0) || upcoming[0] ||
+      cand.find(it => (+it.remindBefore || 0) > 0) || cand[0] ||
+      { id: 'preview', time: '15:30', title: '하원 시간', category: '하원', remindBefore: 30, note: '' };
+    fireMomAlert(it, { preview: true, now: now });
+  }
+  function momPreviewText(now) {
+    now = now || new Date();
+    const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+    const act = momSorted().filter(it => momActiveToday(it, now) && !isMomDone(it, tk));
+    let best = null;
+    act.forEach(it => {
+      const am = momAlertMin(it);
+      if (am > m && (!best || am < best.am)) best = { it: it, am: am };
+    });
+    if (best) {
+      const rb = Math.max(0, Math.round(+best.it.remindBefore || 0));
+      return '🔔 ' + minToHHMM(best.am) + ' ' + best.it.title + (rb > 0 ? ' ' + rb + '분 전 알림' : '');
+    }
+    const upcoming = act.find(it => toMin(it.time) > m);
+    if (upcoming) return '⏰ ' + upcoming.time + ' ' + upcoming.title;
+    if (!act.length && state.momItems.some(it => momActiveToday(it, now))) return '👩 오늘 엄마 일정 모두 완료!';
+    return '👩 엄마 일정 보기';
+  }
+
+  function toggleMomDone(id) {
+    const it = state.momItems.find(x => x.id === id); if (!it) return;
+    ensureAudio();
+    const tk = todayKey();
+    if (isMomDone(it, tk)) {
+      it.done = false; it.doneOn = null;
+      chime('soft');
+    } else {
+      it.done = true; it.doneOn = tk;
+      chime('soft');
+      toast('✅ 엄마 ' + it.title + ' 완료!');
+    }
+    touch();
+    renderMomPanel(); renderFamilyBar();
+    if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
+  }
+  function deleteMomItem(id) {
+    const it = state.momItems.find(x => x.id === id); if (!it) return;
+    if (!window.confirm('"' + it.title + '" 일정을 삭제할까요?')) return;
+    state.momItems = state.momItems.filter(x => x.id !== id);
+    touch();
+    renderMomPanel(); renderFamilyBar();
+    if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
+    toast('일정을 삭제했어요');
+  }
+
+  function renderModeBar() {
+    const bar = $('#modeBar'); if (!bar) return;
+    const mom = state.ui.activeTab === 'mom';
+    $$('.modebtn', bar).forEach(b => {
+      const on = (b.dataset.mode === 'mom') === mom;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  function renderMomPanel() {
+    const p = $('#momPanel'); if (!p) return;
+    const isMom = state.ui.activeTab === 'mom';
+    p.classList.toggle('show', isMom);
+    p.hidden = !isMom;
+    const appEl = $('#app'); if (appEl) appEl.classList.toggle('mom-active', isMom);
+    renderModeBar();
+    if (!isMom) return;
+    const now = new Date();
+    const tk = todayKey(now);
+    const m = now.getHours() * 60 + now.getMinutes();
+    const items = momSorted();
+    const todays = items.filter(it => momActiveToday(it, now));
+    const doneCount = todays.filter(it => isMomDone(it, tk)).length;
+    const perm = momPermState();
+    let nextId = '', nextMin = 1e9;
+    todays.forEach(it => {
+      if (isMomDone(it, tk)) return;
+      const tm = toMin(it.time);
+      if (tm >= m && tm < nextMin) { nextMin = tm; nextId = it.id; }
+    });
+    const rows = items.map(it => {
+      const act = momActiveToday(it, now);
+      const done = isMomDone(it, tk);
+      const tm = toMin(it.time);
+      const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+      let cls = 'mrow';
+      if (!act) cls += ' offday';
+      else if (done) cls += ' done';
+      else if (tm < m) cls += ' past';
+      if (act && !done && it.id === nextId) {
+        cls += ' next';
+        if (tm - m <= 30 || momAlertMin(it) <= m) cls += ' imminent';
+      }
+      const cc = MOM_CAT_COLORS[it.category] || '#F6DA7F';
+      return '<li class="' + cls + '" data-mid="' + esc(it.id) + '">' +
+        '<span class="mr-time">' + esc(it.time) + '</span>' +
+        '<span class="mr-cat" style="background:' + cc + '">' + esc(it.category) + '</span>' +
+        '<span class="mr-main"><span class="mr-title">' + esc(it.title) + '</span>' +
+          (it.note ? '<span class="mr-note">📝 ' + esc(it.note) + '</span>' : '') +
+          (it.repeatDays !== 'all' ? '<span class="mr-note">' + esc(momRepeatLabel(it.repeatDays)) + '</span>' : '') +
+        '</span>' +
+        '<span class="mr-remind">🔔 ' + (rb > 0 ? rb + '분 전' : '정시') + '</span>' +
+        '<span class="mr-btns">' +
+          '<button type="button" class="mr-done" data-mom-done="' + esc(it.id) + '">' + (done ? '✓ 완료' : '완료') + '</button>' +
+          '<button type="button" class="mr-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">✏️</button>' +
+          '<button type="button" class="mr-del" data-mom-del="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 삭제" title="삭제">✕</button>' +
+        '</span>' +
+      '</li>';
+    }).join('');
+    p.innerHTML =
+      '<div class="mom-head">' +
+        '<div class="mom-headline">' +
+          '<h2 class="mom-title">👩 엄마 일정</h2>' +
+          '<span class="mom-sum" id="momSummary">오늘 완료 ' + doneCount + '/' + todays.length + '</span>' +
+          '<span class="mom-date">' + esc(fmtDateShort(now)) + '</span>' +
+        '</div>' +
+        '<div class="mom-actions">' +
+          '<button type="button" class="mbtn mperm ' + perm + '" id="momPermBtn" data-mom-perm>' + esc(momPermLabel(perm)) + '</button>' +
+          '<button type="button" class="mbtn" data-mom-preview>🔔 알림 미리듣기</button>' +
+          '<button type="button" class="mbtn" data-mom-ics>📅 캘린더(.ics) 저장</button>' +
+          '<button type="button" class="mbtn primary" data-mom-add>＋ 일정 추가</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mom-card">' +
+        (rows ? '<ul class="momlist" id="momList">' + rows + '</ul>' : '<p class="mom-empty">아직 엄마 일정이 없어요. <b>＋ 일정 추가</b>로 등원·하원·집안일을 넣어 보세요.</p>') +
+        '<p class="mom-tip">🔔 알림 시각이 되면 <b>맑은 차임벨 + 한국어 음성 + 화면 팝업</b>으로 알려드려요. <b>팝업 알림을 허용</b>하면 휴대폰 알림으로도 떠요.</p>' +
+      '</div>';
+  }
+
+  /* ---------------- 엄마 일정 추가/편집 모달 ---------------- */
+  const momEdit = { id: null, days: [0, 1, 2, 3, 4, 5, 6] };
+  function momEditDesc() {
+    const body = $('#momEditBody');
+    const tmEl = body && body.querySelector('[data-mf="time"]');
+    const rbEl = body && body.querySelector('[data-mf="remindBefore"]');
+    const tm = normTime(tmEl ? tmEl.value : '09:00');
+    const rb = Math.max(0, Math.min(180, parseInt((rbEl && rbEl.value) || '0', 10) || 0));
+    const am = Math.max(0, toMin(tm) - rb);
+    return '🔔 알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + ')';
+  }
+  function openMomEdit(id) {
+    const it = id ? state.momItems.find(x => x.id === id) : null;
+    momEdit.id = it ? it.id : null;
+    const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '' };
+    momEdit.days = src.repeatDays === 'all'
+      ? [0, 1, 2, 3, 4, 5, 6]
+      : (Array.isArray(src.repeatDays) && src.repeatDays.length ? src.repeatDays.slice() : [0, 1, 2, 3, 4, 5, 6]);
+    renderMomEdit(src);
+    $('#momEditModal').hidden = false;
+  }
+  function closeMomEdit() {
+    const mEl = $('#momEditModal'); if (mEl) mEl.hidden = true;
+    momEdit.id = null;
+  }
+  function renderMomEdit(src) {
+    const body = $('#momEditBody'); if (!body) return;
+    const ti = $('#momEditTitle'); if (ti) ti.textContent = momEdit.id ? '✏️ 엄마 일정 편집' : '👩 엄마 일정 추가';
+    const all = momEdit.days.length === 7;
+    const rb0 = Math.max(0, Math.round(+src.remindBefore || 0));
+    body.innerHTML =
+      '<div class="grid2">' +
+        '<label class="fld"><span>시간</span><input type="time" data-mf="time" value="' + esc(normTime(src.time)) + '"></label>' +
+        '<label class="fld"><span>제목</span><input type="text" maxlength="30" data-mf="title" value="' + esc(src.title || '') + '" placeholder="예: 하원 시간"></label>' +
+        '<label class="fld"><span>카테고리</span><select data-mf="category">' + MOM_CATEGORIES.map(c => '<option value="' + c + '"' + (c === src.category ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
+        '<label class="fld"><span>몇 분 전에 알릴까요?</span><input type="number" min="0" max="180" step="5" data-mf="remindBefore" value="' + rb0 + '"></label>' +
+      '</div>' +
+      '<div class="chip-row mom-quick">' + [0, 10, 30, 60].map(n => '<button type="button" class="kchip' + (rb0 === n ? ' on' : '') + '" data-mom-quick="' + n + '">' + (n === 0 ? '정시' : n + '분 전') + '</button>').join('') + '</div>' +
+      '<label class="fld"><span>메모 (선택)</span><input type="text" maxlength="80" data-mf="note" value="' + esc(src.note || '') + '" placeholder="예: 가방 챙기기 · 우산"></label>' +
+      '<div class="fld"><span>반복 <small>요일을 눌러 켜고 끄세요</small></span><div class="chip-row mom-days">' +
+        '<button type="button" class="kchip' + (all ? ' on' : '') + '" data-mom-day="all">매일</button>' +
+        MOM_DAY_NAMES.map((nm, i) => '<button type="button" class="kchip mday' + (momEdit.days.indexOf(i) >= 0 ? ' on' : '') + '" data-mom-day="' + i + '">' + nm + '</button>').join('') +
+      '</div></div>' +
+      '<p class="note mom-edit-desc" id="momEditDesc">🔔 알림 시각</p>' +
+      '<div class="panel-foot">' +
+        (momEdit.id ? '<button type="button" class="btn btn-sm btn-danger-soft" data-mom-edit-del>삭제</button><span class="grow"></span>' : '') +
+        '<button type="button" class="btn btn-soft" data-mom-edit-cancel>취소</button>' +
+        '<button type="button" class="btn btn-primary" data-mom-edit-save>저장</button>' +
+      '</div>';
+    const desc = $('#momEditDesc'); if (desc) desc.textContent = momEditDesc();
+  }
+  function refreshMomDayChips() {
+    const body = $('#momEditBody'); if (!body) return;
+    const all = momEdit.days.length === 7;
+    $$('[data-mom-day]', body).forEach(b => {
+      const v = b.dataset.momDay;
+      b.classList.toggle('on', v === 'all' ? all : momEdit.days.indexOf(+v) >= 0);
+    });
+  }
+  function saveMomEdit() {
+    const body = $('#momEditBody'); if (!body) return;
+    const q = (k) => body.querySelector('[data-mf="' + k + '"]');
+    const time = normTime(q('time') ? q('time').value : '09:00');
+    const title = String((q('title') && q('title').value) || '').trim().slice(0, 30);
+    if (!title) { toast('제목을 적어 주세요 (예: 하원 시간)'); if (q('title')) q('title').focus(); return; }
+    const category = MOM_CATEGORIES.indexOf(q('category').value) >= 0 ? q('category').value : '일정';
+    const remindBefore = Math.max(0, Math.min(180, parseInt((q('remindBefore') && q('remindBefore').value) || '0', 10) || 0));
+    const note = String((q('note') && q('note').value) || '').trim().slice(0, 80);
+    const days = momEdit.days.slice().sort((a, b) => a - b);
+    const repeatDays = days.length === 7 ? 'all' : days;
+    const wasEdit = !!momEdit.id;
+    if (wasEdit) {
+      const it = state.momItems.find(x => x.id === momEdit.id);
+      if (it) Object.assign(it, { time: time, title: title, category: category, remindBefore: remindBefore, note: note, repeatDays: repeatDays });
+    } else {
+      state.momItems.push({ id: uid('m'), time: time, title: title, category: category, remindBefore: remindBefore, repeatDays: repeatDays, done: false, doneOn: null, note: note });
+    }
+    closeMomEdit();
+    touch();
+    renderMomPanel(); renderFamilyBar();
+    if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
+    toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : '＋ 엄마 일정을 추가했어요');
+  }
+
+  /* ---------------- .ics 캘린더 내보내기 (RFC 5545 · Asia/Seoul · VALARM) ---------------- */
+  const ICS_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  function icsEscape(s) {
+    return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  }
+  function icsFold(line) {
+    try {
+      const enc = new TextEncoder();
+      if (enc.encode(line).length <= 75) return line;
+      const out = []; let cur = '', curLen = 0;
+      for (const ch of line) {
+        const bl = enc.encode(ch).length;
+        if (cur && curLen + bl > 75) { out.push(cur); cur = ' ' + ch; curLen = 1 + bl; }
+        else { cur += ch; curLen += bl; }
+      }
+      if (cur) out.push(cur);
+      return out.join('\r\n');
+    } catch (e) { return line; }
+  }
+  function icsDate(d) { return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  function icsLocalDT(d) { return icsDate(d) + 'T' + pad2(d.getHours()) + pad2(d.getMinutes()) + '00'; }
+  function icsUtcStamp(d) {
+    return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + 'T' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + 'Z';
+  }
+  function buildMomICS(now) {
+    now = now || new Date();
+    const L = [];
+    L.push('BEGIN:VCALENDAR');
+    L.push('VERSION:2.0');
+    L.push('PRODID:-//twoai_mom//family-dashboard//KO');
+    L.push('CALSCALE:GREGORIAN');
+    L.push('METHOD:PUBLISH');
+    L.push('X-WR-CALNAME:엄마 일정');
+    L.push('X-WR-TIMEZONE:Asia/Seoul');
+    L.push('BEGIN:VTIMEZONE');
+    L.push('TZID:Asia/Seoul');
+    L.push('BEGIN:STANDARD');
+    L.push('DTSTART:19700101T000000');
+    L.push('TZOFFSETFROM:+0900');
+    L.push('TZOFFSETTO:+0900');
+    L.push('TZNAME:KST');
+    L.push('END:STANDARD');
+    L.push('END:VTIMEZONE');
+    const stamp = icsUtcStamp(now);
+    const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    momSorted().forEach(it => {
+      const days = momActiveDays(it);
+      let d = new Date(today0.getTime());
+      if (days.indexOf(d.getDay()) < 0) {
+        for (let k = 1; k <= 7; k++) {
+          const t = new Date(today0.getTime() + k * 86400000);
+          if (days.indexOf(t.getDay()) >= 0) { d = t; break; }
+        }
+      }
+      const tm = toMin(it.time);
+      const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(tm / 60), tm % 60, 0);
+      const end = new Date(start.getTime() + 30 * 60000);
+      const rb = Math.max(0, Math.round(+it.remindBefore || 0));
+      const uidSafe = String(it.id).replace(/[^A-Za-z0-9_-]/g, '') || 'item';
+      L.push('BEGIN:VEVENT');
+      L.push('UID:mom-' + uidSafe + '@family-dashboard');
+      L.push('DTSTAMP:' + stamp);
+      L.push('DTSTART;TZID=Asia/Seoul:' + icsLocalDT(start));
+      L.push('DTEND;TZID=Asia/Seoul:' + icsLocalDT(end));
+      if (days.length === 7) L.push('RRULE:FREQ=DAILY');
+      else if (days.length > 0) L.push('RRULE:FREQ=WEEKLY;BYDAY=' + days.slice().sort((a, b) => a - b).map(x => ICS_DAY[x]).join(','));
+      L.push('SUMMARY:' + icsEscape(it.title));
+      L.push('CATEGORIES:' + icsEscape(it.category || '일정'));
+      if (it.note) L.push('DESCRIPTION:' + icsEscape(it.note));
+      L.push('BEGIN:VALARM');
+      L.push('ACTION:DISPLAY');
+      L.push('DESCRIPTION:' + icsEscape(it.title + ' 알림'));
+      L.push('TRIGGER:-PT' + rb + 'M');
+      L.push('END:VALARM');
+      L.push('END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.map(icsFold).join('\r\n') + '\r\n';
+  }
+  function downloadMomICS() {
+    const ics = buildMomICS(new Date());
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'family-mom-schedule.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('📅 엄마 일정 캘린더(.ics) 파일을 저장했어요');
   }
 
   /* ---------------- weather (Open-Meteo · 남양주 다산동) ---------------- */
@@ -1533,7 +2310,7 @@ h1,h2,h3,p,ul{margin:0}
       pausedRuns.delete(kidId + '|' + rid);
       const doneAll = kid.routines.length > 0 && kid.routines.every(x => isDone(x, tk));
       chime('done');
-      speak(donePraise(kid, award, doneAll));
+      voiceLine(donePraise(doneAll));
       if (btnEl) { const rc = btnEl.getBoundingClientRect(); starBurst(rc.left + rc.width / 2, rc.top + rc.height / 2); }
       toast('⭐ ' + kid.name + ' ' + r.title + ' 완료! +' + award + ' P');
     }
@@ -1568,7 +2345,7 @@ h1,h2,h3,p,ul{margin:0}
       const pausedAt = pausedRuns.get(key);
       const resuming = !!(pausedAt && (Date.now() - pausedAt) < RESUME_WINDOW_MS);
       pausedRuns.delete(key);
-      speak(resuming ? resumeLine(kid, r) : nextStartLine(kid, r));
+      voiceLine(resuming ? resumeLine() : nextStartLine());
       toast('▶ ' + kid.name + ' ' + r.title + ' 시작! ' + (+r.min || 10) + '분');
     }
     touch();
@@ -1578,9 +2355,10 @@ h1,h2,h3,p,ul{margin:0}
   function resetTodayDone(kidId) {
     const kids = kidId ? [kidById(kidId)].filter(Boolean) : state.kids;
     kids.forEach(k => k.routines.forEach(r => { r.doneOn = null; }));
+    state.momItems.forEach(it => { it.done = false; it.doneOn = null; });
     timeupSet.clear();
     pausedRuns.clear();
-    touch(); renderBoard(); updateDynamic(new Date());
+    touch(); renderBoard(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
   }
 
   /* ---------------- settings ---------------- */
@@ -1594,7 +2372,7 @@ h1,h2,h3,p,ul{margin:0}
     softTimer = setTimeout(() => { softRefresh(); }, 220);
   }
   function softRefresh() {
-    renderTabs(); renderBoard(); renderFamilyBar(); renderFamilyPanel(); updateSoundBtn();
+    renderTabs(); renderBoard(); renderFamilyBar(); renderFamilyPanel(); renderMomPanel(); updateSoundBtn();
     updateDynamic(new Date());
   }
 
@@ -1615,6 +2393,7 @@ h1,h2,h3,p,ul{margin:0}
     const top = keepScroll ? body.scrollTop : 0;
     $$('#settingsTabs button').forEach(b => b.classList.toggle('on', b.dataset.stab === settingsUI.tab));
     if (settingsUI.tab === 'kids') body.innerHTML = settingsKidsHTML();
+    else if (settingsUI.tab === 'mom') body.innerHTML = settingsMomHTML();
     else if (settingsUI.tab === 'family') body.innerHTML = settingsFamilyHTML();
     else if (settingsUI.tab === 'sync') body.innerHTML = settingsSyncHTML();
     else body.innerHTML = settingsDisplayHTML();
@@ -1666,6 +2445,23 @@ h1,h2,h3,p,ul{margin:0}
       '</div>').join('') +
       '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-sched>＋ 일정 추가</button></div>' +
       '<div class="panel-foot"><button type="button" class="btn btn-sm btn-danger-soft" data-del-kid="' + esc(kid.id) + '"' + (state.kids.length <= 1 ? ' disabled' : '') + '>이 아이 삭제</button></div></div>';
+    return h;
+  }
+
+  function settingsMomHTML() {
+    let h = '<div class="panel"><h3>👩 엄마 일정 <small>' + state.momItems.length + '개 · 알림 시각 = 시간 − 몇 분 전</small></h3>' +
+      '<p class="note">등원·하원처럼 <b>미리 알림</b>이 필요한 엄마 일정이에요. 아이들 루틴과 따로 저장되고, <b>👩 엄마 일정</b> 탭에서 차임벨·음성·팝업으로 알려줘요.</p><div class="ed-list">';
+    state.momItems.forEach(it => {
+      h += '<div class="ed-row mom-ed" data-mid="' + esc(it.id) + '">' +
+        '<input type="time" value="' + esc(it.time) + '" data-mf="time" data-mid="' + esc(it.id) + '" aria-label="시간">' +
+        '<input type="text" maxlength="30" value="' + esc(it.title) + '" data-mf="title" data-mid="' + esc(it.id) + '" placeholder="일정 이름 (예: 하원 시간)" aria-label="일정 이름">' +
+        '<select data-mf="category" data-mid="' + esc(it.id) + '" aria-label="카테고리">' + MOM_CATEGORIES.map(c => '<option value="' + c + '"' + (c === it.category ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>' +
+        '<label class="ed-min"><input type="number" min="0" max="180" value="' + Math.max(0, Math.round(+it.remindBefore || 0)) + '" data-mf="remindBefore" data-mid="' + esc(it.id) + '" aria-label="몇 분 전">분 전</label>' +
+        '<button type="button" class="ed-del" data-del-mom="' + esc(it.id) + '" aria-label="일정 삭제">✕</button>' +
+        '<input type="text" class="mom-ed-note" maxlength="80" value="' + esc(it.note || '') + '" data-mf="note" data-mid="' + esc(it.id) + '" placeholder="메모 (선택)" aria-label="메모">' +
+        '</div>';
+    });
+    h += '</div><div><button type="button" class="btn btn-soft btn-sm" data-add-mom>＋ 엄마 일정 추가</button></div></div>';
     return h;
   }
 
@@ -1734,8 +2530,8 @@ h1,h2,h3,p,ul{margin:0}
   function settingsDisplayHTML() {
     const s = state.settings;
     return '<div class="panel"><h3>🔊 소리 · 음성 안내</h3>' +
-      '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음)</span></label>' +
-      '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>이름을 불러 줘요 (예: "둘째야, 독서 미션 클리어! 완전 잘했어!")</span></label>' +
+      '<label class="check"><input type="checkbox" data-set="sound"' + (s.sound ? ' checked' : '') + '><span>소리 켜기 (차임벨 · 완료 축하음 · 엄마 일정 알림음)</span></label>' +
+      '<label class="check"><input type="checkbox" data-set="tts"' + (s.tts ? ' checked' : '') + '><span>짧은 게임 음성 안내 (예: "레츠고!", "클리어!", "허리업!")</span></label>' +
       '<p class="note">브라우저 정책상 화면을 한 번 톡 누른 뒤부터 소리가 나요. 위쪽 🔊 버튼으로 언제든 한 번에 끌 수 있어요.</p></div>' +
       '<div class="panel"><h3>🌙 야간 수면 시계</h3>' +
       '<label class="check"><input type="checkbox" data-set="nightAuto"' + (s.nightAuto ? ' checked' : '') + '><span>정해진 시간에 자동으로 어두운 시계로 바뀌어요</span></label>' +
@@ -1769,6 +2565,16 @@ h1,h2,h3,p,ul{margin:0}
     } else if (d.sf !== undefined) {
       const kid = kidById(d.kid); const x = kid && kid.schedule.find(y => y.id === d.sid);
       if (x) { x[d.sf] = d.sf === 'time' ? normTime(t.value) : String(t.value || '').slice(0, 30); return true; }
+    } else if (d.mf !== undefined) {
+      const it = state.momItems.find(y => y.id === d.mid);
+      if (it) {
+        if (d.mf === 'time') it.time = normTime(t.value);
+        else if (d.mf === 'remindBefore') it.remindBefore = Math.max(0, Math.min(180, parseInt(t.value || '0', 10) || 0));
+        else if (d.mf === 'category') { if (MOM_CATEGORIES.indexOf(t.value) >= 0) it.category = t.value; }
+        else if (d.mf === 'note') it.note = String(t.value || '').slice(0, 80);
+        else if (d.mf === 'title') it.title = String(t.value || '').slice(0, 30);
+        return true;
+      }
     } else if (d.ff !== undefined) {
       state.family[d.ff] = String(t.value || '').slice(0, 200); return true;
     } else if (d.df !== undefined) {
@@ -1820,6 +2626,11 @@ h1,h2,h3,p,ul{margin:0}
         s: (k.schedule || []).map(x => [x.time, x.text])
       })),
       f: { m: state.family.memo || '', d: state.family.ddays.map(x => [x.emoji || '📌', x.label, x.date]) },
+      mom: state.momItems.map(x => [
+        x.time, x.title, x.category, Math.max(0, Math.round(+x.remindBefore || 0)),
+        x.repeatDays === 'all' ? 'a' : (Array.isArray(x.repeatDays) ? x.repeatDays.join('') : 'a'),
+        x.note || '', x.doneOn || ''
+      ]),
       st: {
         p: +state.settings.pointsPerDone || 10, r: state.settings.resetDaily ? 1 : 0,
         so: state.settings.sound ? 1 : 0, tt: state.settings.tts ? 1 : 0,
@@ -1847,6 +2658,15 @@ h1,h2,h3,p,ul{margin:0}
     }));
     out.family.memo = String((o.f && o.f.m) || '').slice(0, 300);
     out.family.ddays = ((o.f && o.f.d) || []).map(x => ({ id: uid('d'), emoji: String(x[0] || '📌').slice(0, 4), label: String(x[1] || '기념일').slice(0, 24), date: String(x[2] || '') }));
+    // 👩 엄마 일정 (공유 코드·JSON·클라우드 동기화에 포함 · 없는 예전 코드는 기본 샘플로)
+    if (Array.isArray(o.mom)) {
+      out.momItems = o.mom.map(x => {
+        const rd = (x[4] === 'a' || x[4] === undefined || x[4] === null) ? 'all' : String(x[4]).split('').map(Number).filter(n => n >= 0 && n <= 6);
+        return normMomItem({ time: x[0], title: x[1], category: x[2], remindBefore: x[3], repeatDays: rd, note: x[5], done: !!x[6], doneOn: x[6] || null });
+      });
+    } else {
+      out.momItems = makeDefaultState().momItems;
+    }
     const st = o.st || {};
     out.settings = Object.assign(out.settings, {
       pointsPerDone: Math.max(1, +st.p || 10), resetDaily: st.r !== 0, sound: st.so !== 0, tts: st.tt !== 0,
@@ -2186,12 +3006,13 @@ h1,h2,h3,p,ul{margin:0}
     if (tk !== lastDayKey) {
       lastDayKey = tk;
       timeupSet.clear();
+      if (syncMomDoneDay(tk)) saveLocal();
       rerender = true;
       renderFamilyBar();
     }
     const minKey = tk + ' ' + now.getHours() + ':' + now.getMinutes();
     if (minKey !== lastMinKey) { lastMinKey = minKey; rerender = true; }
-    if (rerender) { renderBoard(); renderFamilyPanel(); }
+    if (rerender) { renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); }
 
     // clocks
     const hm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -2209,6 +3030,19 @@ h1,h2,h3,p,ul{margin:0}
     updateDynamic(now);
     updateNight(now);
     weatherMaybeRefresh();
+  }
+
+  /* ---------------- mode switch (아이들 보드 ↔ 엄마 일정) ---------------- */
+  function setMode(mode) {
+    if (mode === 'mom') {
+      if (state.ui.activeTab !== 'mom' && state.ui.activeTab !== 'family') state.ui.lastTab = state.ui.activeTab;
+      state.ui.activeTab = 'mom';
+    } else if (state.ui.activeTab === 'mom') {
+      const back = (state.ui.lastTab && state.kids.some(k => k.id === state.ui.lastTab)) ? state.ui.lastTab : (state.kids[0] ? state.kids[0].id : 'k1');
+      state.ui.activeTab = back;
+    }
+    saveLocal();
+    renderTabs(); renderBoard(); renderFamilyBar(); renderFamilyPanel(); renderMomPanel(); updateDynamic(new Date());
   }
 
   /* ---------------- events ---------------- */
@@ -2238,9 +3072,90 @@ h1,h2,h3,p,ul{margin:0}
     // tabs
     $('#kidTabs').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-tab]'); if (!b) return;
+      if (b.dataset.tab === 'mom') { setMode('mom'); return; }
+      if (state.ui.activeTab !== 'mom' && state.ui.activeTab !== 'family') state.ui.lastTab = state.ui.activeTab;
       state.ui.activeTab = b.dataset.tab;
       saveLocal();
-      renderTabs(); renderBoard(); renderFamilyPanel(); updateDynamic(new Date());
+      renderTabs(); renderBoard(); renderFamilyPanel(); renderMomPanel(); renderFamilyBar(); updateDynamic(new Date());
+    });
+
+    // landscape mode bar (아이들 보드 ↔ 엄마 일정)
+    $('#modeBar').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-mode]'); if (!b) return;
+      setMode(b.dataset.mode);
+    });
+
+    // family bar: 엄마 다음 일정 프리뷰 → 엄마 일정으로 이동
+    $('#familyBar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-open-mom]'); if (!b) return;
+      setMode('mom');
+    });
+
+    // mom panel actions
+    $('#momPanel').addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      const d = btn.dataset;
+      if (d.momPerm !== undefined) { requestMomPermission(); return; }
+      if (d.momPreview !== undefined) { previewMomAlert(); return; }
+      if (d.momIcs !== undefined) { downloadMomICS(); return; }
+      if (d.momAdd !== undefined) { openMomEdit(null); return; }
+      if (d.momDone) { toggleMomDone(d.momDone); return; }
+      if (d.momEdit) { openMomEdit(d.momEdit); return; }
+      if (d.momDel) { deleteMomItem(d.momDel); return; }
+    });
+
+    // mom alert popup card buttons
+    $('#momAlertOk').addEventListener('click', hideMomAlertCard);
+    $('#momAlertSnooze').addEventListener('click', () => {
+      if (momAlertCur) addMomSnooze(momAlertCur.id, MOM_SNOOZE_MIN);
+      hideMomAlertCard();
+      toast('⏰ 5분 뒤에 다시 알려드릴게요');
+    });
+
+    // mom edit modal
+    $('#momEditClose').addEventListener('click', closeMomEdit);
+    $('#momEditModal').addEventListener('click', (e) => { if (e.target.id === 'momEditModal') closeMomEdit(); });
+    const meb = $('#momEditBody');
+    meb.addEventListener('input', (e) => {
+      const desc = $('#momEditDesc'); if (desc) desc.textContent = momEditDesc();
+      if (e.target && e.target.dataset && e.target.dataset.mf === 'remindBefore') {
+        const v = Math.max(0, Math.min(180, parseInt(e.target.value || '0', 10) || 0));
+        $$('.mom-quick [data-mom-quick]', meb).forEach(b => b.classList.toggle('on', +b.dataset.momQuick === v));
+      }
+    });
+    meb.addEventListener('change', (e) => {
+      const desc = $('#momEditDesc'); if (desc) desc.textContent = momEditDesc();
+    });
+    meb.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const d = b.dataset;
+      if (d.momQuick !== undefined) {
+        const inp = meb.querySelector('[data-mf="remindBefore"]');
+        if (inp) inp.value = d.momQuick;
+        $$('.mom-quick [data-mom-quick]', meb).forEach(x => x.classList.toggle('on', x === b));
+        const desc = $('#momEditDesc'); if (desc) desc.textContent = momEditDesc();
+        return;
+      }
+      if (d.momDay !== undefined) {
+        if (d.momDay === 'all') {
+          momEdit.days = [0, 1, 2, 3, 4, 5, 6];
+        } else {
+          const n = +d.momDay;
+          const has = momEdit.days.indexOf(n) >= 0;
+          if (has && momEdit.days.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+          momEdit.days = has ? momEdit.days.filter(x => x !== n) : momEdit.days.concat([n]).sort((x, y) => x - y);
+        }
+        refreshMomDayChips();
+        return;
+      }
+      if (d.momEditCancel !== undefined) { closeMomEdit(); return; }
+      if (d.momEditSave !== undefined) { saveMomEdit(); return; }
+      if (d.momEditDel !== undefined) {
+        const id = momEdit.id;
+        closeMomEdit();
+        if (id) deleteMomItem(id);
+        return;
+      }
     });
 
     // board actions (delegation)
@@ -2266,6 +3181,7 @@ h1,h2,h3,p,ul{margin:0}
     $('#settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (!$('#momEditModal').hidden) { closeMomEdit(); return; }
         if (!$('#settingsModal').hidden) closeSettings();
         if (!$('#importSheet').hidden) { $('#importSheet').hidden = true; clearHash(); }
       }
@@ -2325,6 +3241,14 @@ h1,h2,h3,p,ul{margin:0}
       if (d.delSched) {
         const k = kidById(d.kid); if (!k) return;
         k.schedule = k.schedule.filter(x => x.id !== d.delSched);
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.addMom !== undefined) {
+        state.momItems.push({ id: uid('m'), time: '09:00', title: '새 일정', category: '일정', remindBefore: 10, repeatDays: 'all', done: false, doneOn: null, note: '' });
+        touch(); softRefresh(); renderSettingsTab(true); return;
+      }
+      if (d.delMom) {
+        state.momItems = state.momItems.filter(x => x.id !== d.delMom);
         touch(); softRefresh(); renderSettingsTab(true); return;
       }
       if (d.delKid) {
@@ -2418,6 +3342,7 @@ h1,h2,h3,p,ul{margin:0}
       if (document.visibilityState === 'visible') { acquireWakeLock(); tick(true); }
     });
     window.addEventListener('pointerdown', () => {
+      unlockMediaOnce();
       ensureAudio();
       if (wakeStatus !== 'on') acquireWakeLock();
     }, true);
@@ -2444,6 +3369,7 @@ h1,h2,h3,p,ul{margin:0}
   function init() {
     loadState();
     weather = loadWeatherCache();
+    preloadVoiceClips();
     bindEvents();
     updateFullBtn();
     renderWeather();

@@ -1,24 +1,27 @@
 # -*- coding: utf-8 -*-
-"""우리집 가족 대시보드 · 게임 미션 톤 음성(TTS) 검증 스크립트
+"""우리집 가족 대시보드 · 게임 미션 톤 1단어 음성(MP3 클립 + 짧은 TTS 폴백) 검증 스크립트
 실행:
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_start_voice.py
 검증 항목:
-  1) ▶ 시작 클릭 즉시(동기) speechSynthesis.cancel() → speak() · 게임 미션 톤 4종 랜덤(직전과 안 겹침) + 3음 스타트 효과음
-  2) ■ 그만 → 다시 시작(재개) 멘트 "숙제 미션 다시 출발! 레츠고!"
-  3) 소리 OFF / TTS OFF → speak 미호출
-  4) 30분 루틴 4단계: ① 시작 → ② 5분 경과 응원 → ③ 1분 남음 스퍼트 → ④ 종료 클리어 (각 1회 · 중복 없음)
-  5) 완료 칭찬(남은 미션 있음 3종 랜덤) · 완료 취소는 말하지 않음 · 오늘 전부 클리어 멘트 · 1점 적립
-  6) 6분 루틴: 5분 경과·1분 남음이 같은 틱에 겹치면 1분 남음 우선 / 5분·1분 루틴 경계
-  7) 세로 모바일 390×844에서도 동일 동작 · 콘솔 에러 0건
+  0) audio/*.mp3 13종 HTTP 200 · sw.js 오프라인 프리캐시 포함 · 음성 멘트에 이름/호칭 없음(모두 짧은 1단어·초단문)
+  1) ▶ 시작 클릭 즉시(동기) MP3 클립 재생(Audio.play) + 3음 스타트 효과음 · 이름/긴 문장 없음
+  2) ■ 그만 → 다시 시작(재개): "다시 출발!" (클립 없음 → 짧은 TTS 폴백 · rate 1.05~1.1)
+  3) 시작 멘트 4종 랜덤 순환(직전과 안 겹침): 레츠고!/스타트!/출발!/고!
+  4) 소리 OFF / TTS OFF → 음성(클립·TTS) 재생 안 함 · 효과음만
+  5) 30분 루틴 4단계: ① 시작(레츠고! 클립) → ② 5분 경과(허리업!/힘내!) → ③ 1분 남음(스퍼트!/허리업!) → ④ 종료(타임업!/끝!) (각 1회 · 중복 없음)
+  6) 완료 칭찬: 남은 미션 있음 → 클리어!/굿!/최고! 랜덤 순환 · 완료 취소는 말하지 않음
+  7) 오늘 전부 클리어 → 퍼펙트!/올클리어! · 1점 적립
+  8) 경계값: 6분 루틴(5분·1분 충돌 → 1분 남음 우선), 5분 루틴, 1분 루틴
+  9) 세로 모바일 390×844에서도 동일 동작 · 콘솔 에러 0건
 """
 import datetime
 import functools
 import http.server
 import os
-import re
 import socketserver
 import sys
 import threading
+import urllib.request
 
 from playwright.sync_api import sync_playwright
 
@@ -29,11 +32,41 @@ OUT = os.path.join(WS, 'downloads', 'family_dashboard')
 os.makedirs(OUT, exist_ok=True)
 
 RESULTS = []
+VOICES_SEEN = []   # 모든 페이지에서 관찰한 음성(클립→문구 · TTS 문구)
+
+AUDIO_FILES = [
+    'start_letsgo.mp3', 'start_start.mp3', 'start_go.mp3',
+    'cheer_hurry.mp3', 'cheer_fight.mp3', 'cheer_spurt.mp3',
+    'end_timeup.mp3', 'done_clear.mp3', 'done_good.mp3', 'done_perfect.mp3',
+    'mom_pickup_30.mp3', 'mom_drop_10.mp3', 'mom_alert.mp3'
+]
+CLIP_TO_TEXT = {
+    'start_letsgo.mp3': '레츠고!', 'start_start.mp3': '스타트!', 'start_go.mp3': '출발!',
+    'cheer_hurry.mp3': '허리업!', 'cheer_fight.mp3': '힘내!', 'cheer_spurt.mp3': '스퍼트!',
+    'end_timeup.mp3': '타임업!',
+    'done_clear.mp3': '클리어!', 'done_good.mp3': '굿!', 'done_perfect.mp3': '퍼펙트!',
+    'mom_pickup_30.mp3': '하원 30분 전!', 'mom_drop_10.mp3': '등원 10분 전!', 'mom_alert.mp3': '일정 시간!'
+}
+START_TEXTS = ['레츠고!', '스타트!', '출발!', '고!']
+CHEER5_TEXTS = ['허리업!', '힘내!']
+SPRINT_TEXTS = ['스퍼트!', '허리업!']
+END_TEXTS = ['타임업!', '끝!']
+DONE_NEXT_TEXTS = ['클리어!', '굿!', '최고!']
+DONE_ALL_TEXTS = ['퍼펙트!', '올클리어!']
+
+
+def check(cond, label, extra=''):
+    RESULTS.append((bool(cond), label, extra))
+    print(('PASS ' if cond else 'FAIL ') + label + (('  → ' + str(extra)) if extra else ''))
+    return bool(cond)
+
 
 SPY = r"""
 (() => {
   window.__ttsCalls = [];
   window.__oscHz = [];
+  window.__clipPlays = [];
+  window.__allVoices = [];
   const fakeSynth = {
     speaking: false, pending: false, paused: false, onvoiceschanged: null,
     speak(u) {
@@ -42,6 +75,7 @@ SPY = r"""
         voice: u.voice ? (u.voice.name || '') : '', voiceLang: u.voice ? (u.voice.lang || '') : '',
         t: performance.now()
       });
+      window.__allVoices.push({ kind: 'tts', text: u.text });
     },
     cancel() { window.__ttsCalls.push({ type: 'cancel', t: performance.now() }); },
     getVoices() {
@@ -66,25 +100,24 @@ SPY = r"""
       };
     }
   } catch (e) {}
+  try {
+    const origPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const src = String(this.src || '');
+      if (src.indexOf('data:') !== 0) {
+        const file = src.split('/').pop().split('?')[0];
+        window.__clipPlays.push({ file: file, at: performance.now() });
+        window.__allVoices.push({ kind: 'clip', file: file });
+      }
+      try {
+        const r = origPlay.apply(this, arguments);
+        if (r && r.catch) r.catch(() => {});
+        return r;
+      } catch (e) { return undefined; }
+    };
+  } catch (e) {}
 })();
 """
-
-
-def start_re(minutes='30'):
-    return re.compile(r'^첫째야, 숙제 (미션 시작! %s분 레츠고!|챌린지 스타트! 준비, 출발!|미션 오픈! 클리어하러 가자!|타임! %s분 화이팅, 레츠고!)$' % (minutes, minutes))
-
-
-CHEER5_RE = re.compile(r'^첫째야, (조금만 더 힘내! \d+분 남았어!|시간이 얼마 안 남았어! 허리업!|멋지게 달리고 있어! 끝까지 화이팅!)$')
-SPRINT1_RE = re.compile(r'^첫째야, (1분 남았어! 마지막 스퍼트, 허리업!|시간이 얼마 안 남았어! 거의 다 왔어!)$')
-DONE_NEXT_RE = re.compile(r'^첫째야, (잘했어! (\d+)점 획득! 다음 미션도 도전해 봐!|우와 미션 클리어! (\d+)점 획득! 다음 미션도 레츠고!|최고야! (\d+)점 획득! 이제 다음 미션 가보자!)$')
-DONE_ALL_RE = re.compile(r'^첫째야, 대박! (\d+)점 획득! 오늘 미션 전부 클리어! 완전 멋져!$')
-CLEAR_RE = re.compile(r'^첫째야, 숙제 미션 클리어! 완전 잘했어!$')
-
-
-def check(cond, label, extra=''):
-    RESULTS.append((bool(cond), label, extra))
-    print(('PASS ' if cond else 'FAIL ') + label + (('  → ' + str(extra)) if extra else ''))
-    return bool(cond)
 
 
 class _StaticHandler(http.server.SimpleHTTPRequestHandler):
@@ -110,16 +143,40 @@ def attach(page, tag):
     page.on('pageerror', lambda e: page_errors.append((tag, str(e))))
 
 
-def clear_spy(page):
-    page.evaluate("() => { window.__ttsCalls.length = 0; window.__oscHz.length = 0; }")
-
-
 def spy(page):
-    return page.evaluate("() => ({ calls: window.__ttsCalls.slice(), hz: window.__oscHz.map(o => Math.round(o.frequency.value)) })")
+    s = page.evaluate("""() => ({
+      calls: window.__ttsCalls.slice(),
+      hz: window.__oscHz.map(o => Math.round(o.frequency.value)),
+      clips: window.__clipPlays.map(c => c.file),
+      all: window.__allVoices.slice()
+    })""")
+    for v in s['all']:
+        VOICES_SEEN.append(v.get('text') if v.get('kind') == 'tts' else CLIP_TO_TEXT.get(v.get('file'), v.get('file')))
+    return s
+
+
+def clear_spy(page):
+    page.evaluate("() => { window.__ttsCalls.length = 0; window.__oscHz.length = 0; window.__clipPlays.length = 0; window.__allVoices.length = 0; }")
 
 
 def speaks_of(page):
     return [c['text'] for c in spy(page)['calls'] if c.get('type') == 'speak']
+
+
+def voice_of(page):
+    """한 동작에서 나온 음성 이벤트를 문구 목록으로 (클립→문구 매핑 · TTS 문구)."""
+    s = page.evaluate("() => ({ calls: window.__ttsCalls.slice(), clips: window.__clipPlays.slice() })")
+    out = [c['text'] for c in s['calls'] if c.get('type') == 'speak']
+    out += [CLIP_TO_TEXT.get(c['file'], c['file']) for c in s['clips']]
+    return out
+
+
+def fix_random(page):
+    page.evaluate("() => { window.__origRandom = Math.random; Math.random = () => 0; }")
+
+
+def restore_random(page):
+    page.evaluate("() => { Math.random = window.__origRandom || Math.random; }")
 
 
 def start_click(page, kid='k1', rid='k1r2'):
@@ -161,33 +218,48 @@ def set_points_per_done(page, n):
 def new_page(browser, w=1280, h=800, **kw):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', timezone_id='Asia/Seoul', **kw)
     ctx.add_init_script(SPY)
+    # 이 테스트는 아이들 루틴 타이머 음성 전용 → 시간 점프 중 엄마 일정 알림이 섞이지 않게 샘플 일정을 비워 둠
+    ctx.add_init_script("try { if (!localStorage.getItem('fd_state_v1')) localStorage.setItem('fd_state_v1', JSON.stringify({ v: 1, momItems: [] })); } catch (e) {}")
     page = ctx.new_page()
     attach(page, 'p%d' % (len(RESULTS) % 97))
     page.clock.install(time=T0)
     page.goto(URL, wait_until='networkidle')
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(700)
+    fix_random(page)
     return ctx, page
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage'])
+    browser = p.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
+
+    # ================================================================ 0) MP3 클립 13종 · SW 프리캐시
+    print('\n=== 0) MP3 클립 13종 HTTP 200 · sw.js 프리캐시 ===')
+    ok_files = []
+    for f in AUDIO_FILES:
+        try:
+            r = urllib.request.urlopen(URL + 'audio/' + f, timeout=20)
+            data = r.read()
+            ok_files.append((f, r.status, len(data)))
+        except Exception as e:
+            ok_files.append((f, 0, str(e)))
+    check(len(ok_files) == 13 and all(x[1] == 200 and isinstance(x[2], int) and x[2] > 800 for x in ok_files),
+          'audio/*.mp3 13종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
+    sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+    check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 13종 포함')
+    check("const VERSION = 'v3'" in sw_txt, 'sw.js 캐시 VERSION v3')
 
     # ================================================================ 1) 시작 멘트 · 즉시 재생
-    print('\n=== 1) ▶ 시작 클릭 즉시 음성 안내 ===')
+    print('\n=== 1) ▶ 시작 클릭 즉시 1단어 음성(MP3 클립) ===')
     ctx, page = new_page(browser)
     row = page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r2"]')
     clear_spy(page)
     start_click(page)  # 대기 없이 클릭 직후 바로 확인 → 동기 호출 증명
     s = spy(page)
-    speaks = [c for c in s['calls'] if c.get('type') == 'speak']
-    check(len(speaks) == 1, '▶ 시작 클릭 직후(대기 0) speak 1회 동기 호출', [(c.get('type'), c.get('text', '')) for c in s['calls']])
-    t = speaks[0] if speaks else {}
-    check(bool(start_re('30').match(t.get('text', ''))), '게임 미션 톤 시작 멘트(4종 중 1개) 정확', t.get('text', ''))
-    check(t.get('lang') == 'ko-KR' and t.get('voiceLang') == 'ko-KR', '한국어 설정(ko-KR) + 한국어 보이스 우선 선택', '%s / %s (%s)' % (t.get('lang'), t.get('voiceLang'), t.get('voice')))
-    order = [c.get('type') for c in s['calls']]
-    check(order == ['cancel', 'speak'], 'speechSynthesis.cancel() → speak() 동기 순서', order)
+    check(s['clips'] == ['start_letsgo.mp3'], '▶ 시작 클릭 직후(대기 0) MP3 클립 start_letsgo.mp3 재생 (레츠고!)', s['clips'])
     check(s['hz'] == [659, 880, 1319], '게임 스타트 상승 3음 효과음(659·880·1319Hz)', s['hz'])
-    check('▶ 첫째 숙제 시작! 30분' in page.inner_text('#toast'), '시작 토스트', page.inner_text('#toast'))
+    check([c['type'] for c in s['calls']] == [], '클립이 있을 땐 speechSynthesis(TTS) 호출 안 함', [c['type'] for c in s['calls']])
+    check(voice_of(page) == ['레츠고!'], '음성 멘트 = "레츠고!" (이름·호칭·긴 문장 없음)', voice_of(page))
+    check('▶ 첫째 숙제 시작! 30분' in page.inner_text('#toast'), '시작 토스트(화면 텍스트)', page.inner_text('#toast'))
     page.screenshot(path=os.path.join(OUT, 'start_voice_1280.png'))
 
     tm0 = row.locator('.rt-timer').inner_text()
@@ -197,32 +269,46 @@ with sync_playwright() as p:
     check('running' in (row.get_attribute('class') or '') and tm1 != tm0, '타이머 카운트다운 감소', '%s → %s' % (tm0, tm1))
 
     # ================================================================ 2) 멈춤 → 재개 멘트
-    print('\n=== 2) ■ 그만 → 다시 시작(재개) 멘트 ===')
+    print('\n=== 2) ■ 그만 → 다시 시작(재개): "다시 출발!" ===')
     clear_spy(page)
     start_click(page)  # 그만
     page.wait_for_timeout(200)
     s_stop = spy(page)
     check('running' not in (row.get_attribute('class') or ''), '다시 누르면 타이머 멈춤', row.get_attribute('class'))
-    check(not [c for c in s_stop['calls'] if c.get('type') == 'speak'], '멈출 때는 시작 멘트를 읽지 않음', [c.get('type') for c in s_stop['calls']])
+    check(not [c for c in s_stop['calls'] if c.get('type') == 'speak'] and s_stop['clips'] == [], '멈출 때는 음성을 읽지 않음', s_stop['clips'])
+    restore_random(page)
+    page.evaluate("() => { localStorage.removeItem('fd_start_line_v1'); }")
     clear_spy(page)
     start_click(page)  # 재개
     s_res = spy(page)
-    speaks_r = [c for c in s_res['calls'] if c.get('type') == 'speak']
-    check(len(speaks_r) == 1 and speaks_r[0].get('text') == '숙제 미션 다시 출발! 레츠고!', '재개 멘트 "숙제 미션 다시 출발! 레츠고!"', speaks_r[0].get('text') if speaks_r else str(s_res['calls']))
+    sp_res = [c for c in s_res['calls'] if c.get('type') == 'speak']
+    check(len(sp_res) == 1 and sp_res[0].get('text') == '다시 출발!', '재개 멘트 "다시 출발!" (짧은 TTS 폴백)', [c.get('text') for c in sp_res])
+    check(bool(sp_res) and 1.05 <= float(sp_res[0].get('rate') or 0) <= 1.1, 'TTS rate 1.05~1.1 (답답하지 않게)', sp_res[0].get('rate') if sp_res else '-')
+    check(bool(sp_res) and sp_res[0].get('lang') == 'ko-KR' and sp_res[0].get('voiceLang') == 'ko-KR', 'TTS 한국어 설정(ko-KR · 한국어 보이스)', '%s / %s' % (sp_res[0].get('lang'), sp_res[0].get('voiceLang')) if sp_res else '-')
     check(s_res['hz'] == [659, 880, 1319], '재개 때도 게임 스타트 효과음', s_res['hz'])
+    fix_random(page)
 
     # ================================================================ 3) 랜덤 순환(직전과 안 겹침)
-    print('\n=== 3) 시작 멘트 랜덤 순환(직전과 겹치지 않음) ===')
+    print('\n=== 3) 시작 멘트 4종 랜덤 순환(직전과 겹치지 않음) ===')
+    restore_random(page)
+    page.evaluate("() => { localStorage.removeItem('fd_start_line_v1'); }")
+    page.reload(wait_until='networkidle')
+    page.wait_for_timeout(600)
     texts = []
-    for i in range(8):
+    for i in range(12):
         reset_row_clean(page)
         clear_spy(page)
         start_click(page)
-        sp = speaks_of(page)
-        texts.append(sp[0] if sp else '')
-    check(all(start_re('30').match(x) for x in texts), '8회 모두 4종 템플릿에 맞음', texts[:3])
+        page.wait_for_timeout(80)
+        v = voice_of(page)
+        texts.append(v[0] if v else '')
+        # 타이머 멈춰서 다음 반복 준비
+        start_click(page)
+        page.wait_for_timeout(60)
+    check(all(x in START_TEXTS for x in texts), '12회 모두 시작 4종(레츠고!/스타트!/출발!/고!)에 맞음', texts[:4])
     check(all(texts[i] != texts[i - 1] for i in range(1, len(texts))), '직전 시작 멘트와 절대 겹치지 않음', texts)
     check(len(set(texts)) >= 3, '여러 멘트가 고르게 순환', 'distinct=%d' % len(set(texts)))
+    fix_random(page)
 
     # ================================================================ 4) 소리/TTS OFF
     print('\n=== 4) 소리 OFF · TTS OFF ===')
@@ -232,103 +318,108 @@ with sync_playwright() as p:
     clear_spy(page)
     start_click(page)
     s_off = spy(page)
-    check(not [c for c in s_off['calls'] if c.get('type') == 'speak'] and s_off['hz'] == [], '소리 OFF → 효과음·TTS 모두 재생 안 함', '%s / hz=%s' % ([c.get('type') for c in s_off['calls']], s_off['hz']))
+    check(not [c for c in s_off['calls'] if c.get('type') == 'speak'] and s_off['hz'] == [] and s_off['clips'] == [],
+          '소리 OFF → 효과음·음성 클립·TTS 모두 재생 안 함', 'hz=%s clips=%s tts=%s' % (s_off['hz'], s_off['clips'], [c['type'] for c in s_off['calls']]))
+    start_click(page)  # 타이머 멈춤
     page.click('#btnSound')
     page.wait_for_timeout(150)
     reset_row_clean(page)
     page.click('#btnSettings'); page.wait_for_timeout(250)
     page.click('#settingsTabs button[data-stab="display"]'); page.wait_for_timeout(250)
-    check('미션 클리어' in page.inner_text('#settingsBody'), '설정 안내 예시 문구가 게임 톤으로 갱신', '미션 클리어' in page.inner_text('#settingsBody'))
+    check('레츠고' in page.inner_text('#settingsBody') and '이름을 불러' not in page.inner_text('#settingsBody'), '설정 안내 문구가 1단어 게임 톤으로 갱신', page.inner_text('#settingsBody').replace('\n', ' ')[:120])
     page.locator('input[data-set="tts"]').click(); page.wait_for_timeout(200)
     page.click('#settingsClose'); page.wait_for_timeout(200)
     clear_spy(page)
     start_click(page)
     s_ttsoff = spy(page)
-    check(not [c for c in s_ttsoff['calls'] if c.get('type') == 'speak'] and len(s_ttsoff['hz']) == 3, 'TTS OFF → 효과음은 나고 음성만 생략', 'hz=%s speak=%d' % (s_ttsoff['hz'], len([c for c in s_ttsoff['calls'] if c.get('type') == 'speak'])))
+    check(not [c for c in s_ttsoff['calls'] if c.get('type') == 'speak'] and len(s_ttsoff['hz']) == 3 and s_ttsoff['clips'] == [],
+          'TTS OFF → 효과음은 나고 음성(클립·TTS)만 생략', 'hz=%s clips=%s speak=%d' % (s_ttsoff['hz'], s_ttsoff['clips'], len([c for c in s_ttsoff['calls'] if c.get('type') == 'speak'])))
+    start_click(page)  # 타이머 멈춤
     page.click('#btnSettings'); page.wait_for_timeout(200)
     page.click('#settingsTabs button[data-stab="display"]'); page.wait_for_timeout(200)
     page.locator('input[data-set="tts"]').click(); page.wait_for_timeout(150)
     page.click('#settingsClose'); page.wait_for_timeout(200)
 
     # ================================================================ 5) 30분 루틴 4단계 라이프사이클
-    print('\n=== 5) 30분 루틴: ① 시작 → ② 5분 경과 → ③ 1분 남음 → ④ 종료 클리어 ===')
+    print('\n=== 5) 30분 루틴: ① 시작 → ② 5분 경과 → ③ 1분 남음 → ④ 종료 ===')
     reset_row_clean(page)
     clear_spy(page)
-    page.evaluate("() => { window.__origRandom = Math.random; Math.random = () => 0; }")
     start_click(page)
     page.wait_for_timeout(300)
-    st0 = speaks_of(page)
-    check(len(st0) == 1 and bool(start_re('30').match(st0[0])), '① 시작 멘트', st0)
+    v0 = voice_of(page)
+    check(len(v0) == 1 and v0[0] in START_TEXTS, '① 시작 1단어 멘트', v0)
 
     # ② 5분 경과 (5:00 경과 → 25분 남음)
     clear_spy(page)
     page.clock.fast_forward(5 * 60 * 1000)
     page.wait_for_timeout(300)
     s5 = spy(page)
-    sp5 = [c['text'] for c in s5['calls'] if c.get('type') == 'speak']
-    check(len(sp5) == 1 and bool(CHEER5_RE.match(sp5[0])), '② 5분 경과 응원 멘트 1회', sp5)
-    check(sp5 == ['첫째야, 조금만 더 힘내! 25분 남았어!'], '5분 경과 시 남은 분 계산(25분 남았어)', sp5)
+    v5 = voice_of(page)
+    check(len(v5) == 1 and v5[0] in CHEER5_TEXTS, '② 5분 경과 응원 1단어 멘트 1회', v5)
+    check(s5['clips'] == ['cheer_hurry.mp3'] and [c['text'] for c in s5['calls'] if c.get('type') == 'speak'] == [], '5분 경과 → MP3 클립 허리업!(cheer_hurry.mp3)', s5['clips'])
     check(s5['hz'] == [880, 1175], '5분 경과 응원 딩동 효과음(880·1175Hz)', s5['hz'])
-    check('🔥' in page.inner_text('#calloutText') and bool(CHEER5_RE.match(page.inner_text('#calloutText').replace('🔥 ', ''))), '상단 배너에 응원 문구 표시', page.inner_text('#calloutText'))
-    check('🔥' in page.inner_text('#toast'), '카드 토스트에 응원 문구 표시', page.inner_text('#toast'))
+    check('🔥' in page.inner_text('#calloutText') and '허리업!' in page.inner_text('#calloutText') and '25분' in page.inner_text('#calloutText'), '상단 배너에 응원 문구 표시', page.inner_text('#calloutText'))
+    check('🔥' in page.inner_text('#toast') and '허리업!' in page.inner_text('#toast'), '카드 토스트에 응원 문구 표시', page.inner_text('#toast'))
     page.screenshot(path=os.path.join(OUT, 'cheer5_banner_1280.png'))
     # 5분 응원 중복 방지
     clear_spy(page)
     page.clock.fast_forward(30 * 1000)
     page.wait_for_timeout(200)
-    check(len(speaks_of(page)) == 0, '5분 경과 응원은 루틴당 딱 1회(중복 없음)', speaks_of(page))
+    check(voice_of(page) == [] and spy(page)['clips'] == [], '5분 경과 응원은 루틴당 딱 1회(중복 없음)', voice_of(page))
 
     # ③ 1분 남음 (경과 29:00까지 → 23분 30초 더)
     clear_spy(page)
     page.clock.fast_forward(23 * 60 * 1000 + 30 * 1000)
     page.wait_for_timeout(300)
     s1 = spy(page)
-    sp1 = [c['text'] for c in s1['calls'] if c.get('type') == 'speak']
-    check(len(sp1) == 1 and bool(SPRINT1_RE.match(sp1[0])), '③ 1분 남음 마지막 스퍼트 멘트 1회', sp1)
-    check(sp1 == ['첫째야, 1분 남았어! 마지막 스퍼트, 허리업!'], '스퍼트 멘트 정확 일치', sp1)
+    v1 = voice_of(page)
+    check(len(v1) == 1 and v1[0] in SPRINT_TEXTS, '③ 1분 남음 마지막 스퍼트 1단어 멘트 1회', v1)
+    check(s1['clips'] == ['cheer_spurt.mp3'], '1분 남음 → MP3 클립 스퍼트!(cheer_spurt.mp3)', s1['clips'])
     check(s1['hz'] == [1047, 1319, 1568], '1분 남음 스퍼트 효과음(딩동딩)', s1['hz'])
-    check('🏁' in page.inner_text('#calloutText'), '상단 배너에 스퍼트 문구', page.inner_text('#calloutText'))
+    check('🏁' in page.inner_text('#calloutText') and '스퍼트!' in page.inner_text('#calloutText'), '상단 배너에 스퍼트 문구', page.inner_text('#calloutText'))
     # 스퍼트 중복 방지
     clear_spy(page)
     page.clock.fast_forward(20 * 1000)
     page.wait_for_timeout(200)
-    check(len(speaks_of(page)) == 0, '1분 스퍼트는 루틴당 딱 1회(중복 없음)', speaks_of(page))
+    check(voice_of(page) == [] and spy(page)['clips'] == [], '1분 스퍼트는 루틴당 딱 1회(중복 없음)', voice_of(page))
 
-    # ④ 종료 → 클리어 TTS
+    # ④ 종료 → 타임업! 클립
     clear_spy(page)
     page.clock.fast_forward(40 * 1000)
     page.wait_for_timeout(400)
     s_end = spy(page)
-    sp_end = [c['text'] for c in s_end['calls'] if c.get('type') == 'speak']
-    check(len(sp_end) == 1 and bool(CLEAR_RE.match(sp_end[0])), '④ 종료 TTS "첫째야, 숙제 미션 클리어! 완전 잘했어!"', sp_end)
+    v_end = voice_of(page)
+    check(len(v_end) == 1 and v_end[0] == '타임업!', '④ 종료 멘트 "타임업!" (1단어)', v_end)
+    check(s_end['clips'] == ['end_timeup.mp3'], '④ 종료 → MP3 클립 end_timeup.mp3', s_end['clips'])
     check('timeup' in (row.get_attribute('class') or ''), '종료 → 완료 버튼 timeup 펄스', row.get_attribute('class'))
     check('시간 끝' in page.inner_text('#calloutText'), '종료 배너', page.inner_text('#calloutText'))
     page.screenshot(path=os.path.join(OUT, 'start_voice_timer_end_1280.png'))
 
-    # ================================================================ 6) 완료 칭찬 TTS
-    print('\n=== 6) 완료 칭찬 TTS(남은 미션 있음 / 취소 / 전체 클리어) ===')
+    # ================================================================ 6) 완료 칭찬
+    print('\n=== 6) 완료 칭찬(남은 미션 있음 / 취소 / 다음 문구) ===')
     clear_spy(page)
     done_click(page)
     page.wait_for_timeout(300)
     s_done = spy(page)
-    sp_done = [c['text'] for c in s_done['calls'] if c.get('type') == 'speak']
-    check(len(sp_done) == 1 and bool(DONE_NEXT_RE.match(sp_done[0])), '완료(남은 미션 있음) → 칭찬 3종 랜덤 + 10점', sp_done)
-    check('10점 획득' in (sp_done[0] if sp_done else ''), '실제 설정 점수(10점) 반영', sp_done[0] if sp_done else '')
+    v_done = voice_of(page)
+    check(len(v_done) == 1 and v_done[0] in DONE_NEXT_TEXTS, '완료(남은 미션 있음) → 1단어 칭찬(클리어!/굿!/최고!)', v_done)
+    check(len(s_done['clips']) == 1 and CLIP_TO_TEXT.get(s_done['clips'][0]) == v_done[0], '완료 → MP3 클립 재생(문구와 일치)', s_done['clips'])
     kp = page.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' ')
     check('10 P' in kp and page.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '1/4 완료', '완료 → ⭐ 10 P · 1/4 완료', kp)
+    check('+10 P' in page.inner_text('#toast'), '완료 토스트(화면 텍스트)', page.inner_text('#toast'))
     # 완료 취소 → 말하지 않음
     clear_spy(page)
     done_click(page)
     page.wait_for_timeout(300)
     s_undo = spy(page)
-    check(not [c for c in s_undo['calls'] if c.get('type') == 'speak'], '완료 취소(원복) 때는 말하지 않음', [c.get('type') for c in s_undo['calls']])
-    # 다시 완료 (다음 대화와 겹치지 않게 다른 문구인지)
+    check(not [c for c in s_undo['calls'] if c.get('type') == 'speak'] and s_undo['clips'] == [], '완료 취소(원복) 때는 말하지 않음', s_undo['clips'])
+    # 다시 완료 (다음 문구인지)
     clear_spy(page)
     done_click(page)
     page.wait_for_timeout(250)
-    sp_done2 = speaks_of(page)
-    check(len(sp_done2) == 1 and bool(DONE_NEXT_RE.match(sp_done2[0])) and sp_done2[0] != sp_done[0], '연속 완료 칭찬 문구가 직전과 다름', sp_done2)
-    page.evaluate("() => { Math.random = window.__origRandom; }")
+    v_done2 = voice_of(page)
+    check(len(v_done2) == 1 and v_done2[0] in DONE_NEXT_TEXTS and v_done2[0] != v_done[0], '연속 완료 칭찬 문구가 직전과 다름', v_done2)
+    check(len(spy(page)['clips']) == 1 and CLIP_TO_TEXT.get(spy(page)['clips'][0]) == v_done2[0], '두 번째 완료 → 문구와 일치하는 MP3 클립 재생', spy(page)['clips'])
     ctx.close()
 
     # ================================================================ 7) 오늘 전부 클리어 · 1점 적립
@@ -340,16 +431,17 @@ with sync_playwright() as p:
         clear_spy(p2)
         done_click(p2, 'k1', rid)
         p2.wait_for_timeout(200)
-        spx = speaks_of(p2)
-        check(len(spx) == 1 and bool(DONE_NEXT_RE.match(spx[0])) and '1점 획득' in spx[0], '완료(%s) → 1점 획득 칭찬' % rid, spx)
+        vx = voice_of(p2)
+        check(len(vx) == 1 and vx[0] in DONE_NEXT_TEXTS and '+1 P' in p2.inner_text('#toast'), '완료(%s) → 1단어 칭찬 + 1점 적립 토스트' % rid, vx)
     kp2 = p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' ')
     check('3 P' in kp2, '1점 설정 → 완료 3개 = 3 P 적립', kp2)
     # 마지막 4번째 완료 → 전체 클리어 멘트
     clear_spy(p2)
     done_click(p2, 'k1', 'k1r4')
     p2.wait_for_timeout(300)
-    sp_all = speaks_of(p2)
-    check(len(sp_all) == 1 and bool(DONE_ALL_RE.match(sp_all[0])) and sp_all[0] == '첫째야, 대박! 1점 획득! 오늘 미션 전부 클리어! 완전 멋져!', '오늘 미션 전부 클리어 → 대박 멘트(1점)', sp_all)
+    v_all = voice_of(p2)
+    check(len(v_all) == 1 and v_all[0] in DONE_ALL_TEXTS, '오늘 미션 전부 클리어 → 1단어 멘트(퍼펙트!/올클리어!)', v_all)
+    check(spy(p2)['clips'] == ['done_perfect.mp3'], '전부 클리어 → MP3 클립 퍼펙트!(done_perfect.mp3)', spy(p2)['clips'])
     check(p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '4/4 완료' and '4 P' in p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' '), '4/4 완료 · ⭐ 4 P', p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text())
     p2.screenshot(path=os.path.join(OUT, 'all_clear_1280.png'))
     ctx2.close()
@@ -361,18 +453,18 @@ with sync_playwright() as p:
     clear_spy(p3)
     start_click(p3)
     p3.wait_for_timeout(200)
-    check(len(speaks_of(p3)) == 1 and bool(start_re('6').match(speaks_of(p3)[0])), '6분 루틴 시작 멘트(6분)', speaks_of(p3))
+    check(voice_of(p3) in (['레츠고!'], ['스타트!'], ['출발!'], ['고!']), '6분 루틴 시작 1단어 멘트', voice_of(p3))
     clear_spy(p3)
     p3.clock.fast_forward(5 * 60 * 1000)
     p3.wait_for_timeout(300)
-    sp6 = speaks_of(p3)
-    check(sp6 == ['첫째야, 1분 남았어! 마지막 스퍼트, 허리업!'] or (len(sp6) == 1 and bool(SPRINT1_RE.match(sp6[0]))), '5분 경과·1분 남음 같은 틱 → 1분 남음만 재생(우선)', sp6)
-    check(not [x for x in sp6 if CHEER5_RE.match(x)], '같은 틱에서 5분 응원 멘트는 생략', sp6)
+    v6 = voice_of(p3)
+    check(v6 == ['스퍼트!'] and spy(p3)['clips'] == ['cheer_spurt.mp3'], '5분 경과·1분 남음 같은 틱 → 1분 남음(스퍼트!)만 재생(우선)', v6)
+    check(not [x for x in v6 if x in CHEER5_TEXTS], '같은 틱에서 5분 응원 멘트는 생략', v6)
     clear_spy(p3)
     p3.clock.fast_forward(65 * 1000)
     p3.wait_for_timeout(300)
-    sp6_end = speaks_of(p3)
-    check(sp6_end == ['첫째야, 숙제 미션 클리어! 완전 잘했어!'], '6분 경과 → 종료 클리어(중복·지연 응원 없음)', sp6_end)
+    v6_end = voice_of(p3)
+    check(v6_end == ['타임업!'] and spy(p3)['clips'] == ['end_timeup.mp3'], '6분 경과 → 종료 타임업!(중복·지연 응원 없음)', v6_end)
     ctx3.close()
 
     print('\n=== 9) 경계값: 5분 루틴(5분 응원 없음) · 1분 루틴(스퍼트 없음) ===')
@@ -384,12 +476,13 @@ with sync_playwright() as p:
     clear_spy(p4)
     p4.clock.fast_forward(4 * 60 * 1000)
     p4.wait_for_timeout(300)
-    sp5m = speaks_of(p4)
-    check(len(sp5m) == 1 and bool(SPRINT1_RE.match(sp5m[0])), '5분 루틴: 4분 경과(1분 남음)에 스퍼트만', sp5m)
+    v5m = voice_of(p4)
+    check(len(v5m) == 1 and v5m[0] in SPRINT_TEXTS and spy(p4)['clips'] == ['cheer_spurt.mp3'], '5분 루틴: 4분 경과(1분 남음)에 스퍼트만', v5m)
     clear_spy(p4)
     p4.clock.fast_forward(60 * 1000)
     p4.wait_for_timeout(300)
-    check(speaks_of(p4) == ['첫째야, 숙제 미션 클리어! 완전 잘했어!'], '5분 루틴 종료 클리어', speaks_of(p4))
+    v5m_end = voice_of(p4)
+    check(v5m_end == ['타임업!'] and spy(p4)['clips'] == ['end_timeup.mp3'], '5분 루틴 종료 타임업!', v5m_end)
     ctx4.close()
 
     ctx5, p5 = new_page(browser)
@@ -400,8 +493,8 @@ with sync_playwright() as p:
     clear_spy(p5)
     p5.clock.fast_forward(60 * 1000)
     p5.wait_for_timeout(300)
-    sp1m = speaks_of(p5)
-    check(sp1m == ['첫째야, 숙제 미션 클리어! 완전 잘했어!'], '1분 루틴: 2분 미만이라 스퍼트·응원 없이 종료만', sp1m)
+    v1m = voice_of(p5)
+    check(v1m == ['타임업!'] and spy(p5)['clips'] == ['end_timeup.mp3'], '1분 루틴: 2분 미만이라 스퍼트·응원 없이 종료만', v1m)
     ctx5.close()
 
     # ================================================================ 10) 세로 모바일 390×844
@@ -410,20 +503,34 @@ with sync_playwright() as p:
     clear_spy(mp)
     mp.locator('.kidcol.active .rt[data-rid="k1r2"] .rt-start').click()
     sm = spy(mp)
-    sp_m = [c for c in sm['calls'] if c.get('type') == 'speak']
-    check(len(sp_m) == 1 and bool(start_re('30').match(sp_m[0].get('text', ''))) and sp_m[0].get('voiceLang') == 'ko-KR',
-          '모바일 390: 클릭 즉시 한국어 시작 멘트', sp_m[0].get('text', '') if sp_m else sm['calls'])
-    check([c.get('type') for c in sm['calls']] == ['cancel', 'speak'] and sm['hz'] == [659, 880, 1319], '모바일 390: cancel→speak 순서 + 상승 3음', '%s / %s' % ([c.get('type') for c in sm['calls']], sm['hz']))
+    vm = voice_of(mp)
+    check(sm['clips'] == ['start_letsgo.mp3'] and sm['hz'] == [659, 880, 1319], '모바일 390: 클릭 즉시 클립(레츠고!) + 상승 3음', '%s / %s' % (sm['clips'], sm['hz']))
+    check(vm == ['레츠고!'], '모바일 390: 1단어 시작 멘트', vm)
     clear_spy(mp)
     mp.clock.fast_forward(5 * 60 * 1000)
     mp.wait_for_timeout(300)
-    spm5 = speaks_of(mp)
-    check(len(spm5) == 1 and bool(CHEER5_RE.match(spm5[0])), '모바일 390: 5분 경과 응원 멘트', spm5)
+    vm5 = voice_of(mp)
+    check(vm5 == ['허리업!'] and spy(mp)['clips'] == ['cheer_hurry.mp3'] and spy(mp)['hz'] == [880, 1175], '모바일 390: 5분 경과 허리업! 클립 + 딩동', '%s / %s' % (vm5, spy(mp)['hz']))
     ctx6.close()
 
     browser.close()
 
 app_server.shutdown()
+
+# ================================================================ 11) 음성 멘트 전수 검사(이름/호칭·긴 문장 제거)
+print('\n=== 11) 음성 멘트 전수 검사 ===')
+seen_unique = sorted(set(VOICES_SEEN))
+bad_names = [x for x in seen_unique if x and any(k in x for k in ['첫째', '둘째', '엄마,', '님', '야,'])]
+bad_long = [x for x in seen_unique if x and len(x) > 12]
+check(len(seen_unique) >= 6, '관찰된 음성 멘트 종류', seen_unique)
+check(len(bad_names) == 0, '모든 음성 멘트에 이름·호칭 없음 (첫째/둘째/엄마, 등 0건)', bad_names)
+check(len(bad_long) == 0, '모든 음성 멘트가 짧은 1단어·초단문(12자 이하)', [x for x in seen_unique if x and len(x) > 12])
+check(all(len(x) <= 10 for x in seen_unique if x), '음성 멘트 최대 길이 10자 이내', max(len(x) for x in seen_unique if x) if seen_unique else 0)
+# 소스에 옛 긴 문장 멘트가 남아 있지 않은지
+app_src = open(os.path.join(ROOT, 'src', 'app.js'), encoding='utf-8').read()
+old_phrases = ['미션 시작!', '챌린지 스타트!', '미션 오픈!', '미션 클리어!', '완전 잘했어', '엄마, ']
+leftover = [x for x in old_phrases if x in app_src]
+check(leftover == [], 'app.js 에 옛 긴 TTS 문장 잔여 0건', leftover)
 
 print('\nconsole errors:', len(console_errors), console_errors[:5])
 print('page errors:', len(page_errors), page_errors[:5])
@@ -436,7 +543,7 @@ for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
 with open(os.path.join(OUT, 'start_voice_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 · 게임 미션 톤 음성 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+    f.write('우리집 가족 대시보드 · 게임 미션 톤 1단어 음성(MP3 클립) 검증 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

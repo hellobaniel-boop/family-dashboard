@@ -339,7 +339,7 @@ with sync_playwright() as p:
     ppage.clock.install(time=T_LANDSCAPE)
     ppage.goto(URL, wait_until='networkidle')
     ppage.wait_for_timeout(1500)
-    check(ppage.locator('#kidTabs button').count() == 3, '세로: 아이 탭 3개(첫째/둘째/가족)', ppage.locator('#kidTabs').inner_text().replace('\n', ' '))
+    check(ppage.locator('#kidTabs button').count() == 4 and '엄마' in ppage.locator('#kidTabs').inner_text(), '세로: 아이 탭 4개(첫째/둘째/엄마/가족)', ppage.locator('#kidTabs').inner_text().replace('\n', ' '))
     check(ppage.locator('.kidcol.active').count() == 1 and ppage.locator('.kidcol.active').get_attribute('data-kid') == 'k1', '세로: 첫째 탭 활성')
     check(ppage.locator('#btnSound').is_visible() and ppage.locator('#btnSettings').is_visible(), '세로: 헤더 소리/설정 버튼')
     check(ppage.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), '390: 가로 넘침 없음')
@@ -359,7 +359,7 @@ with sync_playwright() as p:
     # portrait settings modal usable
     ppage.click('#btnSettings')
     ppage.wait_for_timeout(400)
-    check(ppage.locator('#settingsModal').is_visible() and ppage.locator('.modal-card').bounding_box()['width'] >= 380, '세로: 부모 설정 모달 표시')
+    check(ppage.locator('#settingsModal').is_visible() and ppage.locator('#settingsModal .modal-card').bounding_box()['width'] >= 380, '세로: 부모 설정 모달 표시')
     ppage.screenshot(path=os.path.join(OUT, 'portrait_390_settings.png'))
     ppage.click('#settingsClose')
     ctx.close()

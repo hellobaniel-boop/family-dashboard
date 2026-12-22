@@ -15,7 +15,7 @@ HEAD = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리집 가족 대시보드 · @twoai_mom</title>
-<meta name="description" content="거실 태블릿에 상시 띄워 두는 우리집 가족 대시보드. 아이별 하루 동그리 시계, 루틴 타이머·완료 ⭐ 적립, 오늘 일정·동선, 남양주 다산동 실시간 날씨, 야간 수면 시계, 화면 꺼짐 방지까지 한 화면에.">
+<meta name="description" content="거실 태블릿에 상시 띄워 두는 우리집 가족 대시보드. 아이별 하루 동그리 시계, 루틴 타이머·완료 ⭐ 적립, 오늘 일정·동선, 👩 엄마 일정 차임벨·음성·팝업 알림과 .ics 내보내기, 남양주 다산동 실시간 날씨, 야간 수면 시계, 화면 꺼짐 방지까지 한 화면에.">
 <meta name="theme-color" content="#FCF6E8">
 <meta name="apple-mobile-web-app-title" content="우리집 대시보드">
 <meta name="application-name" content="우리집 대시보드">

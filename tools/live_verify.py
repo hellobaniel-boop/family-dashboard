@@ -26,7 +26,11 @@ def check(cond, label, extra=''):
 print('=== HTTP 검증 ===')
 assets = ['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
           'fonts/Pretendard-Regular.woff2', 'fonts/Pretendard-SemiBold.woff2', 'fonts/Pretendard-Bold.woff2',
-          'fonts/OwnglyphBerryRyeowon.woff2', 'vendor/qrcode.js', 'README.md']
+          'fonts/OwnglyphBerryRyeowon.woff2', 'vendor/qrcode.js', 'README.md',
+          'audio/start_letsgo.mp3', 'audio/start_start.mp3', 'audio/start_go.mp3',
+          'audio/cheer_hurry.mp3', 'audio/cheer_fight.mp3', 'audio/cheer_spurt.mp3',
+          'audio/end_timeup.mp3', 'audio/done_clear.mp3', 'audio/done_good.mp3', 'audio/done_perfect.mp3',
+          'audio/mom_pickup_30.mp3', 'audio/mom_drop_10.mp3', 'audio/mom_alert.mp3']
 for a in assets:
     try:
         r = urllib.request.urlopen(URL + a, timeout=30)
@@ -74,6 +78,18 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, 'live_landscape_1280.png'))
     print('  saved live_landscape_1280.png')
 
+    # 👩 엄마 일정 탭 · 다음 일정 프리뷰
+    pv = pg.inner_text('#momPreview').replace('\n', ' ')
+    check(pg.locator('#modeBar').is_visible() and '엄마' in pg.inner_text('#modeBar') and '11:00' in pv, '라이브 모드 탭 + 하단 엄마 다음 일정 프리뷰', pv)
+    pg.click('#momPreview')
+    pg.wait_for_timeout(300)
+    check(pg.locator('#momPanel').is_visible() and pg.locator('#momList .mrow').count() == 4 and pg.inner_text('#momSummary') == '오늘 완료 0/4', '라이브 👩 엄마 일정 탭 렌더 (기본 샘플 4개)', pg.inner_text('#momSummary'))
+    check(pg.evaluate('document.documentElement.scrollHeight <= innerHeight + 1'), '라이브 엄마 일정 탭 넘침 없음')
+    pg.screenshot(path=os.path.join(OUT, 'live_mom_tab_1280.png'))
+    print('  saved live_mom_tab_1280.png')
+    pg.click('.modebtn[data-mode="kids"]')
+    pg.wait_for_timeout(250)
+
     # SW + manifest
     sw = pg.evaluate("""async() => {
       try {
@@ -114,7 +130,7 @@ with sync_playwright() as p:
     pp_.clock.install(time=datetime.datetime(2026, 12, 22, 10, 35, 20))
     pp_.goto(URL, wait_until='networkidle')
     pp_.wait_for_timeout(1600)
-    check(pp_.locator('#kidTabs button').count() == 3, '라이브 세로 아이 탭 3개', pp_.locator('#kidTabs').inner_text().replace('\n', ' '))
+    check(pp_.locator('#kidTabs button').count() == 4, '라이브 세로 아이 탭 4개(첫째·둘째·엄마·가족)', pp_.locator('#kidTabs').inner_text().replace('\n', ' '))
     wbox2 = pp_.inner_text('#weatherBox').replace('\n', ' ')
     check('°' in wbox2 and '최고' in wbox2, '라이브 세로 날씨 표시', wbox2)
     check(pp_.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), '라이브 390 가로 넘침 없음')
@@ -123,6 +139,11 @@ with sync_playwright() as p:
     pp_.click('#kidTabs button[data-tab="family"]')
     pp_.wait_for_timeout(300)
     check(pp_.locator('#familyPanel').is_visible(), '라이브 세로 가족 탭')
+    pp_.click('#kidTabs button[data-tab="mom"]')
+    pp_.wait_for_timeout(300)
+    check(pp_.locator('#momPanel').is_visible() and pp_.locator('#momList .mrow').count() == 4, '라이브 세로 👩 엄마 탭(일정 4개)')
+    pp_.screenshot(path=os.path.join(OUT, 'live_mom_tab_390.png'))
+    print('  saved live_mom_tab_390.png')
     ctx.close()
     b.close()
 

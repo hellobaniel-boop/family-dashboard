@@ -25,11 +25,20 @@
     <span class="callout-ico">📣</span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
   </div>
 
+  <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
+    <div class="modeseg">
+      <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true">👶 아이들 보드</button>
+      <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false">👩 엄마 일정</button>
+    </div>
+  </div>
+
   <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
 
   <main class="board" id="board" data-nk="2"></main>
 
   <section class="familypanel" id="familyPanel"></section>
+
+  <section class="mompanel" id="momPanel" hidden></section>
 
   <footer class="familybar" id="familyBar"></footer>
 </div>
@@ -52,11 +61,37 @@
     </header>
     <nav class="settings-tabs" id="settingsTabs" aria-label="설정 구역">
       <button type="button" data-stab="kids" class="on">👧 아이·루틴</button>
+      <button type="button" data-stab="mom">👩 엄마</button>
       <button type="button" data-stab="family">🏠 가족</button>
       <button type="button" data-stab="sync">🔄 동기화</button>
       <button type="button" data-stab="display">🎨 화면·소리</button>
     </nav>
     <div class="modal-body" id="settingsBody"></div>
+  </div>
+</div>
+
+<!-- mom schedule add/edit -->
+<div class="modal" id="momEditModal" hidden>
+  <div class="modal-card mom-edit-card" role="dialog" aria-modal="true" aria-labelledby="momEditTitle">
+    <header class="modal-head">
+      <h2 id="momEditTitle">👩 엄마 일정 추가</h2>
+      <button class="modal-close" id="momEditClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body" id="momEditBody"></div>
+  </div>
+</div>
+
+<!-- mom alert popup card (non-blocking top card) -->
+<div class="momalert" id="momAlert" hidden role="alertdialog" aria-live="assertive" aria-label="엄마 일정 알림">
+  <div class="ma-card">
+    <div class="ma-top"><span class="ma-badge" id="momAlertBadge">🔔 엄마 일정 알림</span><span class="ma-cat" id="momAlertCat">하원</span></div>
+    <p class="ma-title" id="momAlertTitle">하원 시간</p>
+    <p class="ma-sub" id="momAlertSub">15:30 · 30분 전이에요! 슬슬 준비해 볼까요?</p>
+    <p class="ma-note" id="momAlertNote" hidden></p>
+    <div class="ma-btns">
+      <button type="button" class="btn btn-soft" id="momAlertSnooze">⏰ 5분 뒤 다시 알림</button>
+      <button type="button" class="btn btn-primary" id="momAlertOk">✅ 확인</button>
+    </div>
   </div>
 </div>
 
@@ -73,3 +108,4 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
