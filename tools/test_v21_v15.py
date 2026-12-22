@@ -182,7 +182,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v24'" in sw_txt, 'sw.js 캐시 VERSION v24')
+check("const VERSION = 'v25'" in sw_txt, 'sw.js 캐시 VERSION v25')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -198,6 +198,90 @@ for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
     check('kdial' not in kid_fn and 'dialClockHTML' not in kid_fn and 'kclock' not in kid_fn, '%s: kidCardHTML 안 시계 0개' % fname)
     check(all(k in src for k in ['복장 &amp; 준비물', '메모 · 편지 · 응원한줄', '엄마 체크리스트', '한글책 +1', '1프로연산', '토도원', '영어영상', '화면구성']), '%s: V1.5 라벨 문구 존재' % fname)
     check(('supAutoTarget' in src) and ('learnOf' in src) and ('toggleKidFlag' in src) and ('openCheerModal' in src), '%s: V1.5 기능 함수 존재' % fname)
+
+# ================================================================ v25 픽셀 정렬 측정 (1024×678 · getBoundingClientRect)
+ALIGN_JS = r"""
+() => {
+  const R = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.x + r.width, b: r.y + r.height, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; };
+  const centers = [];
+  document.querySelectorAll('.hbtn, .hd-cal, .mt-cal, .rt-start, .rt-done, .mt-done, .mt-all, .mt-add, .dt-add, .actbtn, .wb-cell, .mt-edit, .kedit').forEach((b) => {
+    const r = b.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, found = false;
+    b.querySelectorAll('*').forEach(k => {
+      const cs = getComputedStyle(k);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      const kr = k.getBoundingClientRect();
+      if (kr.width < 0.5 || kr.height < 0.5) return;
+      minX = Math.min(minX, kr.x); minY = Math.min(minY, kr.y); maxX = Math.max(maxX, kr.x + kr.width); maxY = Math.max(maxY, kr.y + kr.height); found = true;
+    });
+    const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      const rr = rg.getBoundingClientRect();
+      if (rr.width < 0.5 || rr.height < 0.5) continue;
+      minX = Math.min(minX, rr.x); minY = Math.min(minY, rr.y); maxX = Math.max(maxX, rr.x + rr.width); maxY = Math.max(maxY, rr.y + rr.height); found = true;
+    }
+    if (!found) return;
+    centers.push({ t: (b.innerText || '').trim().slice(0, 10).replace(/\n/g, ' '), dx: +(((minX + maxX) / 2) - (r.x + r.width / 2)).toFixed(2), dy: +(((minY + maxY) / 2) - (r.y + r.height / 2)).toFixed(2) });
+  });
+  const seps = [...document.querySelectorAll('.hd-left .hd-sep')].map(e => { const r = e.getBoundingClientRect(); return { cx: r.x + r.width / 2, cy: r.y + r.height / 2, h: r.height, w: r.width }; });
+  return {
+    docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth,
+    leftCol: R('#leftCol'), supplies: R('#suppliesPanel'), dad: R('#dadPanel'), mom: R('#momTodayPanel'), stage: R('#stage'),
+    k1: R('.kidcol[data-kid="k1"]'), k2: R('.kidcol[data-kid="k2"]'),
+    k1head: R('.kidcol[data-kid="k1"] .khead'), k2head: R('.kidcol[data-kid="k2"] .khead'),
+    k1sched: R('.kidcol[data-kid="k1"] .sched-sec'), k2sched: R('.kidcol[data-kid="k2"] .sched-sec'),
+    k1rout: R('.kidcol[data-kid="k1"] .krout-sec'), k2rout: R('.kidcol[data-kid="k2"] .krout-sec'),
+    k1act: R('.kidcol[data-kid="k1"] .actgrid'), k2act: R('.kidcol[data-kid="k2"] .actgrid'),
+    k1r1: R('.kidcol[data-kid="k1"] .actgrid .actbtn:nth-child(1)'), k2r1: R('.kidcol[data-kid="k2"] .actgrid .actbtn:nth-child(1)'),
+    k1r2: R('.kidcol[data-kid="k1"] .actgrid .actbtn:nth-child(3)'), k2r2: R('.kidcol[data-kid="k2"] .actgrid .actbtn:nth-child(3)'),
+    k1r3: R('.kidcol[data-kid="k1"] .actgrid .actbtn:nth-child(5)'), k2r3: R('.kidcol[data-kid="k2"] .actgrid .actbtn:nth-child(5)'),
+    weekBar: R('#weekBar'), callout: R('#calloutBar'), topbar: R('#topbar'),
+    calBtn: R('#openFamilyCalBtn'), dateStrip: R('#dateStrip'), seps: seps, weather: R('#weatherBox'), clock: R('.hd-clock'),
+    dadHead: R('#dadPanel .dt-head'), momHead: R('#momTodayPanel .mt-head'), mtCal: R('#openMomCalBtn'),
+    centers: centers
+  };
+}
+"""
+
+
+def align_checks(page, tag):
+    a = page.evaluate(ALIGN_JS)
+    near = lambda x, y, tol=1.0: abs(x - y) <= tol
+    f = lambda v: round(v, 1)
+    check(a['docH'] == 678 and a['docW'] == 1024, '%s 1024×678: docH=678 · docW=1024 (스크롤 0 · 넘침 0)' % tag, (a['docH'], a['docW']))
+    check(near(a['leftCol']['b'], a['k1']['b'], 0.5) and near(a['k1']['b'], a['k2']['b'], 0.5) and near(a['mom']['b'], a['k1']['b'], 0.5) and near(a['leftCol']['b'], a['stage']['b'], 0.5),
+          '%s: 왼쪽 컬럼 3카드(복장&준비물·아빠·엄마) 하단 끝선 = 첫째·둘째 카드 하단 끝선 (%.1f)' % (tag, a['k1']['b']),
+          (f(a['leftCol']['b']), f(a['mom']['b']), f(a['k1']['b']), f(a['k2']['b'])))
+    gap1 = a['dad']['y'] - a['supplies']['b']; gap2 = a['mom']['y'] - a['dad']['b']
+    check(near(a['supplies']['y'], a['k1']['y'], 0.5) and near(a['k1']['y'], a['k2']['y'], 0.5) and near(a['leftCol']['y'], a['k1']['y'], 0.5) and near(gap1, gap2, 0.5) and 5 <= gap1 <= 8,
+          '%s: 왼쪽 컬럼 3카드·첫째·둘째 상단 끝선 일치 + 카드 간격 %.0fpx 일정' % (tag, gap1), (f(a['supplies']['y']), f(a['dad']['y']), f(a['mom']['y']), f(a['k1']['y'])))
+    pairs = [('k1head', 'k2head', '헤더'), ('k1sched', 'k2sched', '일정 박스'), ('k1rout', 'k2rout', '오늘의 미션 박스'), ('k1act', 'k2act', '하단 액션 그리드')]
+    ok = all(near(a[x]['y'], a[y]['y'], 1.0) and near(a[x]['b'], a[y]['b'], 1.0) for x, y, _ in pairs)
+    check(ok, '%s: 첫째·둘째 헤더·일정 박스·미션 박스·하단 버튼 그리드 상하 끝선 가로 일직선 (±1px)' % tag, [(n, f(a[x]['y']), f(a[x]['b']), f(a[y]['y']), f(a[y]['b'])) for x, y, n in pairs])
+    rows = [('k1r1', 'k2r1', '1행'), ('k1r2', 'k2r2', '2행'), ('k1r3', 'k2r3', '3행')]
+    ok = all(near(a[x]['y'], a[y]['y'], 1.0) and near(a[x]['b'], a[y]['b'], 1.0) for x, y, _ in rows) and near(a['k1r1']['b'], a['k1r2']['y'], 4.5) and near(a['k1r2']['b'], a['k1r3']['y'], 4.5)
+    check(ok, '%s: 하단 6개 버튼 3행 상하 끝선 첫째·둘째 일치 + 행 간격 4px 동일' % tag, [(n, f(a[x]['y']), f(a[x]['b']), f(a[y]['y'])) for x, y, n in rows])
+    ok = (near(a['k1head']['x'], a['k1sched']['x'], 0.5) and near(a['k1sched']['x'], a['k1rout']['x'], 0.5) and near(a['k1rout']['x'], a['k1act']['x'], 0.5)
+          and near(a['k1head']['r'], a['k1sched']['r'], 0.5) and near(a['k1sched']['r'], a['k1rout']['r'], 0.5) and near(a['k1rout']['r'], a['k1act']['r'], 0.5))
+    check(ok, '%s: 카드 내부 헤더·일정·미션·버튼 그리드 좌우 끝선 일치 (%.1f~%.1f)' % (tag, a['k1act']['x'], a['k1act']['r']), (f(a['k1head']['x']), f(a['k1sched']['x']), f(a['k1rout']['x']), f(a['k1act']['x']), f(a['k1act']['r'])))
+    ok = (near(a['weekBar']['x'], a['callout']['x'], 0.5) and near(a['weekBar']['r'], a['callout']['r'], 0.5) and near(a['callout']['x'], a['stage']['x'], 0.5) and near(a['callout']['r'], a['stage']['r'], 0.5)
+          and near(a['weekBar']['b'] + 4, a['callout']['y'], 0.5) and near(a['callout']['b'] + 4, a['stage']['y'], 0.5))
+    check(ok, '%s: #weekBar · #callout · 본문 좌우 끝선 일치 (%.0f~%.0f) · 세로 간격 4px 일정' % (tag, a['stage']['x'], a['stage']['r']), (f(a['weekBar']['x']), f(a['callout']['x']), f(a['stage']['x']), f(a['stage']['r'])))
+    ds = a['dateStrip']; cb = a['calBtn']; w = a['weather']; ck = a['clock']
+    zy = [cb['cy'], ds['cy'], w['cy'], ck['cy']] + [s['cy'] for s in a['seps']]
+    check(len(a['seps']) == 2 and max(zy) - min(zy) <= 1.0, '%s: 상단 4구역(달력·날짜·날씨·시간) + 구분선 2개 세로 중심선 일치 (±1px)' % tag, [f(v) for v in zy])
+    check(ds['x'] > cb['r'] and ds['x'] - cb['r'] <= 14, '%s: 달력 아이콘 버튼이 날짜 3칸 바로 앞 (간격 %.0fpx)' % (tag, ds['x'] - cb['r']), (f(cb['x']), f(cb['r']), f(ds['x'])))
+    check(all(near(s['h'], cb['h'], 1.0) and near(s['h'], a['seps'][0]['h'], 0.5) for s in a['seps']), '%s: 구분선 2개 높이 = 달력 버튼 높이 (%.0fpx)' % (tag, cb['h']), [f(s['h']) for s in a['seps']])
+    check(near(a['dadHead']['h'], a['momHead']['h'], 0.5) and near(a['dadHead']['h'], 30, 1.0) and near(a['dadHead']['x'], a['momHead']['x'], 0.5) and a['momHead']['x'] <= a['mtCal']['x'] <= a['momHead']['r'],
+          '%s: 아빠 일정·엄마 체크리스트 제목 밴드 높이 동일(%.0fpx) + 달력 아이콘 버튼 밴드 안에' % (tag, a['momHead']['h']), (f(a['dadHead']['h']), f(a['momHead']['h'])))
+    mdx = max([abs(v['dx']) for v in a['centers']] + [0]); mdy = max([abs(v['dy']) for v in a['centers']] + [0])
+    bad = [v for v in a['centers'] if abs(v['dx']) > 1.0 or abs(v['dy']) > 1.0]
+    check(len(a['centers']) >= 30 and mdx <= 1.0 and mdy <= 1.0, '%s: 버튼 %d개 텍스트(아이콘+글자) 가로·세로 정중앙 오차 ≤ 1px (max dx %.2f · dy %.2f)' % (tag, len(a['centers']), mdx, mdy), bad[:5])
+    return a
+
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
@@ -401,7 +485,7 @@ with sync_playwright() as p:
     print('\n=== 5) 아이 카드 — 오늘 일정 · 오늘 루틴 · 3×2 액션 · AR +1P/개 · 1프로연산 +5P/개 ===')
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
     k1h = page.inner_text('.kidcol[data-kid="k1"] .khead')
-    check('첫째' in k1h and '8세' in k1h and '0' in k1h and '0/4 완료' in k1h, '첫째 헤더 (이름·나이 · ★ P · 0/4 완료)', k1h.replace('\n', ' '))
+    check('첫째' in k1h and '8세' not in k1h and '0' in k1h and '0/4 완료' in k1h and '평일' in k1h, '첫째 헤더 1줄 (이름 · ★ P · 0/4 완료 · 평일 · 나이 숨김)', k1h.replace('\n', ' '))
     check(page.locator('.kidcol[data-kid="k1"] .kedit').count() == 1 and page.locator('.kidcol[data-kid="k2"] .kedit').count() == 1, '아이별 편집 연필 유지')
     check('일정' in page.inner_text('.kidcol[data-kid="k1"] .sched-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').count() == 4, '첫째 [버스] 일정 섹션 (등교·하교·방과후·귀가 4개)', page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').all_inner_texts())
     check('오늘의 미션' in page.inner_text('.kidcol[data-kid="k1"] .krout-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .krout-sec .rt').count() == 4, '첫째 [별] 오늘의 미션 4개')
@@ -662,7 +746,7 @@ with sync_playwright() as p:
         check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
     except Exception as ex:
         check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
-    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v24'" in sw_txt, 'sw.js v24: weather.json CORE 포함 + network-first 처리', '')
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v25'" in sw_txt, 'sw.js v25: weather.json CORE 포함 + network-first 처리', '')
     check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
     wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
     check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
@@ -1118,6 +1202,198 @@ with sync_playwright() as p:
     check(True, '스크린샷 v24_phone_settings_390.png 저장')
     ctx.close()
 
+    # ================================================================ 10) V1.5.4 (sw v25) — 가족 월간 캘린더 · 아빠 얼굴 아이콘 · 아이 헤더 1줄 · 최종 픽셀 줄맞춤
+    print('\n=== 10) V1.5.4 (sw v25): 가족 월간 캘린더(2진입·필터·상세·이날 추가) · 아빠 얼굴 아이콘 · 아이 헤더 1줄 · 픽셀 줄맞춤 ===')
+    # 10-1) 정적 검사
+    for tag, hh in (('index', index_html), ('ipad', ipad_html)):
+        check(all(('id="%s"' % i) in hh for i in ['familyCalendarModal', 'openFamilyCalBtn', 'fcalGrid', 'fcalChips', 'fcalDetail', 'fcalMonthLabel', 'fcalPrev', 'fcalNext', 'fcalToday', 'fcalClose']),
+              '%s: 월간 캘린더 모달(#familyCalendarModal) + 상단 달력 아이콘(#openFamilyCalBtn) + 월 이동·오늘·닫기·칩·그리드·상세 슬롯' % tag)
+    check(index_html.index('id="openFamilyCalBtn"') < index_html.index('id="dateStrip"') and ipad_html.index('id="openFamilyCalBtn"') < ipad_html.index('id="dateStrip"'),
+          '달력 아이콘 버튼 #openFamilyCalBtn 이 날짜 3칸(#dateStrip) 바로 앞 (index·ipad)')
+    for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
+        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.4" in src,
+              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.4' % fname)
+        check(all(c in src for c in ["'mom', label: '엄마', color: '#E06B92'", "'dad', label: '아빠', color: '#4A80C4'", "'k1', label: '첫째', color: '#E59882'", "'k2', label: '둘째', color: '#62B094'", "'vac', label: '방학·휴일', color: '#D8B44B'"]),
+              '%s: 필터 5종 라벨·컬러 (엄마 핑크 #E06B92 · 아빠 블루 #4A80C4 · 첫째 코랄 #E59882 · 둘째 민트 #62B094 · 방학·휴일 골드 #D8B44B)' % fname)
+        kid_fn = src[src.index('function kidCardHTML'):src.index('function renderBoard')]
+        check('kage' not in kid_fn and 'kstats' not in kid_fn and 'kid.age' not in kid_fn and 'kmeta' not in kid_fn,
+              '%s: kidCardHTML 헤더 1줄 — 나이(kage)·kstats·kmeta 제거, kid.age 미표시' % fname)
+    check("age: String(k.age || '').slice(0, 14)" in src_app and "age: String(k.age || '').slice(0, 14)" in src_ipad and "age: '8세'" in src_app and "age: '29개월'" in src_app,
+          '나이 데이터(kid.age=8세/29개월)는 그대로 보존 (헤더에서만 숨김)')
+    dad_icon = re.search(r"dad: '(.*?)',\n", src_core).group(1)
+    check('20.2' not in dad_icon and 'c0-4 3.3-6.4' not in dad_icon and dad_icon.startswith('<circle cx="12" cy="13.4" r="6.6"') and 'C6E2FA' in dad_icon and dad_icon.count('stroke-width="1.1"') == 3,
+          '아빠 투아이 아이콘: 어깨/몸통 제거한 얼굴 전용 — 엄마와 같은 r=6.6 얼굴 원 + 안경 두 짝 + 짧은 머리(#C6E2FA) + 미소', dad_icon[:90])
+    check("mom: '<circle cx=\"17.6\" cy=\"6.8\" r=\"2.6\" fill=\"#C5B9E4\"/><circle cx=\"11.4\" cy=\"13.4\" r=\"6.6\"" in src_core and "kid: '" in src_core,
+          '엄마·첫째·둘째 얼굴 아이콘은 그대로 (아빠만 얼굴형으로 통일)')
+    check("const VERSION = 'v25'" in sw_txt, 'sw.js VERSION v25')
+
+    # 10-2) index 1024×678 (아이 모드) — 정렬 · 헤더 1줄 · 아빠 얼굴 아이콘 · 캘린더
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids')
+    align_checks(page, 'index(아이 모드)')
+    hk = page.evaluate(r"""() => { const h = document.querySelector('.kidcol[data-kid="k1"] .khead'); const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom, cy: b.y + b.height / 2 }; };
+      const av = r(h.querySelector('.kavatar')), name = r(h.querySelector('.kname')), pt = r(h.querySelector('.kpoints')), dn = r(h.querySelector('[data-kdone]')), md = r(h.querySelector('[data-kmode]'));
+      return { txt: h.innerText.replace(/\s+/g, ' ').trim(), oneRow: Math.abs(name.cy - pt.cy) <= 1.5 && Math.abs(pt.cy - dn.cy) <= 1.5 && Math.abs(dn.cy - md.cy) <= 1.5 && av.x < name.x && name.x < pt.x && pt.x < dn.x && dn.x < md.x, kage: h.querySelectorAll('.kage').length, kstats: h.querySelectorAll('.kstats').length, hh: h.getBoundingClientRect().height, age: JSON.parse(localStorage.getItem('fd_state_v1')).kids[0].age, nameW: name.r - name.x, cardW: document.querySelector('.kidcol[data-kid="k1"]').getBoundingClientRect().width }; }""")
+    check('첫째' in hk['txt'] and '0/4 완료' in hk['txt'] and '평일' in hk['txt'] and 'P' in hk['txt'] and hk['oneRow'] and hk['kage'] == 0 and hk['kstats'] == 0 and '8세' not in hk['txt'],
+          '아이 카드 헤더 1줄: [얼굴] 이름 · ⭐0 P · 0/4 완료 · [평일] · 나이(8세) 텍스트 없음', hk['txt'])
+    check(hk['age'] == '8세' and hk['hh'] <= 36, '나이 데이터(kid.age=8세) 보존 · 헤더 높이 %dpx (기존 2줄 40.8px → 1줄)' % round(hk['hh']), (hk['age'], round(hk['hh'])))
+    kdays_h = page.evaluate("() => document.querySelector('.kidcol[data-kid=\"k1\"] .kdays').getBoundingClientRect().height")
+    check(kdays_h > 335, '1줄 헤더로 확보한 세로 공간을 [버스] 일정·[별] 오늘의 미션에 배분 (kdays 높이 %.0fpx)' % kdays_h, round(kdays_h, 1))
+    dad_ic = page.evaluate(r"""() => { const e = document.querySelector('#dadPanel .dt-title .ti-dad'); if (!e) return null; const c = e.querySelectorAll('circle').length, p = e.querySelectorAll('path').length; const b = e.getBoundingClientRect(); return { c: c, p: p, w: b.width, h: b.height, html: e.innerHTML.slice(0, 120) }; }""")
+    check(dad_ic and dad_ic['c'] == 7 and dad_ic['p'] == 3 and '20.2' not in dad_ic['html'] and 'M4.4' not in dad_ic['html'], '아빠 일정 제목 아이콘 = 얼굴만(원 7 · path 3 = 머리·안경다리·미소) · 몸통 없음', dad_ic)
+    icon_sz = page.evaluate(r"""() => { const q = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }; return { dad: q('#dadPanel .dt-title .ti-dad'), mom: q('#momTodayPanel .mt-title .ti-mom') }; }""")
+    check(icon_sz['dad'] == icon_sz['mom'] and icon_sz['dad'][0] >= 18, '아빠 아이콘 크기 = 엄마 아이콘 크기 (동일 비율 %s)' % (icon_sz['dad'],), icon_sz)
+
+    # 10-3) 진입 버튼 2곳 (아이 모드에서도 보임 · 위치)
+    pos = page.evaluate(r"""() => { const R = s => document.querySelector(s).getBoundingClientRect(); const c = R('#openFamilyCalBtn'), d = R('#dateStrip'), t = R('#momTodayPanel .mt-title'), m = R('#openMomCalBtn'), h = R('#momTodayPanel .mt-head'); return { before: c.right <= d.left + 1, momNext: m.left >= t.right - 1 && m.left - t.right <= 12, inHead: m.top >= h.top && m.bottom <= h.bottom, vis: c.width > 0 && m.width > 0 }; }""")
+    check(pos['vis'] and pos['before'] and pos['momNext'] and pos['inHead'], '진입 버튼 2곳: 상단 헤더 달력 아이콘(날짜 3칸 바로 앞) + 엄마 체크리스트 제목 옆 달력 아이콘 (아이 모드에서도 보임)', pos)
+
+    # 캘린더 테스트 데이터: 겨울방학 12/24~1/11 · 엄마 1회 일정 3개(12/24)
+    page.evaluate(r"""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1'));
+      st.family.vacationRanges = [{ id: 'vr-w', start: '2026-12-24', end: '2027-01-11', label: '겨울방학' }]; st.family.vacationRangesU = Date.now();
+      st.momItems.push({ id: 'mx1', time: '10:30', title: '치과', category: '일정', remindBefore: 10, repeatDays: 'all', date: '2026-12-24', done: false, doneOn: null, note: '스케일링', u: Date.now() });
+      st.momItems.push({ id: 'mx2', time: '14:00', title: '이발', category: '일정', remindBefore: 0, repeatDays: 'all', date: '2026-12-24', done: false, doneOn: null, note: '', u: Date.now() });
+      st.momItems.push({ id: 'mx3', time: '11:00', title: '친구 모임', category: '일정', remindBefore: 0, repeatDays: 'all', date: '2026-12-24', done: false, doneOn: null, note: '', u: Date.now() });
+      localStorage.setItem('fd_state_v1', JSON.stringify(st)); }""")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(700)
+
+    # 상단 달력 아이콘 → 가족 전체 (5개 필터 모두 체크)
+    page.click('#openFamilyCalBtn'); page.wait_for_timeout(350)
+    fam = page.evaluate(r"""() => { const q = s => document.querySelector(s); const chips = [...document.querySelectorAll('#fcalChips .fcal-chip')];
+      return { vis: !q('#familyCalendarModal').hidden, label: q('#fcalMonthLabel').textContent, chips: chips.map(c => ({ t: c.innerText.replace(/\s+/g, ' ').trim(), on: c.classList.contains('on'), dot: getComputedStyle(c.querySelector('.fcal-chip-dot')).backgroundColor })),
+        wd: [...document.querySelectorAll('#fcalWeekHead .fcal-wd-c')].map(e => e.textContent), cells: document.querySelectorAll('#fcalGrid .fcal-cell').length,
+        today: (() => { const c = q('#fcalGrid [data-fcal-date="2026-12-22"]'); return { cls: c.className, pressed: c.getAttribute('aria-pressed') }; })(),
+        xmas: (() => { const c = q('#fcalGrid [data-fcal-date="2026-12-25"]'); return { cls: c.className, tag: c.querySelector('.fcal-tag') ? c.querySelector('.fcal-tag').textContent : '' }; })(),
+        ddate: q('#fcalDetail .fcal-ddate').textContent.replace(/\s+/g, ' ').trim(), rows: document.querySelectorAll('#fcalDetail .fcal-row').length,
+        momRows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="mom"]').length, dadRows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="dad"]').length,
+        k1Rows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="k1"]').length, k2Rows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="k2"]').length,
+        add: document.querySelectorAll('#fcalDetail .fcal-addbtn').length, kidsCls: q('#familyCalendarModal').classList.contains('kids-mode'),
+        scroll: [q('#fcalGrid').scrollHeight, q('#fcalGrid').clientHeight, q('#fcalBody') ? 0 : 0], card: (() => { const b = q('.fcal-card').getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; })(), docH: document.documentElement.scrollHeight }; }""")
+    check(fam['vis'] and fam['label'] == '2026년 12월' and len(fam['chips']) == 5 and all(c['on'] for c in fam['chips']), '상단 달력 아이콘 → 가족 전체 월간 캘린더: 2026년 12월 · 필터 칩 5개 모두 체크', [c['t'] for c in fam['chips']])
+    cols = [c['dot'] for c in fam['chips']]
+    check(cols == ['rgb(224, 107, 146)', 'rgb(74, 128, 196)', 'rgb(229, 152, 130)', 'rgb(98, 176, 148)', 'rgb(216, 180, 75)'], '필터 칩 컬러: 엄마 핑크 · 아빠 블루 · 첫째 코랄 · 둘째 민트 · 방학·휴일 버터 골드', cols)
+    check(fam['wd'] == ['일', '월', '화', '수', '목', '금', '토'] and fam['cells'] == 42, '7열 월간 그리드 (일~토 · 6주 42칸)', (fam['wd'], fam['cells']))
+    check('today' in fam['today']['cls'] and fam['today']['pressed'] == 'true', '오늘(12/22) 날짜 강조 + 선택 상태', fam['today'])
+    check('hol' in fam['xmas']['cls'] and fam['xmas']['tag'] == '성탄절', '공휴일 12/25: 휴일 강조 + 골드 라벨(성탄절)', fam['xmas'])
+    check('12월 22일 화요일' in fam['ddate'] and fam['rows'] == 14 and fam['momRows'] == 4 and fam['dadRows'] == 2 and fam['k1Rows'] == 4 and fam['k2Rows'] == 4, '선택한 날 상세: 12월 22일 화요일 — 엄마 4 · 아빠 2 · 첫째 4 · 둘째 4 (시간순 14개)', fam['ddate'])
+    check(fam['add'] == 0 and fam['kidsCls'], '아이 모드: 편집·추가 버튼 숨김 (fcal-addbtn 0 · kids-mode)')
+    check(fam['scroll'][0] == fam['scroll'][1] and fam['docH'] == 678 and 880 <= fam['card'][0] <= 960 and 520 <= fam['card'][1] <= 640, '1024×678: 캘린더 모달이 화면 안에 꽉 차게 (그리드 넘침 0 · docH=678 · 카드 %dx%d)' % (fam['card'][0], fam['card'][1]), fam['card'])
+
+    # 날짜 클릭 → 방학·휴일 배지 · 복장&준비물 · 도트 5개 + '+3'
+    page.click('#fcalGrid [data-fcal-date="2026-12-24"]'); page.wait_for_timeout(300)
+    d24 = page.evaluate(r"""() => { const q = s => document.querySelector(s); const c = q('#fcalGrid [data-fcal-date="2026-12-24"]');
+      return { ddate: q('#fcalDetail .fcal-ddate').textContent.replace(/\s+/g, ' ').trim(), badges: [...document.querySelectorAll('#fcalDetail .fcal-badge')].map(e => e.textContent.trim()), rows: document.querySelectorAll('#fcalDetail .fcal-row').length,
+        sups: [...document.querySelectorAll('#fcalDetail .fcal-sup')].map(e => e.innerText.replace(/\s+/g, ' ').trim()),
+        cls: c.className, tag: c.querySelector('.fcal-tag') ? c.querySelector('.fcal-tag').textContent : '', dots: c.querySelectorAll('.fcal-dot').length, plus: c.querySelector('.fcal-plus') ? c.querySelector('.fcal-plus').textContent : '',
+        titles: [...document.querySelectorAll('#fcalDetail .fcal-row-title')].map(e => e.textContent) }; }""")
+    check('12월 24일 목요일' in d24['ddate'] and any('겨울방학' in b for b in d24['badges']) and 'vac' in d24['cls'] and d24['tag'] == '겨울방학', '날짜 클릭 → 12월 24일 목요일 · 방학 배지(겨울방학) + 셀 배경·라벨', (d24['badges'], d24['cls'], d24['tag']))
+    check(d24['rows'] == 17 and '치과' in d24['titles'] and '친구 모임' in d24['titles'] and d24['titles'].count('치과') == 1, '상세 시간순 목록에 엄마 1회 일정(치과·이발·친구 모임) 포함 17개', d24['rows'])
+    check(len(d24['sups']) == 2 and any('여벌옷 확인' in s for s in d24['sups']) and any('방과후 공개수업' in s for s in d24['sups']), '첫째·둘째 해당 요일 복장&준비물 표시 (목: 첫째 방과후 공개수업 · 둘째 여벌옷 확인)', d24['sups'])
+    check(d24['dots'] == 5 and d24['plus'] == '+3', " 12/24 도트 최대 5개 + '+3' 표시 (엄마 반복 1 + 1회 3 + 아빠 + 첫째 + 둘째 + 방학 = 8)", (d24['dots'], d24['plus']))
+
+    # 필터 칩: 체크한 항목만 점·상세 목록에 즉시 반영
+    page.click('#fcalChips [data-fcal-cat="mom"]'); page.wait_for_timeout(250)
+    f1 = page.evaluate(r"""() => { const c = document.querySelector('#fcalGrid [data-fcal-date="2026-12-24"]'); return { ddate: document.querySelector('#fcalDetail .fcal-ddate').textContent.replace(/\s+/g, ' ').trim(), rows: document.querySelectorAll('#fcalDetail .fcal-row').length, momRows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="mom"]').length, dots: c.querySelectorAll('.fcal-dot').length, plus: c.querySelector('.fcal-plus') ? c.querySelector('.fcal-plus').textContent : '', on: [...document.querySelectorAll('#fcalChips .fcal-chip.on')].map(e => e.getAttribute('data-fcal-cat')), badges: document.querySelectorAll('#fcalDetail .fcal-badge').length }; }""")
+    check(f1['momRows'] == 0 and f1['rows'] == 10 and f1['dots'] == 4 and f1['plus'] == '' and f1['on'] == ['dad', 'k1', 'k2', 'vac'] and f1['ddate'].startswith('12월 24일'), '엄마 체크 해제 → 점·상세 목록에서 엄마만 즉시 빠짐 (4개 도트 · 상세 10개 · +N 사라짐)', (f1['rows'], f1['dots'], f1['plus'], f1['on']))
+    page.click('#fcalChips [data-fcal-cat="vac"]'); page.wait_for_timeout(200)
+    f2 = page.evaluate(r"""() => ({ badges: document.querySelectorAll('#fcalDetail .fcal-badge').length, on: [...document.querySelectorAll('#fcalChips .fcal-chip.on')].map(e => e.getAttribute('data-fcal-cat')) })""")
+    check(f2['badges'] == 0 and 'vac' not in f2['on'], '방학·휴일 체크 해제 → 상세 방학 배지 숨김', f2)
+    page.click('#fcalChips [data-fcal-cat="mom"]'); page.click('#fcalChips [data-fcal-cat="vac"]'); page.wait_for_timeout(250)
+    f3 = page.evaluate("() => ({ rows: document.querySelectorAll('#fcalDetail .fcal-row').length, dots: document.querySelector('#fcalGrid [data-fcal-date=\"2026-12-24\"]').querySelectorAll('.fcal-dot').length, plus: (document.querySelector('#fcalGrid [data-fcal-date=\"2026-12-24\"] .fcal-plus') || {}).textContent || '' })")
+    check(f3['rows'] == 17 and f3['dots'] == 5 and f3['plus'] == '+3', '다시 체크 → 즉시 원복 (17개 · 5도트 +3)', f3)
+
+    # 월 이동 · 오늘
+    page.click('#fcalNext'); page.wait_for_timeout(250)
+    nm = (page.inner_text('#fcalMonthLabel'), page.inner_text('#fcalDetail .fcal-ddate'))
+    check(nm[0] == '2027년 1월' and '1월 1일 금요일' in nm[1] and '신정' in page.inner_text('#fcalGrid [data-fcal-date="2027-01-01"]'), '› 다음 달 → 2027년 1월 · 신정 공휴일 라벨', nm)
+    page.click('#fcalPrev'); page.click('#fcalPrev'); page.wait_for_timeout(250)
+    check(page.inner_text('#fcalMonthLabel') == '2026년 11월' and '11월 1일 일요일' in page.inner_text('#fcalDetail .fcal-ddate'), '‹ 이전 달 → 2026년 11월')
+    page.click('#fcalToday'); page.wait_for_timeout(250)
+    check(page.inner_text('#fcalMonthLabel') == '2026년 12월' and '12월 22일 화요일' in page.inner_text('#fcalDetail .fcal-ddate') and '오늘' in page.inner_text('#fcalDetail .fcal-ddate'), '[오늘] → 이번 달 · 오늘 날짜 선택')
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check(page.evaluate("() => document.getElementById('familyCalendarModal').hidden"), 'Escape → 캘린더 닫힘')
+
+    # 엄마 체크리스트 옆 달력 아이콘 → [엄마]만 체크
+    page.click('#openMomCalBtn'); page.wait_for_timeout(300)
+    momcal = page.evaluate(r"""() => ({ vis: !document.querySelector('#familyCalendarModal').hidden, on: [...document.querySelectorAll('#fcalChips .fcal-chip.on')].map(e => e.getAttribute('data-fcal-cat')), off: document.querySelectorAll('#fcalChips .fcal-chip:not(.on)').length, rows: document.querySelectorAll('#fcalDetail .fcal-row').length, momRows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="mom"]').length, sups: document.querySelectorAll('#fcalDetail .fcal-sup').length, add: document.querySelectorAll('#fcalDetail .fcal-addbtn').length, dots24: document.querySelector('#fcalGrid [data-fcal-date="2026-12-24"]').querySelectorAll('.fcal-dot').length })""")
+    check(momcal['vis'] and momcal['on'] == ['mom'] and momcal['off'] == 4 and momcal['rows'] == 4 and momcal['momRows'] == 4 and momcal['sups'] == 0 and momcal['dots24'] == 4, '엄마 체크리스트 달력 아이콘 → [엄마]만 체크된 상태로 열림 (상세 엄마 4개만 · 12/24 엄마 도트 4개)', momcal)
+    check(momcal['add'] == 0, '아이 모드에서는 [이날 엄마 일정 추가] 버튼 숨김')
+    page.click('#fcalClose'); page.wait_for_timeout(200)
+    check(page.evaluate("() => document.getElementById('familyCalendarModal').hidden"), '✕ 닫기 → 닫힘')
+
+    # 10-4) 엄마 모드: [+ 이날 엄마 일정 추가] → 기존 엄마 일정 모달에 날짜 자동 입력 → 저장 → 캘린더 즉시 반영
+    page.click('#btnMomMode'); page.wait_for_timeout(250)
+    align_checks(page, 'index(엄마 모드)')
+    page.click('#openMomCalBtn'); page.wait_for_timeout(300)
+    m1 = page.evaluate("() => ({ on: [...document.querySelectorAll('#fcalChips .fcal-chip.on')].map(e => e.getAttribute('data-fcal-cat')), add: document.querySelectorAll('#fcalDetail .fcal-addbtn').length })")
+    check(m1['on'] == ['mom'] and m1['add'] == 1, '엄마 모드: [엄마]만 체크된 캘린더 + [+ 이날 엄마 일정 추가] 버튼 노출', m1)
+    page.click('#fcalGrid [data-fcal-date="2026-12-26"]'); page.wait_for_timeout(250)
+    page.click('#fcalDetail .fcal-addbtn'); page.wait_for_timeout(300)
+    me = page.evaluate("() => ({ open: !document.getElementById('momEditModal').hidden, date: document.querySelector('#momEditBody [data-mf=\"date\"]').value, desc: document.getElementById('momEditDesc').textContent.replace(/\\s+/g, ' ').trim(), calOpen: !document.getElementById('familyCalendarModal').hidden })")
+    check(me['open'] and me['date'] == '2026-12-26' and '12/26(토) 1회' in me['desc'] and me['calOpen'], '[+ 이날 엄마 일정 추가] → 기존 엄마 일정 추가 모달이 선택한 날짜(2026-12-26) 자동 입력된 채로 열림', me)
+    page.fill('#momEditBody [data-mf="title"]', '은율 소아과'); page.fill('#momEditBody [data-mf="time"]', '11:30'); page.wait_for_timeout(120)
+    page.click('#momEditBody [data-mom-edit-save]'); page.wait_for_timeout(450)
+    sv = page.evaluate(r"""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1')); const it = st.momItems[st.momItems.length - 1]; return { title: it.title, date: it.date, time: it.time, calOpen: !document.getElementById('familyCalendarModal').hidden, ddate: document.querySelector('#fcalDetail .fcal-ddate').textContent.replace(/\s+/g, ' ').trim(), titles: [...document.querySelectorAll('#fcalDetail .fcal-row-title')].map(e => e.textContent), d26: document.querySelector('#fcalGrid [data-fcal-date="2026-12-26"]').querySelectorAll('.fcal-dot').length }; }""")
+    check(sv['title'] == '은율 소아과' and sv['date'] == '2026-12-26' and sv['time'] == '11:30' and sv['calOpen'] and '은율 소아과' in sv['titles'] and '12월 26일 토요일' in sv['ddate'] and sv['d26'] == 2, '저장 → momItems.date=2026-12-26 저장 · 캘린더 열린 채로 26일 상세·도트에 즉시 반영 (반복1+1회1=2도트)', (sv['title'], sv['date'], sv['ddate'], sv['d26']))
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check(page.evaluate("() => document.getElementById('familyCalendarModal').hidden"), 'Escape → 캘린더 닫힘 (모달 닫힌 뒤)')
+    ctx.close()
+
+    # 10-5) ipad.html (ES5) 1024×678 — 정렬 · 헤더 1줄 · 캘린더 2진입 · 스크린샷 3종
+    ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html', mode='kids')
+    align_checks(page, 'ipad(아이 모드)')
+    hki = page.evaluate(r"""() => { const h = document.querySelector('.kidcol[data-kid="k2"] .khead'); return { txt: h.innerText.replace(/\s+/g, ' ').trim(), kage: h.querySelectorAll('.kage').length, kstats: h.querySelectorAll('.kstats').length, hh: h.getBoundingClientRect().height, age: JSON.parse(localStorage.getItem('fd_state_v1')).kids[1].age }; }""")
+    check('둘째' in hki['txt'] and '0/4 완료' in hki['txt'] and '평일' in hki['txt'] and '29개월' not in hki['txt'] and hki['kage'] == 0 and hki['kstats'] == 0 and hki['hh'] <= 36 and hki['age'] == '29개월', 'ipad: 둘째 카드 헤더 1줄 · 29개월 표시 없음 · age 데이터 보존 · 헤더 %dpx' % round(hki['hh']), hki['txt'])
+    dad_ici = page.evaluate(r"""() => { const e = document.querySelector('#dadPanel .dt-title .ti-dad'); if (!e) return null; return { c: e.querySelectorAll('circle').length, p: e.querySelectorAll('path').length, html: e.innerHTML.slice(0, 120) }; }""")
+    check(dad_ici and dad_ici['c'] == 7 and dad_ici['p'] == 3 and '20.2' not in dad_ici['html'], 'ipad: 아빠 얼굴 아이콘 (몸통 없음 · 원 7 · path 3)', dad_ici)
+    # 테스트 데이터 + 리로드
+    page.evaluate(r"""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1'));
+      st.family.vacationRanges = [{ id: 'vr-w', start: '2026-12-24', end: '2027-01-11', label: '겨울방학' }]; st.family.vacationRangesU = Date.now();
+      st.momItems.push({ id: 'mx1', time: '10:30', title: '치과', category: '일정', remindBefore: 10, repeatDays: 'all', date: '2026-12-24', done: false, doneOn: null, note: '스케일링', u: Date.now() });
+      localStorage.setItem('fd_state_v1', JSON.stringify(st)); }""")
+    page.reload(wait_until='networkidle'); page.wait_for_timeout(700)
+    page.screenshot(path=os.path.join(OUT, 'v25_ipad_3col_678.png'))
+    check(True, '스크린샷 v25_ipad_3col_678.png 저장 (아이 모드 전체: 얼굴 아빠 아이콘 · 헤더 1줄 · 달력 아이콘 2곳 · 줄맞춤)')
+    page.click('#openFamilyCalBtn'); page.wait_for_timeout(350)
+    ci = page.evaluate(r"""() => { const q = s => document.querySelector(s); const chips = [...document.querySelectorAll('#fcalChips .fcal-chip.on')].map(e => e.getAttribute('data-fcal-cat'));
+      return { vis: !q('#familyCalendarModal').hidden, label: q('#fcalMonthLabel').textContent, chips: chips, cells: document.querySelectorAll('#fcalGrid .fcal-cell').length, rows: document.querySelectorAll('#fcalDetail .fcal-row').length, add: document.querySelectorAll('#fcalDetail .fcal-addbtn').length,
+        card: (() => { const b = q('.fcal-card').getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; })(), docH: document.documentElement.scrollHeight, gridOver: q('#fcalGrid').scrollHeight - q('#fcalGrid').clientHeight }; }""")
+    check(ci['vis'] and ci['label'] == '2026년 12월' and ci['chips'] == ['mom', 'dad', 'k1', 'k2', 'vac'] and ci['cells'] == 42 and ci['rows'] == 14 and ci['add'] == 0, 'ipad: 상단 달력 아이콘 → 가족 전체 캘린더 (칩 5개 ON · 42칸 · 14개 상세 · 아이 모드 추가 버튼 0)', ci['chips'])
+    check(ci['docH'] == 678 and ci['gridOver'] == 0 and ci['card'][1] >= 30 and ci['card'][1] + ci['card'][3] <= 640, 'ipad: 캘린더 모달이 1024×678 안에 들어옴 (그리드 넘침 0 · docH=678 · 카드 %dx%d)' % (ci['card'][2], ci['card'][3]), ci['card'])
+    page.click('#fcalGrid [data-fcal-date="2026-12-24"]'); page.wait_for_timeout(300)
+    c24 = page.evaluate(r"""() => { const c = document.querySelector('#fcalGrid [data-fcal-date="2026-12-24"]'); return { dots: c.querySelectorAll('.fcal-dot').length, tag: c.querySelector('.fcal-tag') ? c.querySelector('.fcal-tag').textContent : '', badges: [...document.querySelectorAll('#fcalDetail .fcal-badge')].map(e => e.textContent.trim()), sups: document.querySelectorAll('#fcalDetail .fcal-sup').length, rows: document.querySelectorAll('#fcalDetail .fcal-row').length }; }""")
+    check(c24['dots'] == 5 and c24['tag'] == '겨울방학' and any('겨울방학' in b for b in c24['badges']) and c24['sups'] == 2 and c24['rows'] == 15, 'ipad: 12/24 방학 배지·복장&준비물 2개 · 도트 5개 (+N) · 상세 15개(1회 1개)', c24)
+    page.screenshot(path=os.path.join(OUT, 'v25_ipad_cal_all_678.png'))
+    check(True, '스크린샷 v25_ipad_cal_all_678.png 저장 (가족 전체 월간 캘린더 · 12/24 선택)')
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    page.click('#btnMomMode'); page.wait_for_timeout(250)
+    align_checks(page, 'ipad(엄마 모드)')
+    page.click('#openMomCalBtn'); page.wait_for_timeout(300)
+    cm = page.evaluate(r"""() => ({ on: [...document.querySelectorAll('#fcalChips .fcal-chip.on')].map(e => e.getAttribute('data-fcal-cat')), rows: document.querySelectorAll('#fcalDetail .fcal-row').length, momRows: document.querySelectorAll('#fcalDetail .fcal-row[data-fcal-rowcat="mom"]').length, add: document.querySelectorAll('#fcalDetail .fcal-addbtn').length })""")
+    check(cm['on'] == ['mom'] and cm['momRows'] == cm['rows'] and cm['rows'] == 4 and cm['add'] == 1, 'ipad: 엄마 체크리스트 달력 아이콘 → [엄마]만 체크 · 상세 엄마 4개만 · [+ 이날 엄마 일정 추가] 노출', cm)
+    page.screenshot(path=os.path.join(OUT, 'v25_ipad_cal_mom_678.png'))
+    check(True, '스크린샷 v25_ipad_cal_mom_678.png 저장 (엄마만 체크된 월간 캘린더)')
+    # ipad: 이날 추가 → 모달 날짜 자동 입력 → 저장
+    page.click('#fcalGrid [data-fcal-date="2026-12-27"]'); page.wait_for_timeout(250)
+    page.click('#fcalDetail .fcal-addbtn'); page.wait_for_timeout(300)
+    mei = page.evaluate("() => ({ open: !document.getElementById('momEditModal').hidden, date: document.querySelector('#momEditBody [data-mf=\"date\"]').value })")
+    check(mei['open'] and mei['date'] == '2026-12-27', 'ipad: [+ 이날 엄마 일정 추가] → 날짜 2026-12-27 자동 입력', mei)
+    page.fill('#momEditBody [data-mf="title"]', '가족 외식')
+    page.click('#momEditBody [data-mom-edit-save]'); page.wait_for_timeout(450)
+    svi = page.evaluate("() => { const st = JSON.parse(localStorage.getItem('fd_state_v1')); const it = st.momItems[st.momItems.length - 1]; return { title: it.title, date: it.date, titles: [...document.querySelectorAll('#fcalDetail .fcal-row-title')].map(e => e.textContent) }; }")
+    check(svi['title'] == '가족 외식' and svi['date'] == '2026-12-27' and '가족 외식' in svi['titles'], 'ipad: 저장 → 2026-12-27 1회 일정으로 저장 · 캘린더 상세에 즉시 반영', (svi['title'], svi['date']))
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    ctx.close()
+
+    # 10-6) 폰 390×844 — 월간 캘린더 세로 (그리드 위 · 상세 아래 스크롤 · 가로 넘침 0)
+    ctx, page = new_page(browser, 390, 844, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', device_scale_factor=2, is_mobile=True, has_touch=True)
+    page.click('#openFamilyCalBtn'); page.wait_for_timeout(350)
+    ph = page.evaluate(r"""() => { const q = s => document.querySelector(s); const R = s => { const b = q(s).getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
+      const g = R('#fcalGrid'), d = R('#fcalDetail'); return { docW: document.documentElement.scrollWidth, card: R('.fcal-card'), grid: g, detail: d, cells: document.querySelectorAll('#fcalGrid .fcal-cell').length, stacked: g[1] + g[3] <= d[1] + 2, bodyScroll: q('.fcal-body').scrollHeight > q('.fcal-body').clientHeight, gridW: q('#fcalGrid').scrollWidth <= q('#fcalGrid').clientWidth + 1 }; }""")
+    check(ph['docW'] == 390 and ph['cells'] == 42 and ph['stacked'] and ph['gridW'] and ph['grid'][2] <= 370, '폰 390×844: 월간 캘린더 세로 배치 (그리드 위 → 상세 아래) · 가로 넘침 0 · 42칸', ph['card'])
+    page.screenshot(path=os.path.join(OUT, 'v25_phone_cal_390.png'))
+    check(True, '스크린샷 v25_phone_cal_390.png 저장 (폰 세로 월간 캘린더)')
+    ctx.close()
+
     browser.close()
 
 app_server.shutdown()
@@ -1132,8 +1408,8 @@ print('\n================ V21 V1.5 RESULT: %d/%d PASS ================' % (passe
 for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
-with open(os.path.join(OUT, 'v24_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 V1.5.3 (sw v24) · 주간일정 바 · 방학/공휴일 · 루틴 요일 체크 · 복장&준비물 7일 표 · 아빠 탭 · 엄마 체크리스트 모달 · 엄마 일정 날짜 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+with open(os.path.join(OUT, 'v25_features_report.txt'), 'w', encoding='utf-8') as f:
+    f.write('우리집 가족 대시보드 V1.5.4 (sw v25) · 가족 월간 캘린더(2진입·필터·상세·이날 추가) · 아빠 얼굴 아이콘 · 아이 헤더 1줄+나이 제거 · 최종 픽셀 줄맞춤 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

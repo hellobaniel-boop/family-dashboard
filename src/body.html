@@ -2,6 +2,8 @@
 
   <header class="topbar v15" id="topbar">
     <div class="hd-left">
+      <!-- V1.5.4 (sw v25) · 가족 전체 월간 캘린더 열기 (날짜 3칸 바로 앞) -->
+      <button type="button" class="hd-cal" id="openFamilyCalBtn" aria-label="가족 전체 월간 캘린더" title="가족 전체 월간 캘린더"><span class="hd-cal-ico" data-ico="calendar" data-isize="22"></span></button>
       <div class="hd-date" id="dateStrip" aria-label="날짜">
         <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
         <div class="mc-cells" role="group" aria-label="어제 오늘 내일">
@@ -163,6 +165,28 @@
       <button class="modal-close" id="momListClose" type="button" aria-label="닫기">✕</button>
     </header>
     <div class="modal-body" id="momListBody"></div>
+  </div>
+</div>
+
+<!-- V1.5.4 (sw v25) · 가족 월간 캘린더 모달 (상단 달력 아이콘 = 가족 전체 · 엄마 체크리스트 달력 아이콘 = 엄마만) -->
+<div class="modal" id="familyCalendarModal" hidden>
+  <div class="modal-card fcal-card" role="dialog" aria-modal="true" aria-labelledby="fcalMonthLabel">
+    <header class="modal-head fcal-head">
+      <button type="button" class="fcal-nav" id="fcalPrev" aria-label="이전 달">‹</button>
+      <h2 class="fcal-title"><span class="fcal-ico" data-ico="calendar" data-isize="20"></span> <span id="fcalMonthLabel">2026년 12월</span></h2>
+      <button type="button" class="fcal-nav" id="fcalNext" aria-label="다음 달">›</button>
+      <button type="button" class="fcal-today" id="fcalToday">오늘</button>
+      <span class="grow"></span>
+      <button class="modal-close" id="fcalClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="fcal-chips" id="fcalChips" role="group" aria-label="캘린더에 표시할 항목"></div>
+    <div class="modal-body fcal-body">
+      <div class="fcal-gridwrap">
+        <div class="fcal-wdrow" id="fcalWeekHead" aria-hidden="true"></div>
+        <div class="fcal-grid" id="fcalGrid"></div>
+      </div>
+      <aside class="fcal-detail" id="fcalDetail" aria-live="polite"></aside>
+    </div>
   </div>
 </div>
 

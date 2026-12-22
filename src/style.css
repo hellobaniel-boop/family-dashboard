@@ -2413,3 +2413,146 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 .mom-date-quick{ margin-top:5px; }
 .leftcol.v15 .momtoday .mt-row.next{ padding-left:10px; }
 .mt-row.next{ padding-left:10px; }
+
+/* ============================================================
+   V1.5.4 (sw v25) · 가족 월간 캘린더 · 달력 아이콘 2곳 · 아이 헤더 1줄 · 최종 줄맞춤
+   ============================================================ */
+
+/* ① 상단 헤더 날짜 3칸 바로 앞 달력 아이콘 버튼 (가족 전체 월간 캘린더) */
+.hd-cal{flex:0 0 auto; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border-radius:13px; background:rgba(255,253,247,.88); border:1px solid rgba(30,61,46,.16); box-shadow:0 2px 0 rgba(128,96,44,.07); transition:background .15s, transform .08s}
+.hd-cal:hover{background:#FFF3D6}
+.hd-cal:active{transform:scale(.95)}
+.hd-cal .hd-cal-ico{display:inline-flex; align-items:center; justify-content:center; line-height:1}
+.hd-cal .hd-cal-ico .ti{width:27px; height:27px}
+@media (orientation: landscape) and (min-width: 1200px){
+  .hd-cal{width:48px; height:48px; border-radius:14px}
+  .hd-cal .hd-cal-ico .ti{width:30px; height:30px}
+}
+
+/* ② 엄마 체크리스트 제목 옆 달력 아이콘 버튼 (엄마 일정만 체크된 월간 캘린더) */
+.mt-cal{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:8px; background:rgba(255,255,255,.78); border:1px solid rgba(138,58,90,.24); color:#8A3A5A; transition:background .15s, transform .08s}
+.mt-cal:hover{background:#fff}
+.mt-cal:active{transform:scale(.94)}
+.mt-cal .ti{width:14px; height:14px}
+.mt-cal .ti g{stroke:#8A3A5A}
+#app.kids-mode .mt-cal{display:inline-flex !important}
+/* 엄마 체크리스트 헤더 한 줄 — 아빠 일정 헤더와 같은 높이(30px)에서 달력 아이콘까지 들어가게 컴팩트 */
+.leftcol.v15 .momtoday .mt-head{gap:3px}
+.leftcol.v15 .momtoday .mt-title{font-size:14.5px; gap:4px}
+.leftcol.v15 .momtoday .mt-title .ti{width:18px; height:18px}
+.leftcol.v15 .dadtoday .dt-title .ti{width:18px; height:18px}
+.leftcol.v15 .dadtoday .dt-add{font-size:10px; padding:2px 6px}
+@media (orientation: landscape) and (min-width: 900px){
+  .leftcol.v15 .dadtoday .dt-head, .leftcol.v15 .momtoday .mt-head{box-sizing:border-box; height:30px; min-height:30px}
+}
+.leftcol.v15 .momtoday .mt-sum{font-size:9.5px}
+.leftcol.v15 .momtoday .mt-add{font-size:10px; padding:2px 6px}
+.leftcol.v15 .momtoday .mt-all{font-size:10px; padding:2px 6px}
+
+/* ③ 아이 카드 헤더 1줄 — [얼굴] 이름 ⭐0P 0/4 완료 [평일] (연필) */
+#board.board.v15 .khead{gap:7px; min-height:34px}
+#board.board.v15 .kavatar{flex:0 0 auto; margin-right:0}
+#board.board.v15 .kname{flex:0 1 auto; min-width:0; margin-right:auto; font-size:22px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#board.board.v15 .kpoints{flex:0 0 auto; display:inline-flex; align-items:center; gap:2px; font-size:12.5px; font-weight:800; color:#8A6A1F; white-space:nowrap; font-variant-numeric:tabular-nums}
+#board.board.v15 .kpoints .ti{width:16px; height:16px}
+#board.board.v15 .kdone{flex:0 0 auto; display:inline-flex; align-items:center; font-size:11.5px; font-weight:800; padding:2px 8px; line-height:1.35}
+#board.board.v15 .kmode{flex:0 0 auto; margin-left:0; font-size:10.5px; font-weight:800; padding:2px 8px; line-height:1.35}
+#board.board.v15 .kedit{flex:0 0 auto; margin-left:0; width:28px; height:28px}
+
+/* ③-b 액션 버튼(한글책·영어책·AR·1프로연산·영어영상·토도원) — 아이콘+글자 묶음을 가로·세로 정중앙에 */
+#board.board.v15 .actbtn.act-book, #board.board.v15 .actbtn.act-learn, #board.board.v15 .actbtn.act-toggle{justify-content:center}
+#board.board.v15 .actbtn .act-txt{align-items:flex-start}
+
+/* ④ 가족 월간 캘린더 모달 */
+.fcal-card{width:min(960px, 100%); height:min(608px, 94vh); max-height:94vh}
+.fcal-head{justify-content:flex-start; gap:6px; padding:8px 14px; background:#FBF1CF; border-bottom:1px solid rgba(201,154,46,.28)}
+.fcal-title{display:inline-flex; align-items:center; gap:6px; margin:0 2px; min-width:158px; justify-content:center; font-size:22px; line-height:1.1; color:var(--ink); white-space:nowrap}
+.fcal-title .fcal-ico{display:inline-flex; align-items:center}
+.fcal-title .fcal-ico .ti{width:22px; height:22px}
+.fcal-nav{flex:0 0 auto; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; padding:0 0 2px; border-radius:50%; background:var(--card); border:1px solid var(--line); font-size:22px; font-weight:800; line-height:1; color:var(--ink)}
+.fcal-nav:hover{background:#FFF6DC}
+.fcal-today{flex:0 0 auto; height:32px; padding:0 13px; margin-left:6px; border-radius:999px; background:var(--butter); border:1px solid #E1C25A; font-size:12.5px; font-weight:800; color:var(--ink); white-space:nowrap}
+.fcal-today:hover{background:#F9E291}
+.fcal-head .grow{flex:1 1 auto}
+.fcal-head .modal-close{flex:0 0 auto; width:34px; height:34px; font-size:15px}
+.fcal-chips{flex:0 0 auto; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:7px 14px; background:var(--milk); border-bottom:1px solid var(--line)}
+.fcal-chip{display:inline-flex; align-items:center; gap:5px; padding:4px 11px 4px 6px; border-radius:999px; background:var(--card); border:1.5px solid var(--line); font-size:12.5px; font-weight:800; color:var(--ink3); white-space:nowrap; transition:background .12s, border-color .12s}
+.fcal-chip.on{color:var(--ink); background:#FFFDF7; border-color:rgba(30,61,46,.28); box-shadow:0 1px 0 rgba(128,96,44,.08)}
+.fcal-chip-box{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:5px; border:1.5px solid rgba(30,61,46,.28); background:#FFFDF7; font-size:11px; font-weight:800; color:#fff; line-height:1; flex:0 0 auto}
+.fcal-chip-dot{display:inline-block; width:8px; height:8px; border-radius:50%; flex:0 0 auto; opacity:.45}
+.fcal-chip.on .fcal-chip-dot{opacity:1}
+.fcal-body{flex:1 1 auto; min-height:0; display:flex; flex-direction:row; gap:12px; padding:10px 14px 12px; overflow:hidden}
+.fcal-gridwrap{flex:1 1 auto; min-width:0; min-height:0; display:flex; flex-direction:column; gap:4px}
+.fcal-wdrow{flex:0 0 auto; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px}
+.fcal-wd-c{text-align:center; font-size:11.5px; font-weight:800; color:var(--ink3); line-height:1.2; padding:1px 0}
+.fcal-wd-c.sun{color:#C2553B}
+.fcal-wd-c.sat{color:#3E5680}
+.fcal-grid{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); grid-template-rows:repeat(6, minmax(0,1fr)); gap:4px}
+.fcal-cell{position:relative; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:2px; min-width:0; min-height:0; padding:4px 5px; border-radius:11px; background:#FFFDF7; border:1.5px solid rgba(30,61,46,.10); text-align:left; overflow:hidden; cursor:pointer; transition:background .12s, border-color .12s}
+.fcal-cell:hover{background:#FFF7E2}
+.fcal-cell.out{opacity:.42}
+.fcal-cell.vac{background:#FBF3D6; border-color:rgba(216,180,75,.5)}
+.fcal-cell.hol{background:#FDF0E4; border-color:rgba(197,85,59,.38)}
+.fcal-cell.today{background:#FBF1CF; box-shadow:inset 0 0 0 2px var(--butter)}
+.fcal-cell.sel{border-color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink)}
+.fcal-cell.today.sel{box-shadow:inset 0 0 0 2px var(--butter), inset 0 0 0 3.5px var(--ink)}
+.fcal-num{font-size:13.5px; font-weight:800; color:var(--ink); line-height:1.1; font-variant-numeric:tabular-nums}
+.fcal-cell.hol .fcal-num{color:#B0432A}
+.fcal-tag{align-self:flex-start; max-width:100%; font-size:9px; font-weight:800; padding:1px 5px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.35}
+.fcal-tag.hol{background:#F6D9C4; color:#9C4733}
+.fcal-tag.vac{background:#F3E3A6; color:#7A5A14}
+.fcal-dots{display:flex; align-items:center; gap:3px; margin-top:auto; min-height:8px; flex-wrap:nowrap}
+.fcal-dot{display:inline-block; width:7px; height:7px; border-radius:50%; flex:0 0 auto}
+.fcal-plus{font-size:9px; font-weight:800; color:var(--ink2); line-height:1}
+.fcal-detail{flex:0 0 292px; width:292px; min-width:0; display:flex; flex-direction:column; gap:7px; overflow-y:auto; padding:8px 9px 9px; border-radius:16px; background:var(--milk); border:1px solid var(--line); scrollbar-width:thin}
+.fcal-dstate{flex:0 0 auto; display:flex; flex-direction:column; gap:5px}
+.fcal-ddate{display:flex; align-items:center; gap:6px; font-size:16px; font-weight:800; color:var(--ink); line-height:1.2}
+.fcal-todayb{font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:var(--butter); color:#7A5A14}
+.fcal-badges{display:flex; flex-wrap:wrap; gap:4px}
+.fcal-badge{display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap; line-height:1.4}
+.fcal-badge.hol{background:#F6D9C4; color:#9C4733}
+.fcal-badge.vac{background:#F3E3A6; color:#7A5A14}
+.fcal-list{flex:0 0 auto; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px}
+.fcal-row{display:flex; align-items:center; gap:5px; min-width:0; padding:3px 6px; border-radius:9px; background:rgba(255,255,255,.68); border:1px solid var(--line2)}
+.fcal-row-dot{flex:0 0 auto; display:inline-block; width:7px; height:7px; border-radius:50%}
+.fcal-row-time{flex:0 0 38px; font-size:12px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap}
+.fcal-row-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2}
+.fcal-row-title{font-size:12.5px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fcal-row-note{font-size:10px; font-weight:700; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fcal-row-meta{flex:0 0 auto; font-size:9.5px; font-weight:700; color:var(--ink3); white-space:nowrap}
+.fcal-empty{flex:0 0 auto; font-size:12px; font-weight:600; color:var(--ink3); padding:8px 4px; text-align:center; margin:0}
+.fcal-sups{flex:0 0 auto; display:flex; flex-direction:column; gap:5px}
+.fcal-sup{display:flex; flex-direction:column; gap:2px; padding:5px 7px; border-radius:10px; background:rgba(255,255,255,.72); border:1px dashed var(--line)}
+.fcal-sup-head{display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:var(--ink)}
+.fcal-sup-line{font-size:11.5px; font-weight:600; color:var(--ink2); line-height:1.35; word-break:keep-all}
+.fcal-sup-line b{font-weight:800; color:var(--ink); margin-right:3px}
+.fcal-addbtn{flex:0 0 auto; margin-top:auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:36px; padding:0 12px; border-radius:11px; background:var(--butter); border:1px solid #E1C25A; font-size:13px; font-weight:800; color:var(--ink); box-shadow:var(--shadow-sm)}
+.fcal-addbtn:hover{background:#F9E291}
+.fcal-addbtn:active{transform:scale(.98)}
+#familyCalendarModal.kids-mode .fcal-addbtn{display:none !important}
+
+@media (orientation: landscape) and (min-width: 1200px){
+  .fcal-card{width:min(1080px, 100%); height:min(700px, 94vh)}
+  .fcal-detail{flex-basis:320px; width:320px}
+  .fcal-cell{padding:6px 7px}
+  .fcal-num{font-size:15px}
+  .fcal-tag{font-size:10px}
+  .fcal-dot{width:8px; height:8px}
+}
+@media (max-width: 899px), (orientation: portrait){
+  .topbar.v15 .hd-left{gap:8px}
+  .hd-cal{width:36px; height:36px; border-radius:11px}
+  .hd-cal .hd-cal-ico .ti{width:22px; height:22px}
+  .mc-cell{min-width:46px; padding:2px 5px 3px}
+  .fcal-card{width:100%; height:100%; max-height:none; border-radius:0}
+  .fcal-head{padding:8px 10px}
+  .fcal-title{flex:1 1 auto; min-width:0; justify-content:flex-start; font-size:19px}
+  .fcal-chips{padding:6px 10px; gap:4px}
+  .fcal-chip{font-size:11.5px; padding:4px 9px 4px 5px}
+  .fcal-body{flex-direction:column; overflow-y:auto; gap:8px; padding:8px 10px 14px}
+  .fcal-gridwrap{flex:0 0 auto}
+  .fcal-grid{flex:0 0 auto; grid-template-rows:none; grid-auto-rows:minmax(56px, auto)}
+  .fcal-cell{min-height:56px}
+  .fcal-detail{flex:0 0 auto; width:100%; overflow:visible}
+  .fcal-addbtn{min-height:40px}
+}

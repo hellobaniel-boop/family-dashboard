@@ -2448,6 +2448,149 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 .mom-date-quick{ margin-top:5px; }
 .leftcol.v15 .momtoday .mt-row.next{ padding-left:10px; }
 .mt-row.next{ padding-left:10px; }
+
+/* ============================================================
+   V1.5.4 (sw v25) · 가족 월간 캘린더 · 달력 아이콘 2곳 · 아이 헤더 1줄 · 최종 줄맞춤
+   ============================================================ */
+
+/* ① 상단 헤더 날짜 3칸 바로 앞 달력 아이콘 버튼 (가족 전체 월간 캘린더) */
+.hd-cal{flex:0 0 auto; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border-radius:13px; background:rgba(255,253,247,.88); border:1px solid rgba(30,61,46,.16); box-shadow:0 2px 0 rgba(128,96,44,.07); transition:background .15s, transform .08s}
+.hd-cal:hover{background:#FFF3D6}
+.hd-cal:active{transform:scale(.95)}
+.hd-cal .hd-cal-ico{display:inline-flex; align-items:center; justify-content:center; line-height:1}
+.hd-cal .hd-cal-ico .ti{width:27px; height:27px}
+@media (orientation: landscape) and (min-width: 1200px){
+  .hd-cal{width:48px; height:48px; border-radius:14px}
+  .hd-cal .hd-cal-ico .ti{width:30px; height:30px}
+}
+
+/* ② 엄마 체크리스트 제목 옆 달력 아이콘 버튼 (엄마 일정만 체크된 월간 캘린더) */
+.mt-cal{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border-radius:8px; background:rgba(255,255,255,.78); border:1px solid rgba(138,58,90,.24); color:#8A3A5A; transition:background .15s, transform .08s}
+.mt-cal:hover{background:#fff}
+.mt-cal:active{transform:scale(.94)}
+.mt-cal .ti{width:14px; height:14px}
+.mt-cal .ti g{stroke:#8A3A5A}
+#app.kids-mode .mt-cal{display:inline-flex !important}
+/* 엄마 체크리스트 헤더 한 줄 — 아빠 일정 헤더와 같은 높이(30px)에서 달력 아이콘까지 들어가게 컴팩트 */
+.leftcol.v15 .momtoday .mt-head{gap:3px}
+.leftcol.v15 .momtoday .mt-title{font-size:14.5px; gap:4px}
+.leftcol.v15 .momtoday .mt-title .ti{width:18px; height:18px}
+.leftcol.v15 .dadtoday .dt-title .ti{width:18px; height:18px}
+.leftcol.v15 .dadtoday .dt-add{font-size:10px; padding:2px 6px}
+@media (orientation: landscape) and (min-width: 900px){
+  .leftcol.v15 .dadtoday .dt-head, .leftcol.v15 .momtoday .mt-head{box-sizing:border-box; height:30px; min-height:30px}
+}
+.leftcol.v15 .momtoday .mt-sum{font-size:9.5px}
+.leftcol.v15 .momtoday .mt-add{font-size:10px; padding:2px 6px}
+.leftcol.v15 .momtoday .mt-all{font-size:10px; padding:2px 6px}
+
+/* ③ 아이 카드 헤더 1줄 — [얼굴] 이름 ⭐0P 0/4 완료 [평일] (연필) */
+#board.board.v15 .khead{gap:7px; min-height:34px}
+#board.board.v15 .kavatar{flex:0 0 auto; margin-right:0}
+#board.board.v15 .kname{flex:0 1 auto; min-width:0; margin-right:auto; font-size:22px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#board.board.v15 .kpoints{flex:0 0 auto; display:inline-flex; align-items:center; gap:2px; font-size:12.5px; font-weight:800; color:#8A6A1F; white-space:nowrap; font-variant-numeric:tabular-nums}
+#board.board.v15 .kpoints .ti{width:16px; height:16px}
+#board.board.v15 .kdone{flex:0 0 auto; display:inline-flex; align-items:center; font-size:11.5px; font-weight:800; padding:2px 8px; line-height:1.35}
+#board.board.v15 .kmode{flex:0 0 auto; margin-left:0; font-size:10.5px; font-weight:800; padding:2px 8px; line-height:1.35}
+#board.board.v15 .kedit{flex:0 0 auto; margin-left:0; width:28px; height:28px}
+
+/* ③-b 액션 버튼(한글책·영어책·AR·1프로연산·영어영상·토도원) — 아이콘+글자 묶음을 가로·세로 정중앙에 */
+#board.board.v15 .actbtn.act-book, #board.board.v15 .actbtn.act-learn, #board.board.v15 .actbtn.act-toggle{justify-content:center}
+#board.board.v15 .actbtn .act-txt{align-items:flex-start}
+
+/* ④ 가족 월간 캘린더 모달 */
+.fcal-card{width:min(960px, 100%); height:min(608px, 94vh); max-height:94vh}
+.fcal-head{justify-content:flex-start; gap:6px; padding:8px 14px; background:#FBF1CF; border-bottom:1px solid rgba(201,154,46,.28)}
+.fcal-title{display:inline-flex; align-items:center; gap:6px; margin:0 2px; min-width:158px; justify-content:center; font-size:22px; line-height:1.1; color:var(--ink); white-space:nowrap}
+.fcal-title .fcal-ico{display:inline-flex; align-items:center}
+.fcal-title .fcal-ico .ti{width:22px; height:22px}
+.fcal-nav{flex:0 0 auto; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; padding:0 0 2px; border-radius:50%; background:var(--card); border:1px solid var(--line); font-size:22px; font-weight:800; line-height:1; color:var(--ink)}
+.fcal-nav:hover{background:#FFF6DC}
+.fcal-today{flex:0 0 auto; height:32px; padding:0 13px; margin-left:6px; border-radius:999px; background:var(--butter); border:1px solid #E1C25A; font-size:12.5px; font-weight:800; color:var(--ink); white-space:nowrap}
+.fcal-today:hover{background:#F9E291}
+.fcal-head .grow{flex:1 1 auto}
+.fcal-head .modal-close{flex:0 0 auto; width:34px; height:34px; font-size:15px}
+.fcal-chips{flex:0 0 auto; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:7px 14px; background:var(--milk); border-bottom:1px solid var(--line)}
+.fcal-chip{display:inline-flex; align-items:center; gap:5px; padding:4px 11px 4px 6px; border-radius:999px; background:var(--card); border:1.5px solid var(--line); font-size:12.5px; font-weight:800; color:var(--ink3); white-space:nowrap; transition:background .12s, border-color .12s}
+.fcal-chip.on{color:var(--ink); background:#FFFDF7; border-color:rgba(30,61,46,.28); box-shadow:0 1px 0 rgba(128,96,44,.08)}
+.fcal-chip-box{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:5px; border:1.5px solid rgba(30,61,46,.28); background:#FFFDF7; font-size:11px; font-weight:800; color:#fff; line-height:1; flex:0 0 auto}
+.fcal-chip-dot{display:inline-block; width:8px; height:8px; border-radius:50%; flex:0 0 auto; opacity:.45}
+.fcal-chip.on .fcal-chip-dot{opacity:1}
+.fcal-body{flex:1 1 auto; min-height:0; display:flex; flex-direction:row; gap:12px; padding:10px 14px 12px; overflow:hidden}
+.fcal-gridwrap{flex:1 1 auto; min-width:0; min-height:0; display:flex; flex-direction:column; gap:4px}
+.fcal-wdrow{flex:0 0 auto; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px}
+.fcal-wd-c{text-align:center; font-size:11.5px; font-weight:800; color:var(--ink3); line-height:1.2; padding:1px 0}
+.fcal-wd-c.sun{color:#C2553B}
+.fcal-wd-c.sat{color:#3E5680}
+.fcal-grid{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); grid-template-rows:repeat(6, minmax(0,1fr)); gap:4px}
+.fcal-cell{position:relative; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:2px; min-width:0; min-height:0; padding:4px 5px; border-radius:11px; background:#FFFDF7; border:1.5px solid rgba(30,61,46,.10); text-align:left; overflow:hidden; cursor:pointer; transition:background .12s, border-color .12s}
+.fcal-cell:hover{background:#FFF7E2}
+.fcal-cell.out{opacity:.42}
+.fcal-cell.vac{background:#FBF3D6; border-color:rgba(216,180,75,.5)}
+.fcal-cell.hol{background:#FDF0E4; border-color:rgba(197,85,59,.38)}
+.fcal-cell.today{background:#FBF1CF; box-shadow:inset 0 0 0 2px var(--butter)}
+.fcal-cell.sel{border-color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink)}
+.fcal-cell.today.sel{box-shadow:inset 0 0 0 2px var(--butter), inset 0 0 0 3.5px var(--ink)}
+.fcal-num{font-size:13.5px; font-weight:800; color:var(--ink); line-height:1.1; font-variant-numeric:tabular-nums}
+.fcal-cell.hol .fcal-num{color:#B0432A}
+.fcal-tag{align-self:flex-start; max-width:100%; font-size:9px; font-weight:800; padding:1px 5px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.35}
+.fcal-tag.hol{background:#F6D9C4; color:#9C4733}
+.fcal-tag.vac{background:#F3E3A6; color:#7A5A14}
+.fcal-dots{display:flex; align-items:center; gap:3px; margin-top:auto; min-height:8px; flex-wrap:nowrap}
+.fcal-dot{display:inline-block; width:7px; height:7px; border-radius:50%; flex:0 0 auto}
+.fcal-plus{font-size:9px; font-weight:800; color:var(--ink2); line-height:1}
+.fcal-detail{flex:0 0 292px; width:292px; min-width:0; display:flex; flex-direction:column; gap:7px; overflow-y:auto; padding:8px 9px 9px; border-radius:16px; background:var(--milk); border:1px solid var(--line); scrollbar-width:thin}
+.fcal-dstate{flex:0 0 auto; display:flex; flex-direction:column; gap:5px}
+.fcal-ddate{display:flex; align-items:center; gap:6px; font-size:16px; font-weight:800; color:var(--ink); line-height:1.2}
+.fcal-todayb{font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:var(--butter); color:#7A5A14}
+.fcal-badges{display:flex; flex-wrap:wrap; gap:4px}
+.fcal-badge{display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap; line-height:1.4}
+.fcal-badge.hol{background:#F6D9C4; color:#9C4733}
+.fcal-badge.vac{background:#F3E3A6; color:#7A5A14}
+.fcal-list{flex:0 0 auto; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px}
+.fcal-row{display:flex; align-items:center; gap:5px; min-width:0; padding:3px 6px; border-radius:9px; background:rgba(255,255,255,.68); border:1px solid var(--line2)}
+.fcal-row-dot{flex:0 0 auto; display:inline-block; width:7px; height:7px; border-radius:50%}
+.fcal-row-time{flex:0 0 38px; font-size:12px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap}
+.fcal-row-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2}
+.fcal-row-title{font-size:12.5px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fcal-row-note{font-size:10px; font-weight:700; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fcal-row-meta{flex:0 0 auto; font-size:9.5px; font-weight:700; color:var(--ink3); white-space:nowrap}
+.fcal-empty{flex:0 0 auto; font-size:12px; font-weight:600; color:var(--ink3); padding:8px 4px; text-align:center; margin:0}
+.fcal-sups{flex:0 0 auto; display:flex; flex-direction:column; gap:5px}
+.fcal-sup{display:flex; flex-direction:column; gap:2px; padding:5px 7px; border-radius:10px; background:rgba(255,255,255,.72); border:1px dashed var(--line)}
+.fcal-sup-head{display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:var(--ink)}
+.fcal-sup-line{font-size:11.5px; font-weight:600; color:var(--ink2); line-height:1.35; word-break:keep-all}
+.fcal-sup-line b{font-weight:800; color:var(--ink); margin-right:3px}
+.fcal-addbtn{flex:0 0 auto; margin-top:auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:36px; padding:0 12px; border-radius:11px; background:var(--butter); border:1px solid #E1C25A; font-size:13px; font-weight:800; color:var(--ink); box-shadow:var(--shadow-sm)}
+.fcal-addbtn:hover{background:#F9E291}
+.fcal-addbtn:active{transform:scale(.98)}
+#familyCalendarModal.kids-mode .fcal-addbtn{display:none !important}
+
+@media (orientation: landscape) and (min-width: 1200px){
+  .fcal-card{width:min(1080px, 100%); height:min(700px, 94vh)}
+  .fcal-detail{flex-basis:320px; width:320px}
+  .fcal-cell{padding:6px 7px}
+  .fcal-num{font-size:15px}
+  .fcal-tag{font-size:10px}
+  .fcal-dot{width:8px; height:8px}
+}
+@media (max-width: 899px), (orientation: portrait){
+  .topbar.v15 .hd-left{gap:8px}
+  .hd-cal{width:36px; height:36px; border-radius:11px}
+  .hd-cal .hd-cal-ico .ti{width:22px; height:22px}
+  .mc-cell{min-width:46px; padding:2px 5px 3px}
+  .fcal-card{width:100%; height:100%; max-height:none; border-radius:0}
+  .fcal-head{padding:8px 10px}
+  .fcal-title{flex:1 1 auto; min-width:0; justify-content:flex-start; font-size:19px}
+  .fcal-chips{padding:6px 10px; gap:4px}
+  .fcal-chip{font-size:11.5px; padding:4px 9px 4px 5px}
+  .fcal-body{flex-direction:column; overflow-y:auto; gap:8px; padding:8px 10px 14px}
+  .fcal-gridwrap{flex:0 0 auto}
+  .fcal-grid{flex:0 0 auto; grid-template-rows:none; grid-auto-rows:minmax(56px, auto)}
+  .fcal-cell{min-height:56px}
+  .fcal-detail{flex:0 0 auto; width:100%; overflow:visible}
+  .fcal-addbtn{min-height:40px}
+}
 </style>
 </head>
 <body>
@@ -2455,6 +2598,8 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 
   <header class="topbar v15" id="topbar">
     <div class="hd-left">
+      <!-- V1.5.4 (sw v25) · 가족 전체 월간 캘린더 열기 (날짜 3칸 바로 앞) -->
+      <button type="button" class="hd-cal" id="openFamilyCalBtn" aria-label="가족 전체 월간 캘린더" title="가족 전체 월간 캘린더"><span class="hd-cal-ico" data-ico="calendar" data-isize="22"></span></button>
       <div class="hd-date" id="dateStrip" aria-label="날짜">
         <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
         <div class="mc-cells" role="group" aria-label="어제 오늘 내일">
@@ -2616,6 +2761,28 @@ body.mode-mom .ksec-reset{ display:inline-block; }
       <button class="modal-close" id="momListClose" type="button" aria-label="닫기">✕</button>
     </header>
     <div class="modal-body" id="momListBody"></div>
+  </div>
+</div>
+
+<!-- V1.5.4 (sw v25) · 가족 월간 캘린더 모달 (상단 달력 아이콘 = 가족 전체 · 엄마 체크리스트 달력 아이콘 = 엄마만) -->
+<div class="modal" id="familyCalendarModal" hidden>
+  <div class="modal-card fcal-card" role="dialog" aria-modal="true" aria-labelledby="fcalMonthLabel">
+    <header class="modal-head fcal-head">
+      <button type="button" class="fcal-nav" id="fcalPrev" aria-label="이전 달">‹</button>
+      <h2 class="fcal-title"><span class="fcal-ico" data-ico="calendar" data-isize="20"></span> <span id="fcalMonthLabel">2026년 12월</span></h2>
+      <button type="button" class="fcal-nav" id="fcalNext" aria-label="다음 달">›</button>
+      <button type="button" class="fcal-today" id="fcalToday">오늘</button>
+      <span class="grow"></span>
+      <button class="modal-close" id="fcalClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="fcal-chips" id="fcalChips" role="group" aria-label="캘린더에 표시할 항목"></div>
+    <div class="modal-body fcal-body">
+      <div class="fcal-gridwrap">
+        <div class="fcal-wdrow" id="fcalWeekHead" aria-hidden="true"></div>
+        <div class="fcal-grid" id="fcalGrid"></div>
+      </div>
+      <aside class="fcal-detail" id="fcalDetail" aria-live="polite"></aside>
+    </div>
   </div>
 </div>
 
@@ -3799,7 +3966,8 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     home: '<path d="M5.2 20V10.4h13.6V20z" fill="#FCF6E8"/><path d="M2.8 11.6 12 4l9.2 7.6-1.7 2.1L12 7.5l-7.5 6.2z" fill="#F6DA7F"/><path d="M10.2 20v-4.3a1.8 1.8 0 0 1 3.6 0V20z" fill="#F2B8A6"/>',
     baby: '<circle cx="12" cy="13.4" r="7.4" fill="#FCF6E8"/><path d="M12.4 6.2c.2-1.7 1.9-2.5 3.1-1.5" stroke-width="1.27"/><circle cx="9.4" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.6" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.1 16c1.1 1.2 2.7 1.2 3.8 0" stroke-width="1.13"/><circle cx="7.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/>',
     mom: '<circle cx="17.6" cy="6.8" r="2.6" fill="#C5B9E4"/><circle cx="11.4" cy="13.4" r="6.6" fill="#FCF6E8"/><path d="M4.8 12.9a6.6 6.6 0 0 1 13.2 0c-1.8-1.8-4-2.7-6.6-2.7s-4.8.9-6.6 2.7z" fill="#C5B9E4"/><circle cx="9.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="13.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10 16.2c.9.9 1.9.9 2.8 0" stroke-width="1"/><circle cx="7.6" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="15.2" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/>',
-    dad: '<path d="M4.4 20.2c0-4 3.3-6.4 7.6-6.4s7.6 2.4 7.6 6.4z" fill="#C6E2FA"/><circle cx="12" cy="9.2" r="4.3" fill="#FCF6E8"/><path d="M7.8 8.7c.3-2.6 2-4.1 4.2-4.1s3.9 1.5 4.2 4.1c-1.2-1.1-2.6-1.6-4.2-1.6s-3 .5-4.2 1.6z" fill="#C6E2FA"/><circle cx="10.3" cy="9.6" r="0.85" fill="#1E3D2E" stroke="none"/><circle cx="13.7" cy="9.6" r="0.85" fill="#1E3D2E" stroke="none"/><path d="M10.8 11.2c.8.8 1.6.8 2.4 0" stroke-width="1"/><path d="M12 14v4M10.6 14.1l1.4 1.3 1.4-1.3" stroke-width="1"/>',
+    /* V1.5.4 (sw v25): 얼굴만 있는 아이콘 — 엄마·첫째·둘째와 같은 비율의 동글동글한 얼굴 (짧은 머리 + 안경 + 미소) */
+    dad: '<circle cx="12" cy="13.4" r="6.6" fill="#FCF6E8"/><path d="M5.4 12.9a6.6 6.6 0 0 1 13.2 0c-1.8-1.8-4-2.7-6.6-2.7s-4.8.9-6.6 2.7z" fill="#C6E2FA"/><circle cx="9.5" cy="13.9" r="1.9" fill="none" stroke-width="1.1"/><circle cx="14.5" cy="13.9" r="1.9" fill="none" stroke-width="1.1"/><path d="M11.4 13.9h1.2" stroke-width="1.1"/><circle cx="9.5" cy="13.9" r="0.8" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="0.8" fill="#1E3D2E" stroke="none"/><path d="M10.2 16.9c1.1.9 2.5.9 3.6 0" stroke-width="1"/><circle cx="7.8" cy="16.6" r="1.15" fill="#FAD0DC" stroke="none"/><circle cx="16.2" cy="16.6" r="1.15" fill="#FAD0DC" stroke="none"/>',
     kid: '<circle cx="5.6" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="18.4" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="12" cy="13.3" r="6.2" fill="#FCF6E8"/><path d="M5.8 12.9a6.2 6.2 0 0 1 12.4 0c-1.7-1.7-3.8-2.6-6.2-2.6s-4.5.9-6.2 2.6z" fill="#F6DA7F"/><circle cx="9.8" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="14.2" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10.5 16.1c.9.9 2.1.9 3 0" stroke-width="1"/><circle cx="8" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="16" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/>',
     moon: '<path d="M14.2 3.9a8.4 8.4 0 1 0 5.9 14.2A9.3 9.3 0 0 1 14.2 3.9z" fill="#F6DA7F"/><path d="M18.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FCF6E8" stroke-width="1"/>',
     sun: '<circle cx="12" cy="12" r="4.5" fill="#F6DA7F"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/>',
@@ -4016,7 +4184,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.3';
+  const APP_VERSION = '1.5.4';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -5189,12 +5357,13 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
     const schHtml = sch.length ? ('<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + sch.map(x => '<td class="sch-c sch-t" data-sid="' + esc(x.id) + '">' + esc(x.time) + '</td>').join('') + '</tr><tr class="sch-row-n">' + sch.map(x => '<td class="sch-c sch-n sl" data-sid="' + esc(x.id) + '">' + esc(x.text) + '</td>').join('') + '</tr></tbody></table>') : '';
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '" style="--kc:' + c.main + ';--kc-deep:' + c.deep + ';--kc-soft1:' + hexToRgba(c.main, 0.13) + ';--kc-soft2:' + hexToRgba(c.main, 0.34) + ';--kc-line:' + hexToRgba(c.main, 0.7) + '">' +
+      /* V1.5.4 (sw v25): 헤더 1줄 — [얼굴] 이름 ⭐0P 0/4 완료 [평일] (연필) · 나이(age)는 데이터만 보존하고 화면에서 숨김 */
       '<header class="khead">' +
         '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
-        '<div class="kmeta">' +
-          '<h2 class="kname">' + esc(kid.name) + (kid.age ? ' <span class="kage">· ' + esc(kid.age) + '</span>' : '') + '</h2>' +
-          '<div class="kstats"><span class="kpoints">' + FD.icon('star', 14) + ' <b>' + (kid.points || 0) + '</b> P</span><span class="kdone" data-kdone>' + st.doneCount + '/' + st.total + ' 완료</span><span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span></div>' +
-        '</div>' +
+        '<h2 class="kname" title="' + esc(kid.name) + '">' + esc(kid.name) + '</h2>' +
+        '<span class="kpoints">' + FD.icon('star', 14) + ' <b>' + (kid.points || 0) + '</b> P</span>' +
+        '<span class="kdone" data-kdone>' + st.doneCount + '/' + st.total + ' 완료</span>' +
+        '<span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span>' +
         '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">' + FD.icon('pencil', 14) + '</button>' +
       '</header>' +
       /* V1.6 (sw v23): 헤더 아래 핑크/회색 진행줄(kprog) 제거 — 헤더에서 바로 일정 박스로 */
@@ -6064,6 +6233,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     touch();
     renderMomPanel(); renderFamilyBar();
     if (momListOpen) renderMomChecklistModal();
+    if (fcalOpen) renderFamilyCalendar();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
     toast('일정을 삭제했어요');
   }
@@ -6137,6 +6307,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     p.innerHTML =
       '<div class="mt-head">' +
         '<h3 class="mt-title">' + FD.icon('mom', 15) + ' 엄마 체크리스트</h3>' +
+        '<button type="button" class="mt-cal" id="openMomCalBtn" data-mom-cal aria-label="엄마 일정만 월간 캘린더로 보기" title="엄마 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
         '<span class="mt-sum" id="momTodaySum">오늘 ' + doneCount + '/' + todays.length + '</span>' +
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
@@ -6200,6 +6371,179 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   function closeMomChecklistModal() {
     momListOpen = false;
     const m = $('#momChecklistModal'); if (m) m.hidden = true;
+  }
+
+  /* V1.5.4 (sw v25) · 📅 가족 월간 캘린더 모달
+     - 상단 헤더 날짜 앞 달력 아이콘(#openFamilyCalBtn) → 가족 전체 (5개 필터 모두 체크)
+     - 엄마 체크리스트 제목 옆 달력 아이콘(#openMomCalBtn) → [엄마]만 체크된 상태로 열림
+     - 체크한 필터만 달력 점(컬러 도트)과 날짜 상세 목록에 즉시 반영 */
+  const FCAL_CATS = [
+    { key: 'mom', label: '엄마', color: '#E06B92' },
+    { key: 'dad', label: '아빠', color: '#4A80C4' },
+    { key: 'k1', label: '첫째', color: '#E59882' },
+    { key: 'k2', label: '둘째', color: '#62B094' },
+    { key: 'vac', label: '방학·휴일', color: '#D8B44B' }
+  ];
+  const FCAL_CAT_BY_KEY = {};
+  FCAL_CATS.forEach(c => { FCAL_CAT_BY_KEY[c.key] = c; });
+  const FCAL_WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  let fcalOpen = false;
+  let fcalYear = 0, fcalMonth = 0;
+  let fcalSel = '';
+  let fcalFilter = { mom: true, dad: true, k1: true, k2: true, vac: true };
+
+  /* 임의의 날짜(dateKey)에 적용되는 엄마 일정인지 (1회 date 우선 · 아니면 repeatDays 요일) */
+  function fcalMomOn(it, dateKey) {
+    if (!it) return false;
+    if (it.date) return it.date === dateKey;
+    const dow = FD.dateFromKey(dateKey).getDay();
+    if (it.repeatDays === 'all') return true;
+    if (Array.isArray(it.repeatDays)) return !it.repeatDays.length || it.repeatDays.indexOf(dow) >= 0;
+    return true;
+  }
+  function fcalTimeVal(t) { return /^\d{1,2}:\d{2}$/.test(String(t || '')) ? toMin(t) : 9999; }
+  function fcalDayInfo(dateKey) {
+    const d = FD.dateFromKey(dateKey);
+    const dow = d.getDay();
+    const hol = FD.holidayOn(dateKey, state.family);
+    const vac = FD.vacationRangeOn(dateKey, state.family);
+    const mom = state.momItems.filter(it => fcalMomOn(it, dateKey)).slice().sort((a, b) => fcalTimeVal(a.time) - fcalTimeVal(b.time) || String(a.title).localeCompare(String(b.title)));
+    const dad = dadList().map(it => { const p = dadParse(it.text); return { time: p.time || '', title: p.name || it.text }; }).sort((a, b) => fcalTimeVal(a.time) - fcalTimeVal(b.time));
+    const kids = state.kids.slice(0, 2).map(kid => ({ kid: kid, sched: (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time)) }));
+    return { dateKey: dateKey, dow: dow, dayKey: FD.dayKeyOfDate(d), hol: hol, vac: vac, mom: mom, dad: dad, kids: kids };
+  }
+  /* 달력 점 목록 — 체크한 필터만 · 엄마 반복 일정은 1점, 1회 일정은 각각 1점, 아빠·첫째·둘째 일정은 각 1점, 방학/휴일 1점 */
+  function fcalDots(info) {
+    const out = [];
+    if (fcalFilter.mom && info.mom.length) {
+      const rep = info.mom.some(it => !it.date);
+      const ones = info.mom.filter(it => !!it.date).length;
+      if (rep) out.push('mom');
+      for (let i = 0; i < ones; i++) out.push('mom');
+    }
+    if (fcalFilter.dad && info.dad.length) out.push('dad');
+    if (fcalFilter.k1 && info.kids[0] && info.kids[0].sched.length) out.push('k1');
+    if (fcalFilter.k2 && info.kids[1] && info.kids[1].sched.length) out.push('k2');
+    if (fcalFilter.vac && (info.vac || info.hol)) out.push('vac');
+    return out;
+  }
+  function renderFamilyCalendarDetail() {
+    const panel = $('#fcalDetail'); if (!panel) return;
+    const dk = fcalSel || todayKey();
+    const info = fcalDayInfo(dk);
+    const d = FD.dateFromKey(dk);
+    const tk = todayKey();
+    let h = '<div class="fcal-dstate"><div class="fcal-ddate">' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + FCAL_WD_KO[d.getDay()] + '요일' + (dk === tk ? ' <span class="fcal-todayb">오늘</span>' : '') + '</div>';
+    let badges = '';
+    if (fcalFilter.vac) {
+      if (info.hol) badges += '<span class="fcal-badge hol">' + FD.icon('star', 11) + ' ' + esc(info.hol.label || '공휴일') + '</span>';
+      if (info.vac) badges += '<span class="fcal-badge vac">' + esc(info.vac.label || '방학') + ' · ' + esc(String(info.vac.start || '').slice(5).replace('-', '/')) + '~' + esc(String(info.vac.end || '').slice(5).replace('-', '/')) + '</span>';
+    }
+    if (badges) h += '<div class="fcal-badges">' + badges + '</div>';
+    h += '</div>';
+    const rows = [];
+    if (fcalFilter.mom) info.mom.forEach(it => rows.push({ cat: 'mom', time: it.time, title: it.title, meta: (it.date ? '1회' : momRepeatLabel(it.repeatDays)) + ' · ' + (it.category || '일정'), note: it.note || '' }));
+    if (fcalFilter.dad) info.dad.forEach(it => rows.push({ cat: 'dad', time: it.time, title: it.title, meta: '매일' }));
+    if (fcalFilter.k1 && info.kids[0]) info.kids[0].sched.forEach(s => rows.push({ cat: 'k1', time: s.time, title: s.text, meta: info.kids[0].kid.name }));
+    if (fcalFilter.k2 && info.kids[1]) info.kids[1].sched.forEach(s => rows.push({ cat: 'k2', time: s.time, title: s.text, meta: info.kids[1].kid.name }));
+    rows.sort((a, b) => fcalTimeVal(a.time) - fcalTimeVal(b.time));
+    if (rows.length) {
+      h += '<ul class="fcal-list">' + rows.map(r => {
+        const c = FCAL_CAT_BY_KEY[r.cat];
+        return '<li class="fcal-row" data-fcal-rowcat="' + r.cat + '">' +
+          '<i class="fcal-row-dot" style="background:' + c.color + '"></i>' +
+          '<span class="fcal-row-time">' + esc(r.time || '—') + '</span>' +
+          '<span class="fcal-row-main"><b class="fcal-row-title">' + esc(r.title) + '</b>' +
+            (r.note ? '<span class="fcal-row-note">' + FD.icon('note', 10) + ' ' + esc(r.note) + '</span>' : '') +
+          '</span>' +
+          '<span class="fcal-row-meta">' + esc(r.meta) + '</span></li>';
+      }).join('') + '</ul>';
+    } else {
+      h += '<p class="fcal-empty">이 날은 표시할 일정이 없어요.</p>';
+    }
+    const sups = [];
+    [['k1', 0], ['k2', 1]].forEach(pair => {
+      if (!fcalFilter[pair[0]]) return;
+      const kd = info.kids[pair[1]]; if (!kd) return;
+      const rowsS = (state.supplies && state.supplies[kd.kid.id]) || [];
+      const lines = [];
+      rowsS.forEach(r => { if (supRowHidden(r)) return; const v = String(r[info.dayKey] || '').trim(); if (v) lines.push('<span class="fcal-sup-line"><b>' + esc(r.label) + '</b> ' + esc(v) + '</span>'); });
+      if (lines.length) sups.push('<div class="fcal-sup" data-fcal-supcat="' + pair[0] + '"><div class="fcal-sup-head"><i class="fcal-row-dot" style="background:' + FCAL_CAT_BY_KEY[pair[0]].color + '"></i>' + esc(kd.kid.name) + ' · ' + FCAL_WD_KO[info.dow] + '요일 복장·준비물</div>' + lines.join('') + '</div>');
+    });
+    if (sups.length) h += '<div class="fcal-sups">' + sups.join('') + '</div>';
+    if (isMomMode()) h += '<button type="button" class="fcal-addbtn" data-fcal-add="' + esc(dk) + '">' + FD.icon('plus', 14) + ' 이날 엄마 일정 추가</button>';
+    panel.innerHTML = h;
+  }
+  function renderFamilyCalendar() {
+    const mod = $('#familyCalendarModal'); if (!mod) return;
+    const label = $('#fcalMonthLabel'); if (label) label.textContent = fcalYear + '년 ' + (fcalMonth + 1) + '월';
+    const chips = $('#fcalChips');
+    if (chips) {
+      chips.innerHTML = FCAL_CATS.map(c => '<button type="button" class="fcal-chip' + (fcalFilter[c.key] ? ' on' : '') + '" data-fcal-cat="' + c.key + '" aria-pressed="' + (fcalFilter[c.key] ? 'true' : 'false') + '"><span class="fcal-chip-box" style="border-color:' + c.color + (fcalFilter[c.key] ? ';background:' + c.color : '') + '">' + (fcalFilter[c.key] ? '✓' : '') + '</span><i class="fcal-chip-dot" style="background:' + c.color + '"></i>' + c.label + '</button>').join('');
+    }
+    const wk = $('#fcalWeekHead'); if (wk) wk.innerHTML = FCAL_WD_KO.map((k, i) => '<span class="fcal-wd-c' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + k + '</span>').join('');
+    const tk = todayKey();
+    const first = new Date(fcalYear, fcalMonth, 1);
+    const start = FD.addDays(first, -first.getDay());
+    let h = '';
+    for (let i = 0; i < 42; i++) {
+      const d = FD.addDays(start, i);
+      const dk = todayKey(d);
+      const inMonth = d.getMonth() === fcalMonth;
+      const info = fcalDayInfo(dk);
+      const dots = fcalDots(info);
+      let cls = 'fcal-cell';
+      if (!inMonth) cls += ' out';
+      if (dk === tk) cls += ' today';
+      if (dk === fcalSel) cls += ' sel';
+      if (info.vac) cls += ' vac';
+      if (info.hol) cls += ' hol';
+      let inner = '<span class="fcal-num">' + d.getDate() + '</span>';
+      if (info.hol) inner += '<span class="fcal-tag hol">' + esc(info.hol.label || '공휴일') + '</span>';
+      else if (info.vac) inner += '<span class="fcal-tag vac">' + esc(info.vac.label || '방학') + '</span>';
+      inner += '<span class="fcal-dots">';
+      dots.slice(0, 5).forEach(k => { const c = FCAL_CAT_BY_KEY[k]; inner += '<i class="fcal-dot" style="background:' + c.color + '" title="' + c.label + '"></i>'; });
+      if (dots.length > 5) inner += '<b class="fcal-plus">+' + (dots.length - 5) + '</b>';
+      inner += '</span>';
+      h += '<button type="button" class="' + cls + '" data-fcal-date="' + dk + '" aria-label="' + esc((d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + FCAL_WD_KO[d.getDay()] + '요일') + '" aria-pressed="' + (dk === fcalSel ? 'true' : 'false') + '">' + inner + '</button>';
+    }
+    const grid = $('#fcalGrid'); if (grid) grid.innerHTML = h;
+    renderFamilyCalendarDetail();
+    mod.classList.toggle('kids-mode', !isMomMode());
+    mod.hidden = false;
+    fcalOpen = true;
+  }
+  function openFamilyCalendar(scope) {
+    const now = new Date();
+    const tk = todayKey(now);
+    fcalYear = now.getFullYear(); fcalMonth = now.getMonth(); fcalSel = tk;
+    const all = scope !== 'mom';
+    fcalFilter = { mom: true, dad: all, k1: all, k2: all, vac: all };
+    renderFamilyCalendar();
+  }
+  function closeFamilyCalendar() {
+    fcalOpen = false;
+    const m = $('#familyCalendarModal'); if (m) m.hidden = true;
+  }
+  function fcalShiftMonth(delta) {
+    const d = new Date(fcalYear, fcalMonth + delta, 1);
+    fcalYear = d.getFullYear(); fcalMonth = d.getMonth();
+    const tk = todayKey();
+    const td = new Date();
+    fcalSel = (td.getFullYear() === fcalYear && td.getMonth() === fcalMonth) ? tk : (fcalYear + '-' + pad2(fcalMonth + 1) + '-01');
+    renderFamilyCalendar();
+  }
+  function fcalGoToday() {
+    const now = new Date();
+    fcalYear = now.getFullYear(); fcalMonth = now.getMonth(); fcalSel = todayKey(now);
+    renderFamilyCalendar();
+  }
+  function fcalPickDate(dk) {
+    if (!FD.validDateKey(dk)) return;
+    fcalSel = dk;
+    const d = FD.dateFromKey(dk);
+    fcalYear = d.getFullYear(); fcalMonth = d.getMonth();
+    renderFamilyCalendar();
   }
 
   /* ② 왼쪽 컬럼 가운데: 오늘 아빠 일정 (복장&준비물과 비슷한 컴팩트 높이 · 탭하면 편집 모달) */
@@ -6302,6 +6646,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     renderDadPanel();
     renderMomToday();
     if (momListOpen) renderMomChecklistModal();
+    if (fcalOpen) renderFamilyCalendar();
     if (!isMom) return;
     const now = new Date();
     const tk = todayKey(now);
@@ -6383,11 +6728,12 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     }
     return '알림 시각: ' + minToHHMM(am) + ' (' + tm + ' 일정' + (rb > 0 ? ' · ' + rb + '분 전' : ' · 정시') + dtxt + ')';
   }
-  function openMomEdit(id) {
+  function openMomEdit(id, presetDate) {
     if (!isMomMode()) return;
     const it = id ? state.momItems.find(x => x.id === id) : null;
     momEdit.id = it ? it.id : null;
-    const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '', date: '' };
+    const preset = (!it && /^\d{4}-\d{2}-\d{2}$/.test(String(presetDate || ''))) ? String(presetDate) : '';
+    const src = it || { time: '09:00', title: '', category: '일정', remindBefore: 10, repeatDays: 'all', note: '', date: preset };
     momEdit.days = src.repeatDays === 'all'
       ? [0, 1, 2, 3, 4, 5, 6]
       : (Array.isArray(src.repeatDays) && src.repeatDays.length ? src.repeatDays.slice() : [0, 1, 2, 3, 4, 5, 6]);
@@ -6463,6 +6809,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     touch();
     renderMomPanel(); renderFamilyBar();
     if (momListOpen) renderMomChecklistModal();
+    if (fcalOpen) renderFamilyCalendar();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
     toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : (date ? '＋ ' + momDateLabel({ date: date }) + ' 1회 엄마 일정을 추가했어요' : '＋ 엄마 일정을 추가했어요'));
   }
@@ -8520,6 +8867,21 @@ body.mode-mom .ksec-reset{ display:inline-block; }
       if (e.target && e.target.closest && (e.target.closest('#layoutPop') || e.target.closest('#btnLayout'))) return;
       setLayoutPop(false);
     });
+    // V1.5.4 (sw v25): 📅 가족 월간 캘린더 — 상단 달력 아이콘(가족 전체) · 엄마 체크리스트 달력 아이콘(엄마만) · 필터 칩 · 월 이동 · 날짜 선택 · 이날 엄마 일정 추가
+    const fcalOpenBtn = $('#openFamilyCalBtn');
+    if (fcalOpenBtn) fcalOpenBtn.addEventListener('click', () => openFamilyCalendar('all'));
+    const fcalModal = $('#familyCalendarModal');
+    if (fcalModal) fcalModal.addEventListener('click', (e) => {
+      if (e.target === fcalModal || (e.target && e.target.id === 'fcalClose')) { closeFamilyCalendar(); return; }
+      const b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      if (b.id === 'fcalPrev') { fcalShiftMonth(-1); return; }
+      if (b.id === 'fcalNext') { fcalShiftMonth(1); return; }
+      if (b.id === 'fcalToday') { fcalGoToday(); return; }
+      if (b.dataset.fcalCat) { fcalFilter[b.dataset.fcalCat] = !fcalFilter[b.dataset.fcalCat]; renderFamilyCalendar(); return; }
+      if (b.dataset.fcalDate) { fcalPickDate(b.dataset.fcalDate); return; }
+      if (b.dataset.fcalAdd) { openMomEdit(null, b.dataset.fcalAdd); return; }
+    });
     // V1.6 (sw v24): 주간 일정 7칸 바 — 아이 모드 읽기 전용(탭 무시) · 엄마 모드 탭 → 편집 모달
     const wbar = $('#weekBar');
     if (wbar) wbar.addEventListener('click', (e) => {
@@ -8688,6 +9050,9 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     $('#momPanel').addEventListener('click', momClick);
     const momTodayEl = $('#momTodayPanel');
     if (momTodayEl) momTodayEl.addEventListener('click', (e) => {
+      /* V1.5.4 (sw v25): 엄마 체크리스트 옆 달력 아이콘 → [엄마]만 체크된 월간 캘린더 */
+      const calB = e.target.closest('[data-mom-cal]');
+      if (calB) { openFamilyCalendar('mom'); return; }
       /* V1.6 (sw v24): 전체 보기 → 아이 화면과 섞지 않고 엄마 체크리스트 전체 모달만 연다 */
       const allB = e.target.closest('[data-mt-all]');
       if (allB) { openMomChecklistModal('today'); return; }
@@ -8918,6 +9283,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
         const lpop = $('#layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         const dpe = $('#dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
         if (!$('#momEditModal').hidden) { closeMomEdit(); return; }
+        const fcmEsc = $('#familyCalendarModal'); if (fcmEsc && !fcmEsc.hidden) { closeFamilyCalendar(); return; }
         if (!$('#settingsModal').hidden) closeSettings();
         if (!$('#importSheet').hidden) { $('#importSheet').hidden = true; clearHash(); }
       }
