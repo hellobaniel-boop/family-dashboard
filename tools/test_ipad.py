@@ -154,7 +154,7 @@ with sync_playwright() as p:
     # 🎒 준비물 표
     check(page.locator('#suppliesPanel').is_visible() and page.locator('.sup-row').count() == 6, '🎒 요일별 준비물 6줄', page.locator('.sup-row').count())
     check(page.locator('.sup-cell.today').count() == 6 and page.locator('.sup-dayh.today').inner_text() == '화', '오늘(화) 열 강조 6칸', page.locator('.sup-cell.today').count())
-    check(page.inner_text('.sup-title') == '🎒 요일별 준비물' and page.locator('.sup-hint').count() == 0 and '접기' in page.inner_text('[data-sup-toggle]'), '준비물 제목 + 잔글씨 안내 제거(간결한 헤더)', page.inner_text('[data-sup-toggle]'))
+    check(page.inner_text('.sup-title') == '🎒 하루일정&준비물' and page.locator('.sup-hint').count() == 0 and '접기' in page.inner_text('[data-sup-toggle]'), '하루일정&준비물 제목 + 잔글씨 안내 제거(간결한 헤더)', page.inner_text('[data-sup-toggle]'))
     check(page.locator('.sup-x').count() == 0 and page.locator('.sup-addrow').count() == 0, '메인 보드에서 ✕·＋줄 버튼 제거(설정>준비물에서만 편집)', '')
     check(page.locator('.sup-row.kid-sep').count() == 1 and page.evaluate("document.querySelectorAll('.sup-row')[3].className.indexOf('kid-sep') >= 0"), '첫째↔둘째 블록 경계 행에 kid-sep', page.locator('.sup-row.kid-sep').count())
     sep = page.evaluate("""(function () {
@@ -481,17 +481,17 @@ with sync_playwright() as p:
     page.wait_for_timeout(1200)
     page.click('#btnSettings')
     page.wait_for_timeout(300)
-    check(page.locator('#settingsModal').is_visible() and page.locator('#settingsTabs button').count() == 5, '⚙️ 설정 모달 · 탭 5개', page.locator('#settingsTabs button').count())
+    check(page.locator('#settingsModal').is_visible() and page.locator('#settingsTabs button').count() == 6, '⚙️ 설정 모달 · 탭 6개(잠금·보안 포함)', page.locator('#settingsTabs button').count())
     page.fill('#settingsBody [data-kf="name"]', '첫째A')
     page.wait_for_timeout(400)
     check('첫째A' in page.locator('.kidcol[data-kid="k1"] .kname').inner_text(), '아이 이름 수정 → 보드 반영', page.locator('.kidcol[data-kid="k1"] .kname').inner_text())
-    n_routine = page.locator('#settingsBody .ed-row[data-rid]').count()
-    page.click('#settingsBody [data-add-routine]')
+    n_routine = page.locator('#settingsBody .plan-ed[data-sec="day"]').count()
+    page.click('#settingsBody [data-add-routine="day"]')
     page.wait_for_timeout(300)
-    n_routine2 = page.locator('#settingsBody .ed-row[data-rid]').count()
-    page.locator('#settingsBody .ed-row[data-rid]').last.locator('[data-del-routine]').click()
+    n_routine2 = page.locator('#settingsBody .plan-ed[data-sec="day"]').count()
+    page.locator('#settingsBody .plan-ed[data-sec="day"]').last.locator('[data-del-routine]').click()
     page.wait_for_timeout(300)
-    n_routine3 = page.locator('#settingsBody .ed-row[data-rid]').count()
+    n_routine3 = page.locator('#settingsBody .plan-ed[data-sec="day"]').count()
     check(n_routine2 == n_routine + 1 and n_routine3 == n_routine and page.locator('.kidcol[data-kid="k1"] .rt').count() == 4, '루틴 추가 → 삭제 (보드 루틴 4개 유지)', '%d → %d → %d' % (n_routine, n_routine2, n_routine3))
 
     page.click('#settingsTabs [data-stab="family"]')
@@ -512,7 +512,7 @@ with sync_playwright() as p:
         pad = (4 - len(code.split('.')[2]) % 4) % 4
         raw = base64.urlsafe_b64decode(code.split('.')[2] + '=' * pad).decode('utf-8')
         packed = json.loads(raw)
-        ok_pack = packed.get('v') == 1 and len(packed.get('kids', [])) == 2 and len(packed.get('mom', [])) == 4 and len(packed.get('sp', [])) == 2
+        ok_pack = packed.get('v') == 2 and len(packed.get('kids', [])) == 2 and len(packed.get('mom', [])) == 4 and len(packed.get('sp', [])) == 2 and 'pl' in packed['kids'][0]
     except Exception as e:
         packed = {}
         ok_pack = False

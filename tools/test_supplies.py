@@ -194,8 +194,8 @@ with sync_playwright() as p:
     A.wait_for_timeout(1000)
 
     check(A.locator('#suppliesPanel').is_visible(), '준비물 표 표시')
-    check(A.inner_text('.sup-title') == '🎒 요일별 준비물', '헤더 제목', A.inner_text('.sup-title'))
-    check(A.inner_text('.sup-title') == '🎒 요일별 준비물' and A.locator('.sup-hint').count() == 0, '헤더 제목(잔글씨 안내 제거)', A.locator('.sup-hint').count())
+    check(A.inner_text('.sup-title') == '🎒 하루일정&준비물', '헤더 제목(하루일정&준비물)', A.inner_text('.sup-title'))
+    check(A.inner_text('.sup-title') == '🎒 하루일정&준비물' and A.locator('.sup-hint').count() == 0, '헤더 제목(잔글씨 안내 제거)', A.locator('.sup-hint').count())
     check('접기' in A.inner_text('[data-sup-toggle]') and A.get_attribute('[data-sup-toggle]', 'aria-expanded') == 'true', '▾ 접기 토글(펼침 상태)', A.inner_text('[data-sup-toggle]'))
 
     box = A.evaluate("""() => {
@@ -207,8 +207,8 @@ with sync_playwright() as p:
     check(box['sup']['bottom'] <= box['board']['top'] + 1 and box['sup']['bottom'] <= box['col']['top'] + 1, '표가 아이 카드 위(아이들 보드 최상단)', 'sup.bottom=%.0f board.top=%.0f' % (box['sup']['bottom'], box['board']['top']))
     check(box['sup']['h'] <= 215, '표 전체 높이 슬림(≤215px)', '%.0fpx' % box['sup']['h'])
 
-    days = [A.locator('.sup-dayh').nth(i).inner_text() for i in range(5)]
-    check(days == ['월', '화', '수', '목', '금'], '가로 헤더 월·화·수·목·금', days)
+    days = [A.locator('.sup-dayh').nth(i).inner_text() for i in range(7)]
+    check(days == ['월', '화', '수', '목', '금', '토', '일'], '가로 헤더 월~일 7일', days)
     th_today = A.locator('.sup-dayh.today')
     check(th_today.count() == 1 and th_today.inner_text() == '화', '오늘(화) 요일 헤더만 강조', th_today.inner_text() if th_today.count() else '-')
 
@@ -423,8 +423,8 @@ with sync_playwright() as p:
     dlpath = os.path.join(OUT, 'family-dashboard-supplies-test.json')
     dl.save_as(dlpath)
     saved = json.load(open(dlpath, encoding='utf-8'))
-    check(saved['sp'][0][0] == ['복장', '단정복', '줄넘기', '체육복 특별', '', '자유복'], 'JSON 저장에 sp 포함', saved['sp'][0][0])
-    check(saved['sp'][1][2][0] == '행사·메모', 'JSON sp 둘째 3번째 줄 라벨', saved['sp'][1][2][0])
+    check(saved['sp'][0][0][1:8] == ['복장', '단정복', '줄넘기', '체육복 특별', '', '자유복', ''], 'JSON 저장에 sp 포함(V2 7일)', saved['sp'][0][0][:9])
+    check(saved['sp'][1][2][1] == '행사·메모', 'JSON sp 둘째 3번째 줄 라벨', saved['sp'][1][2][1])
 
     # B 기기: 공유 코드 붙여넣기
     ctxB, B = new_page(browser)
@@ -601,8 +601,8 @@ with sync_playwright() as p:
     attach(S, 'saturday')
     S.goto(URL, wait_until='networkidle')
     S.wait_for_timeout(800)
-    check(S.locator('.sup-hint').count() == 0 and S.locator('.sup-dayh.today').count() == 0 and S.locator('.sup-cell.today').count() == 0, '토요일: 오늘 열 강조 없음', S.locator('.sup-dayh').count())
-    check(S.locator('.sup-row').count() == 6 and S.inner_text('.sup-dayh >> nth=0') == '월', '토요일: 월~금 표는 그대로(다음 주 준비)')
+    check(S.locator('.sup-hint').count() == 0 and S.locator('.sup-dayh.today').count() == 1 and S.locator('.sup-dayh.today').inner_text() == '토' and S.locator('.sup-cell.today').count() == 6, '토요일: 7일 표에서 오늘(토) 열 강조', S.locator('.sup-dayh').count())
+    check(S.locator('.sup-row').count() == 6 and S.inner_text('.sup-dayh >> nth=0') == '월' and S.inner_text('.sup-dayh >> nth=6') == '일', '토요일: 월~일 7일 표 그대로')
     ctxS.close()
 
     # =================================================================== 7. 기존 저장분 마이그레이션
@@ -624,7 +624,7 @@ app_server.shutdown()
 cloud_server.shutdown()
 
 # ---------------------------------------------------------------- 8. 개인정보 grep · 기본 샘플 범용 · sw v4
-print('\n=== 8) 개인정보 grep · 기본 샘플 범용 문구 · sw.js v4 ===')
+print('\n=== 8) 개인정보 grep · 기본 샘플 범용 문구 · sw.js v8 ===')
 scan_files = []
 for name in ['index.html', 'sw.js', 'manifest.webmanifest', 'README.md', 'build.py']:
     fp = os.path.join(ROOT, name)
@@ -660,10 +660,10 @@ m = re.search(r'function defaultSampleSupplies\(\) \{(.*?)\n  \}', appjs, re.S)
 sup_sample = m.group(1) if m else ''
 check(bool(sup_sample) and not re.search(r'어린이집|유치원|초등학교|학원', sup_sample), '준비물 기본 샘플에 실제 기관명 없음')
 check(all(x in sup_sample for x in ["'복장'", "'준비물'", "'행사·메모'", "'단정복'", "'체육복'", "'줄넘기'", "'낮잠이불'", "'방과후 공개수업'", "'생일파티'"]), '준비물 기본 샘플 = 범용 문구 9종')
-check("const VERSION = 'v7'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v7')
+check("const VERSION = 'v8'" in open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read(), 'sw.js 캐시 VERSION v8')
 
 # 기존 테스트 버전 체크도 v4 기준
-check("const VERSION = 'v7'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v7'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v7로 갱신')
+check("const VERSION = 'v8'" in open(os.path.join(HERE, 'test_mom_schedule.py'), encoding='utf-8').read() and "const VERSION = 'v8'" in open(os.path.join(HERE, 'test_start_voice.py'), encoding='utf-8').read(), '기존 테스트 회귀 기준도 sw v8로 갱신')
 
 print('\n=== 콘솔 에러 ===')
 print('console errors:', len(console_errors), console_errors[:10])
