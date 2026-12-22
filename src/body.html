@@ -1,53 +1,50 @@
 <div id="app">
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-icon" data-ico="home" data-isize="22"></span>
-      <span class="brand-name">우리집 대시보드</span>
-    </div>
-    <div class="clockbox">
-      <div class="clock-line"><span class="clock-hm" id="clockHM">--:--</span><span class="clock-sec" id="clockSec">:--</span></div>
-      <div class="clock-date" id="clockDate">날짜를 불러오는 중…</div>
-    </div>
-    <div class="weather" id="weatherBox" aria-live="off">
-      <span class="w-ico" data-ico="partly" data-isize="24"></span>
-      <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
-    </div>
-    <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
-      <div class="modeseg">
-        <button type="button" class="modebtn on" data-mode="kids" role="tab" aria-selected="true"><span class="mb-ico" data-ico="baby" data-isize="15"></span>아이들 보드</button>
-        <button type="button" class="modebtn" data-mode="mom" role="tab" aria-selected="false"><span class="mb-ico" data-ico="mom" data-isize="15"></span>엄마 일정</button>
+  <header class="topbar v15" id="topbar">
+    <div class="hd-left">
+      <div class="hd-clock">
+        <div class="clock-date" id="clockDate">날짜를 불러오는 중…</div>
+        <div class="hd-time">
+          <span class="hd-period" id="clockPeriod">오전</span>
+          <span class="clock-hm" id="clockHM">--:--</span>
+          <span class="clock-sec" id="clockSec">:--</span>
+        </div>
       </div>
-    </div>
-    <div class="topbtns">
+      <div class="weather" id="weatherBox" aria-live="off">
+        <span class="w-ico" data-ico="partly" data-isize="24"></span>
+        <div class="w-main"><span class="w-desc">날씨 불러오는 중…</span></div>
+      </div>
       <span id="syncBadge" class="syncbadge" hidden title="실시간 동기화"><span class="sb-ico" data-ico="cloud" data-isize="13"></span><span class="sb-txt">동기화됨</span></span>
-      <button id="btnNight" class="tbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico" data-ico="moon" data-isize="15"></span><span class="tb-txt">야간 모드</span></button>
-      <button id="btnSettings" class="tbtn" type="button" title="부모 설정"><span class="tb-ico" data-ico="gear" data-isize="15"></span><span class="tb-txt">부모 설정</span></button>
-      <button id="btnFull" class="tbtn" type="button" title="전체화면"><span class="tb-ico" data-ico="fullscreen" data-isize="15"></span><span class="tb-txt">전체화면</span></button>
-      <button id="btnSound" class="tbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico" data-ico="soundOn" data-isize="15"></span><span class="tb-txt">소리</span></button>
+    </div>
+    <div class="hd-right">
+      <div class="hd-grid" role="group" aria-label="화면 버튼">
+        <button id="btnKidsMode" class="hbtn on" type="button" data-hd="kids" aria-pressed="true" title="아이 모드 (아이들 보드)"><span class="tb-ico" data-ico="baby" data-isize="14"></span><span class="tb-txt">아이 모드</span></button>
+        <button id="btnNight" class="hbtn" type="button" title="야간 수면 시계 모드"><span class="tb-ico" data-ico="moon" data-isize="14"></span><span class="tb-txt">야간</span></button>
+        <button id="btnSettings" class="hbtn" type="button" title="부모 설정"><span class="tb-ico" data-ico="gear" data-isize="14"></span><span class="tb-txt">설정</span></button>
+        <button id="btnMomMode" class="hbtn" type="button" data-hd="mom" aria-pressed="false" title="엄마 모드 (엄마 일정 전체)"><span class="tb-ico" data-ico="mom" data-isize="14"></span><span class="tb-txt">엄마 모드</span></button>
+        <button id="btnLayout" class="hbtn" type="button" aria-haspopup="menu" aria-expanded="false" title="화면구성 (둘 다 / 첫째 / 둘째)"><span class="tb-ico">ᐧ</span><span class="tb-txt">화면구성</span></button>
+        <button id="btnSound" class="hbtn" type="button" aria-pressed="true" title="소리 켜기/끄기"><span class="tb-ico" data-ico="soundOn" data-isize="14"></span><span class="tb-txt">소리</span></button>
+      </div>
+      <div class="layoutpop" id="layoutPop" role="menu" aria-label="화면구성 선택" hidden></div>
     </div>
   </header>
 
-  <div class="callout" id="calloutBar" role="status" aria-live="polite">
-    <span class="callout-ico" data-ico="megaphone" data-isize="18"></span><span id="calloutText">오늘도 우리 가족 좋은 하루 보내자 💛</span>
+  <div class="callout memobanner" id="calloutBar" role="status" aria-live="polite" title="눌러서 메모·편지·응원한줄 쓰기">
+    <span class="cb-label"><span data-ico="mail" data-isize="13"></span> 메모 · 편지 · 응원한줄</span>
+    <span id="calloutText">오늘도 우리 가족 화이팅! 하고 싶은 말이나 응원 한 줄을 남겨 보세요</span>
+    <span class="cb-edit" aria-hidden="true" data-ico="pencil" data-isize="13"></span>
   </div>
 
-  <!-- 세로·폰: 통합 탭 한 줄 (가족·엄마 포함) / 가로: 보기 토글 한 줄 -->
-  <div class="kidnav" id="kidNav">
-    <nav class="kidtabs" id="kidTabs" aria-label="아이 선택"></nav>
-    <nav class="viewbar" id="viewBar" aria-label="아이 보기 선택 (기기별 저장)"></nav>
-  </div>
-
-  <!-- 가로 3컬럼 본문: [① 하루일정&준비물 + ② 엄마 일정 | ③ 첫째 | ④ 둘째] -->
-  <div class="stage" id="stage">
-    <aside class="leftcol" id="leftCol" aria-label="오늘 요약">
-      <section class="supplies" id="suppliesPanel" aria-label="하루일정&준비물"></section>
-      <section class="momtoday" id="momTodayPanel" aria-label="오늘 엄마 일정" hidden></section>
+  <!-- 가로 3컬럼 본문: [복장&준비물 + 엄마 체크리스트 | 첫째 | 둘째] -->
+  <div class="stage v15" id="stage">
+    <aside class="leftcol v15" id="leftCol" aria-label="오늘 요약">
+      <section class="supplies v15sup" id="suppliesPanel" aria-label="복장 &amp; 준비물"></section>
+      <section class="momtoday momcheck" id="momTodayPanel" aria-label="엄마 체크리스트"></section>
     </aside>
 
-    <main class="board" id="board" data-nk="2"></main>
+    <main class="board v15" id="board" data-nk="2"></main>
 
-    <section class="familypanel" id="familyPanel"></section>
+    <section class="familypanel" id="familyPanel" hidden></section>
 
     <section class="mompanel" id="momPanel" hidden></section>
   </div>
@@ -55,15 +52,31 @@
   <footer class="familybar" id="familyBar"></footer>
 </div>
 
-<!-- ① 하루일정&준비물 · 7일 표 모달 (가로 3컬럼에서 열기 · 편집·체크 동일) -->
+<!-- 복장 & 준비물 · 7일 표 모달 (월~일 6줄 표 · 굵은 브라운 구분선) -->
 <div class="supmodal" id="supModal" hidden role="dialog" aria-modal="true" aria-labelledby="supModalTitle">
   <div class="supmodal-card">
     <div class="supmodal-head">
-      <h2 id="supModalTitle"><span data-ico="backpack" data-isize="20"></span> 하루일정&amp;준비물 · 7일 표</h2>
+      <h2 id="supModalTitle"><span data-ico="backpack" data-isize="20"></span> 복장 &amp; 준비물 · 7일 표</h2>
       <button type="button" class="supmodal-close" data-sup-close-table aria-label="7일 표 닫기">✕</button>
     </div>
     <div class="supmodal-body" id="supModalBody"></div>
     <p class="supmodal-tip">칸을 누르면 바로 수정 · 내용이 있는 칸의 ◯를 누르면 완료 체크돼요.</p>
+  </div>
+</div>
+
+<!-- 메모 · 편지 · 응원한줄 입력 모달 -->
+<div class="modal" id="cheerModal" hidden>
+  <div class="modal-card cheer-modal-card" role="dialog" aria-modal="true" aria-labelledby="cheerTitle">
+    <header class="modal-head"><h2 id="cheerTitle"><span data-ico="mail" data-isize="20"></span> 메모 · 편지 · 응원한줄</h2><button class="modal-close" id="cheerClose" type="button" aria-label="닫기">✕</button></header>
+    <div class="modal-body" id="cheerBody"></div>
+  </div>
+</div>
+
+<!-- AR · 1프로연산 개수 입력 모달 -->
+<div class="modal" id="learnModal" hidden>
+  <div class="modal-card learn-modal-card" role="dialog" aria-modal="true" aria-labelledby="learnTitle">
+    <header class="modal-head"><h2 id="learnTitle">AR 기록</h2><button class="modal-close" id="learnClose" type="button" aria-label="닫기">✕</button></header>
+    <div class="modal-body" id="learnBody"></div>
   </div>
 </div>
 
@@ -79,7 +92,7 @@
 <!-- 아이별 활동기록 · 성장 리포트 -->
 <div class="modal" id="growthModal" hidden>
   <div class="modal-card growth-modal-card" role="dialog" aria-modal="true" aria-labelledby="growthTitle">
-    <header class="modal-head"><h2 id="growthTitle"><span data-ico="sprout" data-isize="20"></span> 독서·영어·놀이</h2><button class="modal-close" id="growthClose" type="button" aria-label="닫기">✕</button></header>
+    <header class="modal-head"><h2 id="growthTitle"><span data-ico="sprout" data-isize="20"></span> 성장기록</h2><button class="modal-close" id="growthClose" type="button" aria-label="닫기">✕</button></header>
     <div class="modal-body" id="growthBody"></div>
   </div>
 </div>
@@ -148,10 +161,9 @@
   </div>
 </div>
 
-<!-- 24h donguri clock activity detail popover -->
+<!-- 옛 24h 시계 활동 상세 팝오버 (V1.5 시계 제거 후 미사용 · 호환용) -->
 <div class="dialpop" id="dialPop" hidden role="dialog" aria-label="활동 상세">
   <div class="dp-card" id="dialPopCard"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-

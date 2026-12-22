@@ -617,6 +617,28 @@
     return out;
   }
 
+  /* V1.5: 날짜별 · 항목별 { u, n, v } 맵 LWW 병합 (AR·1프로연산 개수 / 영어영상·토도원 O·X) */
+  function mergeDatedMap(a, b) {
+    var out = {}, d, k;
+    a = a || {}; b = b || {};
+    var dates = {};
+    for (d in a) if (Object.prototype.hasOwnProperty.call(a, d)) dates[d] = 1;
+    for (d in b) if (Object.prototype.hasOwnProperty.call(b, d)) dates[d] = 1;
+    for (d in dates) {
+      if (!Object.prototype.hasOwnProperty.call(dates, d)) continue;
+      var A = a[d] || {}, B = b[d] || {}, t = {}, ids = {};
+      for (k in A) if (Object.prototype.hasOwnProperty.call(A, k)) ids[k] = 1;
+      for (k in B) if (Object.prototype.hasOwnProperty.call(B, k)) ids[k] = 1;
+      for (k in ids) {
+        if (!Object.prototype.hasOwnProperty.call(ids, k)) continue;
+        var pick = newer(null, A[k] || null, B[k] || null, null);
+        if (pick) t[k] = clone(pick);
+      }
+      if (Object.keys(t).length) out[d] = t;
+    }
+    return out;
+  }
+
   function mergePlan(merged, a, b) {
     a = a || newPlan(); b = b || newPlan();
     var out = newPlan();
@@ -664,6 +686,8 @@
     out.schedule = mergeByKey(ka.schedule, kb.schedule, merged, 'sched:', []);
     out.completionsByDate = mergeNumberMap(ka.completionsByDate, kb.completionsByDate);
     out.unchecksByDate = mergeNumberMap(ka.unchecksByDate, kb.unchecksByDate);
+    out.learn = mergeDatedMap(ka.learn, kb.learn);
+    out.toggles = mergeDatedMap(ka.toggles, kb.toggles);
     return out;
   }
 
@@ -753,6 +777,9 @@
     var fam = clone(tsOf(fb) >= tsOf(fa) ? fb : fa);
     if ((+fb.memoU || 0) >= (+fa.memoU || 0)) fam.memo = fb.memo;
     else fam.memo = fa.memo;
+    if ((+fb.cheerU || 0) >= (+fa.cheerU || 0)) fam.cheer = fb.cheer || '';
+    else fam.cheer = fa.cheer || '';
+    fam.cheerU = Math.max(+fa.cheerU || 0, +fb.cheerU || 0);
     fam.ddays = mergeByKey(fa.ddays, fb.ddays, out, 'dday:', []);
     out.family = fam;
 
@@ -951,7 +978,20 @@
       }
     }
     logs.sort(function(a,b){return a.date===b.date ? (+b.u||0)-(+a.u||0) : a.date>b.date?-1:1;});
-    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,books:books,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||''};
+    /* V1.5: AR·1프로연산 개수 / 영어영상·토도원 O·X 주간 집계 */
+    var learn = { ar: 0, calc: 0 }, toggles = { video: 0, todo: 0 }, dt, dv, lnDay, tgDay;
+    var lnAll = kid.learn || {}, tgAll = kid.toggles || {};
+    for (dt in lnAll) if (Object.prototype.hasOwnProperty.call(lnAll, dt) && dt >= days[0].date && dt <= days[6].date) {
+      lnDay = lnAll[dt] || {};
+      if (lnDay.ar && +lnDay.ar.n) learn.ar += Math.max(0, Math.floor(+lnDay.ar.n));
+      if (lnDay.calc && +lnDay.calc.n) learn.calc += Math.max(0, Math.floor(+lnDay.calc.n));
+    }
+    for (dt in tgAll) if (Object.prototype.hasOwnProperty.call(tgAll, dt) && dt >= days[0].date && dt <= days[6].date) {
+      tgDay = tgAll[dt] || {};
+      dv = tgDay.video || {}; if (dv.v) toggles.video++;
+      dv = tgDay.todo || {}; if (dv.v) toggles.todo++;
+    }
+    return {start:days[0].date,end:days[6].date,days:days,counts:counts,minutes:mins,books:books,routines:routines,habits:habits,logs:logs,praise:g.praise[days[0].date]||'',learn:learn,toggles:toggles};
   }
   FD.growthData=growthData;
   FD.growthAdd=growthAdd;
@@ -1073,6 +1113,12 @@
     bus: '<rect x="4.2" y="5" width="15.6" height="12.4" rx="2.6" fill="#F6DA7F"/><path d="M4.2 10.4h15.6M8 5v5.4M16 5v5.4"/><circle cx="8" cy="17.4" r="1.9" fill="#FCF6E8"/><circle cx="16" cy="17.4" r="1.9" fill="#FCF6E8"/>',
     cabinet: '<rect x="4.4" y="4" width="15.2" height="16" rx="2.2" fill="#C6E2FA"/><path d="M12 4v16"/><path d="M8.8 12h.6M14.6 12h.6" stroke-width="2"/>',
     clipboard: '<rect x="5.4" y="5" width="13.2" height="15.6" rx="2.2" fill="#F6DA7F"/><rect x="8.6" y="3.2" width="6.8" height="3.4" rx="1.2" fill="#FCF6E8"/><path d="M8.4 10.4h7.2M8.4 13.6h7.2M8.4 16.8h4.6" stroke-width="1.5"/>',
+    mail: '<rect x="3.4" y="5.6" width="17.2" height="12.8" rx="2.4" fill="#FCF6E8"/><path d="M4.6 7.4 12 13l7.4-5.6" stroke-width="1.8"/><path d="M4.8 17.4 9.4 12.8M19.2 17.4l-4.6-4.6" stroke-width="1.5"/><path d="M12 16.2c-1.5-1.1-2.6-2-2.6-3.1a1.3 1.3 0 0 1 2.6-.5 1.3 1.3 0 0 1 2.6.5c0 1.1-1.1 2-2.6 3.1z" fill="#FAD0DC" stroke-width="1.3"/>',
+    layout: '<rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.4" fill="#FCF6E8"/><rect x="5.6" y="6.8" width="4" height="10.4" rx="1" fill="#F6DA7F" stroke-width="1.4"/><rect x="10.4" y="6.8" width="4" height="10.4" rx="1" fill="#F2B8A6" stroke-width="1.4"/><rect x="15.2" y="6.8" width="3.6" height="10.4" rx="1" fill="#AED5C4" stroke-width="1.4"/>',
+    ar: '<rect x="3.8" y="4.4" width="12.6" height="15.2" rx="2.4" fill="#FCF6E8"/><path d="M6.8 8.8h6.8M6.8 12h4.8M6.8 15.2h5.8" stroke-width="1.5"/><path d="M17.4 9.4a3.4 3.4 0 0 1 0 5M19.8 7.2a6.6 6.6 0 0 1 0 9.4" stroke-width="1.7"/>',
+    calc: '<rect x="5" y="3.6" width="14" height="16.8" rx="2.4" fill="#C6E2FA"/><rect x="7.2" y="5.8" width="9.6" height="3.2" rx="0.9" fill="#FCF6E8" stroke-width="1.4"/><circle cx="8.8" cy="12.2" r="1.05" fill="#F2B8A6" stroke="none"/><circle cx="12" cy="12.2" r="1.05" fill="#F6DA7F" stroke="none"/><circle cx="15.2" cy="12.2" r="1.05" fill="#AED5C4" stroke="none"/><circle cx="8.8" cy="15.4" r="1.05" fill="#AED5C4" stroke="none"/><circle cx="12" cy="15.4" r="1.05" fill="#F2B8A6" stroke="none"/><circle cx="15.2" cy="15.4" r="1.05" fill="#F6DA7F" stroke="none"/>',
+    video: '<rect x="3.4" y="4.8" width="17.2" height="12.6" rx="2.4" fill="#FCF6E8"/><path d="M10.2 8.4 15 11.1l-4.8 2.7z" fill="#F2B8A6"/><path d="M8.4 20.2h7.2" stroke-width="1.8"/>',
+    todo: '<rect x="5" y="3.6" width="14" height="16.8" rx="2.6" fill="#FCF6E8"/><circle cx="12" cy="7.6" r="1.1" fill="#F6DA7F" stroke-width="1.2"/><path d="M9.2 12.8l2 2 3.8-4.4" stroke-width="1.9"/>',
     _end: ''
   };
 

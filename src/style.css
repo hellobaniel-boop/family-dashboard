@@ -1579,3 +1579,283 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 /* ---------- 투아이 아이콘 (GIPHY twoaimom 스타일 · 모노라인 + 파스텔 포인트) ---------- */
 .ti{display:inline-block; width:1em; height:1em; vertical-align:middle; flex:0 0 auto; overflow:visible}
 .modebtn .mb-ico, .settings-tabs button .st-ico{display:inline-block; vertical-align:middle; line-height:1; margin-right:4px}
+
+/* ============================================================
+   V1.5 · 김유정 님 손그림 와이어프레임 개편
+   - 헤더: 날짜+12시간 시계 1곳 + 날씨 + 2×3 버튼(아이 모드·야간·설정 / 엄마 모드·화면구성·소리)
+   - 배너: 메모 · 편지 · 응원한줄
+   - 3컬럼: [복장&준비물(오늘/내일 자동 · 첫째/둘째 2칸) + 엄마 체크리스트 | 첫째 | 둘째]
+   - 아이 카드: 시계 제거 → 오늘 일정 · 오늘 루틴 · 하단 3×2 액션 그리드
+   ============================================================ */
+/* ---------- 헤더 ---------- */
+.topbar.v15{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:0; padding:0}
+.hd-left{display:flex; align-items:center; gap:14px; min-width:0; flex:1 1 auto}
+.hd-clock{display:flex; flex-direction:column; line-height:1.05; min-width:0}
+.hd-clock .clock-date{font-size:12.5px; font-weight:700; color:var(--ink2); letter-spacing:.01em; margin:0 0 2px; white-space:nowrap}
+.hd-time{display:flex; align-items:baseline; gap:6px; white-space:nowrap}
+.hd-time .hd-period{font-family:var(--font); font-size:12px; font-weight:800; color:#7A5A14; background:rgba(246,218,127,.78); border-radius:999px; padding:2px 8px; line-height:1.2; align-self:center}
+.hd-time .clock-hm{font-family:var(--display); font-size:42px; line-height:.95; color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:.01em}
+.hd-time .clock-sec{font-family:var(--display); font-size:19px; color:var(--ink3); font-variant-numeric:tabular-nums}
+.topbar.v15 .weather{padding:5px 11px; border-radius:13px; gap:7px}
+.topbar.v15 .weather .w-ico{font-size:24px}
+.topbar.v15 .weather .w-temp{font-size:23px}
+.topbar.v15 .weather .w-desc{font-size:12px}
+.hd-right{position:relative; flex:0 0 auto; display:flex; align-items:center; gap:8px}
+.hd-grid{display:grid; grid-template-columns:repeat(3, auto); gap:4px}
+.hbtn{display:inline-flex; align-items:center; justify-content:center; gap:4px; height:27px; padding:0 10px; border-radius:9px; background:rgba(246,218,127,.34); border:1px solid rgba(201,154,46,.28); font-size:11.5px; font-weight:800; color:var(--ink); white-space:nowrap; transition:background .15s, transform .08s}
+.hbtn:hover{background:rgba(246,218,127,.62)}
+.hbtn:active{transform:scale(.97)}
+.hbtn .tb-ico{display:inline-flex; align-items:center; line-height:1}
+.hbtn.on{background:var(--ink); color:#FFF4D6; border-color:transparent}
+.hbtn.on .ti g{stroke:#FFF4D6}
+.hbtn.off{color:var(--ink3)}
+.hbtn-sub{font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; background:rgba(30,61,46,.1); color:var(--ink)}
+.hbtn.on .hbtn-sub{background:rgba(255,244,214,.25); color:#FFF4D6}
+.layoutpop{position:absolute; top:calc(100% + 4px); right:0; z-index:85; display:flex; flex-direction:column; gap:2px; min-width:152px; padding:6px; border-radius:14px; background:var(--milk); border:1.5px solid var(--line); box-shadow:0 12px 30px rgba(40,28,10,.22)}
+.layoutpop[hidden]{display:none}
+.lp-title{font-size:10.5px; font-weight:800; color:var(--ink3); padding:2px 8px 3px; letter-spacing:.05em}
+.lp-item{display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; background:transparent; font-size:13px; font-weight:800; color:var(--ink2); text-align:left; white-space:nowrap}
+.lp-item:hover{background:rgba(246,218,127,.35)}
+.lp-item.on{background:var(--ink); color:#FFF4D6}
+
+/* ---------- 메모 · 편지 · 응원한줄 배너 ---------- */
+.callout.memobanner{justify-content:center; gap:7px; cursor:pointer; min-height:30px; padding:2px 12px; background:linear-gradient(90deg,#FBF4DF 0%,#F8E7B8 50%,#FBF4DF 100%); border-color:rgba(201,154,46,.3)}
+.callout.memobanner.has-memo{background:linear-gradient(90deg,#FDF0C4 0%,#F6DA7F 50%,#FBEFD0 100%)}
+.callout.memobanner .cb-label{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; font-family:var(--font); font-size:10.5px; font-weight:800; color:#7A5A14; background:rgba(246,218,127,.72); border-radius:999px; padding:2px 8px; line-height:1.3; white-space:nowrap}
+.callout.memobanner #calloutText{font-family:var(--display); font-size:19px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; min-width:0}
+.callout.memobanner .cb-edit{flex:0 0 auto; opacity:.5; display:inline-flex; align-items:center}
+.callout.memobanner.has-memo .cb-label{background:rgba(255,253,247,.75)}
+
+/* ---------- 본문 3컬럼 ---------- */
+.stage.v15{display:flex; flex-direction:row; align-items:stretch; flex:1 1 auto; min-height:0; gap:10px}
+.leftcol.v15{flex:0 0 30%; width:30%; max-width:30%; min-width:0; display:flex; flex-direction:column; gap:7px; min-height:0; margin:0}
+.leftcol.v15 .supplies{flex:0 0 auto; margin:0; padding:6px 10px 8px; border-radius:16px; overflow:visible}
+.leftcol.v15 .momtoday{display:flex; flex:1 1 auto; min-height:0; border-radius:16px; padding:6px 10px 8px; overflow:hidden}
+.leftcol.v15 .momtoday .mt-title{font-size:16px}
+.leftcol.v15 .momtoday .mt-list{flex:1 1 auto; min-height:0; overflow-y:auto}
+.leftcol.v15 .momtoday .mt-row{min-height:38px; padding:5px 0}
+.leftcol.v15 .momtoday .mt-name{font-size:13.5px}
+.leftcol.v15 .momtoday .mt-time{font-size:13px; flex-basis:42px}
+.leftcol.v15 .momtoday .mt-done{min-height:30px; font-size:11px; padding:4px 9px}
+.leftcol.v15 .momtoday .mt-empty{font-size:12.5px; padding:12px 2px}
+
+/* 복장 & 준비물 (V1.5) */
+.v15sup .sup-head{min-height:24px}
+.v15sup .sup-title{font-size:16px; display:inline-flex; align-items:center; gap:5px}
+.v15sup .mode-badge{font-size:10px}
+.v15sup .sup-toggle{flex:0 0 auto; margin-left:auto; padding:3px 8px; border-radius:8px; background:rgba(246,218,127,.55); border:1px solid rgba(201,154,46,.32); color:var(--ink); font-size:11px; font-weight:800; white-space:nowrap}
+.sup-dayrow{display:flex; align-items:center; gap:6px; margin:4px 0 5px}
+.sup-daybadge{display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; background:var(--butter); color:var(--ink); font-size:12px; font-weight:800; white-space:nowrap; line-height:1.25}
+.sup-daybadge.tom{background:#E9E3FA; color:#54447C}
+.sup-daybadge b{font-weight:800}
+.sup-switch-hint{font-size:10px; font-weight:700; color:var(--ink3); white-space:nowrap}
+.sup-kcards{display:flex; gap:6px; align-items:stretch}
+.sup-kcard{flex:1 1 0; min-width:0; border-radius:12px; background:var(--card); border:1px solid var(--line); border-top:3px solid var(--kc, #F6DA7F); padding:5px 6px 6px; display:flex; flex-direction:column; gap:3px}
+.sup-kcard-head{display:flex; align-items:center; gap:4px; width:100%; padding:1px 2px 3px; border-bottom:1px solid var(--line2); text-align:left}
+.sup-kcard-head .sup-kname{font-family:var(--display); font-size:15px; color:var(--ink); line-height:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sup-kcard-head .sup-edit-ico{margin-left:auto; opacity:.4; display:inline-flex; align-items:center}
+.sup-krows{display:flex; flex-direction:column; gap:3px; max-height:210px; overflow-y:auto; scrollbar-width:none}
+.sup-krow{display:flex; align-items:flex-start; gap:4px; min-height:24px}
+.sup-krow .sup-badge{flex:0 0 42px; width:42px; padding:2px 0; border-radius:6px; font-size:10px; font-weight:800; text-align:center; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+.sup-krow .sup-cell{flex:1 1 auto; min-width:0; min-height:24px; display:flex; align-items:center; padding:1px 4px; border-radius:7px; background:rgba(255,255,255,.6); font-size:12px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; cursor:pointer; border:0}
+.sup-krow .sup-cell:empty::before{content:"—"; color:#B8C2BA; font-weight:700}
+.sup-krow .sup-cell:hover{background:#FFF6DC}
+.sup-krow .sup-cell.editing{overflow:visible; background:#fff; padding:1px 2px}
+.sup-krow .sup-cell .sup-txt{display:inline-block; vertical-align:middle; max-width:calc(100% - 20px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sup-krow .sup-cell.checked .sup-txt{color:var(--ink3); text-decoration:line-through; text-decoration-thickness:1.2px}
+.sup-krow .sup-cell.linked .sup-chk{border-style:dashed; border-color:#6B57AB}
+.sup-krow .sup-cell.linked .sup-chk.on{background:#6B57AB; border-color:#6B57AB; color:#fff}
+
+/* ---------- 아이 카드 (V1.5: 시계 없음) ---------- */
+#board.board.v15{display:flex; flex-direction:row; gap:10px; flex:1 1 auto; min-width:0; min-height:0; margin:0}
+#board.board.v15 .kidcol{flex:1 1 0; width:auto; min-width:0; margin:0; padding:8px 11px 8px; border-radius:18px; display:flex; flex-direction:column; min-height:0; overflow:hidden}
+.kdays{display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-height:0}
+.kday-sec{display:flex; flex-direction:column; min-width:0}
+.kday-sec.sched-sec{flex:0 0 auto}
+.kday-sec.krout-sec{flex:1 1 auto; min-height:0}
+.kday-sec .ksec-head{margin:4px 1px 2px}
+.kday-sec .ksec-head h3{font-size:16px; display:inline-flex; align-items:center; gap:5px; font-weight:800; color:var(--ink)}
+.sched-sec .slist{flex:0 0 auto; margin:0; gap:4px}
+.sched-sec .sl{height:24px; font-size:11.5px; padding:0 8px}
+.sched-sec .sl.sched-empty{opacity:.55}
+.krout-sec .rlist{display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin}
+.krout-sec .rlist .rt{flex:1 1 auto; height:auto; min-height:38px; max-height:54px}
+#board.board.v15 .rt{padding:0 4px 0 9px}
+#board.board.v15 .rt-time{font-size:14px; flex:0 0 46px; width:46px}
+#board.board.v15 .rt-phase{flex:0 0 30px; font-size:10px; margin-right:4px; padding:3px 0}
+#board.board.v15 .rt-title{font-size:15px; margin-right:5px}
+#board.board.v15 .rt-meta{flex:0 0 42px; width:42px; margin-right:5px}
+#board.board.v15 .rt-min{font-size:10.5px}
+#board.board.v15 .rt-start{width:58px; flex:0 0 58px; height:30px; font-size:11.5px; border-radius:9px}
+#board.board.v15 .rt-done{width:52px; flex:0 0 52px; height:30px; font-size:11.5px; border-radius:9px}
+#board.board.v15 .khead{gap:8px}
+#board.board.v15 .kavatar{width:38px; height:38px; font-size:21px}
+#board.board.v15 .kname{font-size:22px}
+#board.board.v15 .kstats{font-size:12px; gap:7px}
+
+/* 3×2 액션 그리드 */
+.actgrid{flex:0 0 auto; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:5px; margin-top:6px}
+.actbtn{position:relative; display:flex; align-items:center; gap:6px; min-height:44px; padding:4px 8px; border-radius:12px; border:1.5px solid transparent; text-align:left; box-shadow:var(--shadow-sm); transition:transform .08s, filter .15s}
+.actbtn:hover{filter:brightness(1.03)}
+.actbtn:active{transform:scale(.97)}
+.actbtn .act-ico{display:inline-flex; flex:0 0 auto; line-height:1}
+.actbtn .act-txt{display:flex; flex-direction:column; min-width:0; line-height:1.15}
+.actbtn .act-title{display:block; font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.actbtn .act-sub{display:block; font-size:10.5px; font-weight:700; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.actbtn .act-sub b{font-weight:800}
+.act-ko{background:#FBE3DA; border-color:#EFB59F; color:#7A3A22}
+.act-en{background:#DFECF8; border-color:#A6C4E3; color:#23496E}
+.act-ar{background:#F5EEDC; border-color:#DFCFA8; color:#5A4313}
+.act-calc{background:#E7F1E9; border-color:#B5D4C2; color:#1E3D2E}
+.act-video{background:#F3E9FA; border-color:#D3C1E8; color:#4A3663}
+.act-todo{background:#FFF0D9; border-color:#EBCB9A; color:#6B4713}
+.actbtn.act-toggle .act-flag{position:absolute; right:6px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center}
+.actbtn.act-toggle .x-mark{color:#9C6B4A}
+.actbtn.act-toggle.on{background:var(--ink); border-color:var(--ink); color:#FFF4D6}
+.actbtn.act-toggle.on .o-mark{color:#F6DA7F}
+.actbtn.act-toggle.on .act-ico .ti g{stroke:#FFF4D6}
+.act-open{justify-content:center}
+.act-reward{background:var(--butter); border-color:#E1C25A; color:var(--ink)}
+.act-growth{background:#E5F2EB; border-color:#AED5C4; color:var(--ink)}
+.act-open .act-title{font-size:14.5px}
+
+/* 엄마 모드에서는 보드·왼쪽 컬럼 숨김 (V1.5 선택자 우선순위 보정) */
+#app.mom-active #board.board.v15, #app.mom-active #leftCol.leftcol.v15{display:none}
+/* 단독 보기: 선택한 아이 카드만 (숨은 카드가 flex 로 남지 않게) */
+#board.board.v15.view-single .kidcol{display:none}
+#board.board.v15.view-single .kidcol.view-on{display:flex; flex:1 1 100%; width:100%; margin:0}
+/* 단독 보기(가로 900px+): 한 아이만 크게 */
+.board.view-single .kdays{flex-direction:row; gap:14px}
+.board.view-single .sched-sec{flex:0 0 30%; max-width:30%}
+.board.view-single .krout-sec{flex:1 1 0}
+.board.view-single .actgrid{grid-template-columns:repeat(3, minmax(0,1fr))}
+.board.view-single .actbtn{min-height:52px}
+.board.view-single .actbtn .act-title{font-size:16px}
+.board.view-single .actbtn .act-sub{font-size:12px}
+#board.board.view-single .rt{min-height:46px; max-height:60px}
+#board.board.view-single .rt-title{font-size:17px}
+#board.board.view-single .rt-time{font-size:16px; flex:0 0 54px; width:54px}
+#board.board.view-single .rt-start{width:70px; flex:0 0 70px; height:34px; font-size:13px}
+#board.board.view-single .rt-done{width:62px; flex:0 0 62px; height:34px; font-size:13px}
+#board.board.view-single .kname{font-size:26px}
+#board.board.view-single .kavatar{width:44px; height:44px; font-size:24px}
+#board.board.view-single .sched-sec .sl{height:28px; font-size:13px; padding:0 10px}
+
+/* 모달: 메모·편지 / AR·1프로연산 */
+.cheer-modal-card,.learn-modal-card{width:min(430px, 100%)}
+.cheer-input{width:100%; min-height:92px; padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:#fff; font-size:15px; font-weight:600; line-height:1.5; resize:vertical; outline:none}
+.cheer-input:focus{border-color:#D9B44A; box-shadow:0 0 0 3px rgba(246,218,127,.45)}
+.learn-info{font-size:13.5px; font-weight:700; color:var(--ink2); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 11px}
+.learn-info b{color:var(--ink); font-weight:800}
+.learn-quick{justify-content:flex-start}
+.kchip.lq{min-width:58px; justify-content:center; font-size:15px; font-weight:800}
+.kchip.lq.on{background:var(--ink); border-color:transparent; color:#FFF4D6}
+.learn-num input{width:110px}
+.learn-preview{font-size:13px; font-weight:800; color:#7A5A14; background:#FBF1CF; border:1px solid rgba(201,154,46,.3); border-radius:11px; padding:8px 11px}
+.growth-books .gb-ar{background:#F5EEDC; border-color:#DFCFA8; color:#5A4313}
+.growth-books .gb-calc{background:#E7F1E9; border-color:#B5D4C2; color:#1E3D2E}
+.growth-books .gb-video{background:#F3E9FA; border-color:#D3C1E8; color:#4A3663}
+.growth-books .gb-todo{background:#FFF0D9; border-color:#EBCB9A; color:#6B4713}
+
+/* ---------- 가로 900px+ (1024×678 · 1280×800) ---------- */
+@media (orientation: landscape) and (min-width: 900px){
+  #app{gap:4px; padding:5px 10px 5px}
+  .topbar.v15{min-height:0}
+  .hd-time .clock-hm{font-size:36px}
+  .hd-time .clock-sec{font-size:16px}
+  .hd-clock .clock-date{font-size:11px; margin-bottom:1px}
+  .topbar.v15 .weather{padding:3px 8px; gap:6px; border-radius:11px}
+  .topbar.v15 .weather .w-ico{font-size:20px}
+  .topbar.v15 .weather .w-temp{font-size:20px}
+  .topbar.v15 .weather .w-desc{font-size:11px}
+  .topbar.v15 .weather .w-sub{display:none}
+  .hbtn{height:25px; padding:0 9px; font-size:11px; border-radius:8px}
+  .callout.memobanner{min-height:28px; padding:1px 10px; border-radius:11px}
+  .callout.memobanner #calloutText{font-size:17px}
+  .callout.memobanner .cb-label{font-size:10px; padding:1px 7px}
+  .stage.v15{gap:10px}
+  .leftcol.v15{flex:0 0 30.5%; width:30.5%; max-width:30.5%}
+  .leftcol.v15 .supplies{padding:5px 9px 7px}
+  .v15sup .sup-title{font-size:15px}
+  .sup-dayrow{margin:3px 0 4px}
+  .sup-daybadge{font-size:11.5px; padding:2px 8px}
+  .sup-switch-hint{font-size:9.5px}
+  .sup-kcard{padding:4px 5px 5px}
+  .sup-kcard-head .sup-kname{font-size:14px}
+  .sup-krow .sup-badge{flex-basis:40px; width:40px; font-size:9.5px}
+  .sup-krow .sup-cell{font-size:11.5px; min-height:23px}
+  .leftcol.v15 .momtoday .mt-title{font-size:15px}
+  .leftcol.v15 .momtoday .mt-name{font-size:13px}
+  #board.board.v15{gap:10px}
+  #board.board.v15 .kidcol{padding:7px 10px 7px}
+  .kday-sec .ksec-head h3{font-size:15.5px}
+}
+
+/* 1024×678 실 가시 높이: 헤더·액션 버튼 살짝 슬림하게 */
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
+  .hd-time .clock-hm{font-size:32px}
+  .hd-time .clock-sec{font-size:14px}
+  .hbtn{height:23px; padding:0 8px; font-size:10.5px}
+  .callout.memobanner{min-height:26px}
+  .callout.memobanner #calloutText{font-size:15.5px}
+  .actbtn{min-height:40px; padding:3px 7px; border-radius:11px}
+  .actbtn .act-title{font-size:13px}
+  .actbtn .act-sub{font-size:10px}
+  .actbtn .act-ico svg{width:20px; height:20px}
+  .actgrid{gap:4px; margin-top:5px}
+  #board.board.v15 .kidcol{padding:6px 9px 6px}
+  #board.board.v15 .kavatar{width:34px; height:34px; font-size:19px}
+  #board.board.v15 .kname{font-size:20px}
+  #board.board.v15 .rt{min-height:34px}
+  #board.board.v15 .rt-time{font-size:13px; flex:0 0 42px; width:42px}
+  #board.board.v15 .rt-phase{flex:0 0 26px; font-size:9px; margin-right:3px; padding:2px 0}
+  #board.board.v15 .rt-meta{flex:0 0 0; width:0; margin-right:4px; overflow:visible}
+  #board.board.v15 .rt-min{display:none}
+  #board.board.v15 .rt.running .rt-meta{flex:0 0 48px; width:48px; text-align:right}
+  #board.board.v15 .rt-title{font-size:14px; margin-right:4px}
+  #board.board.v15 .rt-start{height:27px; width:50px; flex:0 0 50px; font-size:11px}
+  #board.board.v15 .rt-done{height:27px; width:46px; flex:0 0 46px; font-size:11px}
+  .sched-sec .sl{height:22px; font-size:10.5px; padding:0 7px}
+}
+
+/* ---------- 세로 · 폰 (768×1024 · 390×844): 위에서 아래로 차곡차곡 ---------- */
+@media (max-width: 899px), (orientation: portrait){
+  #app{gap:6px; padding:8px 10px 10px}
+  .topbar.v15{flex-wrap:wrap; gap:6px; align-items:flex-start}
+  .hd-left{flex:1 1 100%; justify-content:flex-start; gap:10px; flex-wrap:wrap}
+  .hd-time .clock-hm{font-size:30px}
+  .hd-time .clock-sec{font-size:14px}
+  .hd-clock .clock-date{font-size:11.5px}
+  .topbar.v15 .weather{padding:3px 8px}
+  .hd-right{flex:1 1 100%; width:100%}
+  .hd-grid{grid-template-columns:repeat(3, minmax(0,1fr)); width:100%; gap:4px}
+  .hbtn{height:34px; font-size:12px; padding:0 4px}
+  .layoutpop{left:0; right:0; top:calc(100% + 4px)}
+  .callout.memobanner{min-height:34px; padding:2px 8px; font-size:14px; gap:5px}
+  .callout.memobanner #calloutText{font-size:15px}
+  .callout.memobanner .cb-label{font-size:9.5px; padding:1px 6px}
+  #stage.stage{display:flex !important; flex-direction:column; gap:8px}
+  .leftcol.v15{flex:0 0 auto; width:100%; max-width:100%; display:flex; flex-direction:column; gap:7px}
+  #app .leftcol.v15 .momtoday{display:flex !important; flex:0 0 auto; overflow:visible}
+  #app .leftcol.v15 .momtoday .mt-list{overflow:visible}
+  #app #board.board.v15{display:flex !important; flex-direction:column; gap:8px; width:100%}
+  #app #board.board.v15 .kidcol{display:flex !important; width:100%; flex:0 0 auto; overflow:visible; padding:8px 11px 9px}
+  #app #board.board.view-single .kidcol{display:none !important}
+  #app #board.board.view-single .kidcol.view-on{display:flex !important}
+  #board.board.view-single .kdays{flex-direction:column}
+  #board.board.view-single .sched-sec{flex:0 0 auto; max-width:100%}
+  .krout-sec .rlist{overflow:visible}
+  .krout-sec .rlist .rt{max-height:none; min-height:44px}
+  #board.board.v15 .rt-title{font-size:15px}
+  .actbtn{min-height:48px}
+  .actbtn .act-title{font-size:14.5px}
+  .actbtn .act-sub{font-size:11px}
+  #app.mom-active .leftcol.v15{display:none}
+  #app.fam-active #board.board.v15{display:none !important}
+}
+@media (max-width: 599px){
+  .sup-kcards{flex-direction:row}
+  .sup-krow .sup-badge{flex-basis:40px; width:40px; font-size:9.5px}
+  .sup-krow .sup-cell{font-size:11px}
+  #app #board.board.v15 .kidcol{padding:7px 8px 8px}
+}

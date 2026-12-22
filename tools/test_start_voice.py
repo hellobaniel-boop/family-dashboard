@@ -301,7 +301,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v20'" in sw_txt, 'sw.js 캐시 VERSION v20')
+    check("const VERSION = 'v21'" in sw_txt, 'sw.js 캐시 VERSION v21')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re
@@ -605,23 +605,14 @@ with sync_playwright() as p:
     check(vm5 == ['허리업!'] and spy(mp)['clips'] == ['cheer_hurry.mp3'] and spy(mp)['hz'] == [880, 1175], '모바일 390: 5분 경과 허리업! 클립 + 딩동', '%s / %s' % (vm5, spy(mp)['hz']))
     ctx6.close()
 
-    # ================================================================ 11) 보상 제한 시간 경과 후에도 시작 음성·효과음 재생 (V1.4.6 회귀)
-    print('\n=== 11) 보상 제한 시간이 지난 뒤 [▶ 시작]·[▶ 바로 시작] 음성/효과음 재생 (회귀) ===')
+    # ================================================================ 11) 보상 제한 시간 경과 후에도 시작 음성·효과음 재생 (V1.4.6 회귀 · V1.5 시계 제거 반영)
+    print('\n=== 11) 보상 제한 시간이 지난 뒤 [▶ 시작] 음성/효과음 재생 (회귀) ===')
     ctx7, p7 = new_page(browser)
-    # (a) 시계 조각 터치 → 활동 상세 팝오버 → [▶ 바로 시작]
-    p7.locator('.kidcol[data-kid="k1"] .dial-slice').first.click(force=True)
-    p7.wait_for_timeout(250)
-    check(p7.locator('#dialPop:not([hidden])').count() == 1, '시계 조각 터치 → 활동 상세 팝오버 열림')
-    clear_spy(p7)
-    p7.locator('#dialPop [data-pop-start]').click()
-    s_pop = spy(p7)
-    v_pop = voice_of(p7)
-    check(s_pop['clips'] == ['start_letsgo.mp3'] and s_pop['hz'] == [659, 880, 1319],
-          '팝오버 [▶ 바로 시작] 클릭 즉시 MP3 클립(레츠고!) + 상승 3음 효과음', '%s / %s' % (s_pop['clips'], s_pop['hz']))
-    check(v_pop == ['레츠고!'], '팝오버 [▶ 바로 시작] 1단어 시작 멘트', v_pop)
-    check('running' in (p7.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"]').get_attribute('class') or ''), '팝오버 [▶ 바로 시작] → 해당 루틴 타이머 시작')
-    p7.locator('#dialPop [data-pop-start]').click(); p7.wait_for_timeout(150)   # ■ 그만하기
-    p7.locator('#dialPop [data-pop-close]').first.click(); p7.wait_for_timeout(150)
+    # (a) V1.5: 아이 카드 안 동그리 시계(.kdial/.dial-slice)는 완전히 제거됐고, 12시간제 시계는 상단 헤더 1곳뿐
+    check(p7.locator('#board .kdial').count() == 0 and p7.locator('#board .dial-slice').count() == 0, 'V1.5: 아이 카드 안 시계(.kdial/.dial-slice) 0개', p7.locator('#board .kdial').count())
+    check(p7.locator('#board .kclock').count() == 0 and p7.locator('#board [data-dialtime]').count() == 0, 'V1.5: 아이 카드 안 전자시계 0개', p7.locator('#board .kclock').count())
+    hh = p7.inner_text('#clockHM')
+    check((':' in hh) and (not hh.startswith('0')) and int(hh.split(':')[0]) <= 12 and p7.inner_text('#clockPeriod') in ('오전', '오후'), 'V1.5: 헤더 시계는 12시간제 + 오전/오후 배지', hh + ' ' + p7.inner_text('#clockPeriod'))
 
     # (b) 첫 시작 → 30분 제한 시간 종료(보상 마감) → 다시 [▶ 시작]
     clear_spy(p7)
@@ -695,17 +686,10 @@ with sync_playwright() as p:
     p8.wait_for_timeout(250)
     v_ipd = voice_of(p8)
     check(len(v_ipd) == 1 and v_ipd[0] in DONE_NEXT_TEXTS, 'ipad.html: [완료] 칭찬 1단어 멘트 재생', v_ipd)
-    # 시계 조각 터치 → [▶ 바로 시작]
-    p8.locator('.kidcol[data-kid="k1"] .dial-slice').first.click(force=True)
-    p8.wait_for_timeout(250)
-    check(p8.locator('#dialPop:not([hidden])').count() == 1, 'ipad.html: 시계 조각 터치 → 활동 상세 팝오버 열림')
-    clear_spy(p8)
-    p8.locator('#dialPop [data-pop-start]').click()
-    p8.wait_for_timeout(120)
-    s_ip3 = spy(p8)
-    v_ip3 = voice_of(p8)
-    check(len(s_ip3['clips']) == 1 and s_ip3['clips'][0].startswith('start_') and s_ip3['hz'] == [659, 880, 1319], 'ipad.html: 팝오버 [▶ 바로 시작] 클릭 즉시 시작 클립 + 상승 3음', '%s / %s' % (s_ip3['clips'], s_ip3['hz']))
-    check(len(v_ip3) == 1 and v_ip3[0] in START_TEXTS, 'ipad.html: 팝오버 [▶ 바로 시작] 1단어 시작 멘트', v_ip3)
+    # V1.5: ipad.html 도 아이 카드 안 시계 제거 · 헤더 12시간 시계 1곳
+    check(p8.locator('#board .kdial').count() == 0 and p8.locator('#board .dial-slice').count() == 0, 'ipad.html V1.5: 아이 카드 안 시계 0개', p8.locator('#board .kdial').count())
+    hh8 = p8.inner_text('#clockHM')
+    check((':' in hh8) and (not hh8.startswith('0')) and int(hh8.split(':')[0]) <= 12 and p8.inner_text('#clockPeriod') in ('오전', '오후'), 'ipad.html V1.5: 헤더 시계는 12시간제 + 오전/오후 배지', hh8 + ' ' + p8.inner_text('#clockPeriod'))
     ctx8.close()
 
     browser.close()
