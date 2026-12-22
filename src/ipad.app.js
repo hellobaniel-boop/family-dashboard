@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.4 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.5 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -3407,7 +3407,7 @@
     else h += '<p class="note">대기 중인 교환 신청 없음</p>';
     h += '<div class="row"><label class="fld inline"><span>보너스 포인트</span><input id="bonusAmount" type="number" min="1" max="10000" step="1" value="10" style="width:80px"></label><button type="button" class="btn btn-soft" data-reward-bonus>' + FD.icon('star', 14) + ' 보너스 지급</button></div>';
     h += '<div class="row"><label class="fld"><span>보상 이름</span><input id="rewardName" type="text" maxlength="30" placeholder="보상 이름"></label><label class="fld"><span>필요 포인트</span><input id="rewardPrice" type="number" min="1" max="10000" value="200"></label><button type="button" class="btn" data-reward-add>' + FD.icon('plus', 14) + ' 추가</button></div>';
-    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b>' + esc(d.catalog[i].title) + '</b><span>' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
+    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b class="ri-name">' + esc(d.catalog[i].title) + '</b><span class="ri-pts">' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
     h += '<h3>최근 교환·보너스 기록</h3>';
     for (var j = d.history.length - 1; j >= 0 && j >= d.history.length - 10; j--) {
       var r = d.history[j];
@@ -4766,15 +4766,16 @@
   function syncUpdateBadge() {
     var b = id('syncBadge');
     if (b) {
-      if (!sync.room) b.hidden = true;
+      /* V1.5.5 (sw v26): 평소 정상 동기화는 상단에서 숨기고, 오프라인·오류일 때만 작게 경고 */
+      var showBadge = !!sync.room && (sync.status === 'offline' || sync.status === 'error');
+      if (!showBadge) b.hidden = true;
       else {
         b.hidden = false;
         removeClass(b, 'syncing'); removeClass(b, 'offline'); removeClass(b, 'error');
-        if (sync.status === 'syncing' || sync.status === 'pending') addClass(b, 'syncing');
-        else if (sync.status === 'offline') addClass(b, 'offline');
+        if (sync.status === 'offline') addClass(b, 'offline');
         else if (sync.status === 'error') addClass(b, 'error');
         var ico = qs('.sb-ico', b), txt = qs('.sb-txt', b);
-        if (ico) ico.innerHTML = FD.icon((sync.status === 'error') ? 'warn' : 'cloud', 13);
+        if (ico) ico.innerHTML = FD.icon('warn', 13);
         if (txt) txt.textContent = syncBadgeText();
         b.setAttribute('title', syncStatusText());
       }

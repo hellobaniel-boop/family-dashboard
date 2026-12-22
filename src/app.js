@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.4';
+  const APP_VERSION = '1.5.5';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -3033,7 +3033,7 @@
     else h += '<p class="note">대기 중인 교환 신청 없음</p>';
     h += '<div class="row"><label class="fld inline"><span>보너스 포인트</span><input id="bonusAmount" type="number" min="1" max="10000" step="1" value="10" style="width:80px"></label><button type="button" class="btn btn-soft" data-reward-bonus>' + FD.icon('star', 14) + ' 보너스 지급</button></div>';
     h += '<div class="row"><label class="fld"><span>보상 이름</span><input id="rewardName" type="text" maxlength="30" placeholder="보상 이름"></label><label class="fld"><span>필요 포인트</span><input id="rewardPrice" type="number" min="1" max="10000" value="200"></label><button type="button" class="btn" data-reward-add>' + FD.icon('plus', 14) + ' 추가</button></div>';
-    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b>' + esc(d.catalog[i].title) + '</b><span>' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
+    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b class="ri-name">' + esc(d.catalog[i].title) + '</b><span class="ri-pts">' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
     h += '<h3>최근 교환·보너스 기록</h3>';
     for (var j = d.history.length - 1; j >= 0 && j >= d.history.length - 10; j--) {
       var r = d.history[j];
@@ -3594,7 +3594,7 @@
     let h = '<div class="panel"><h3>' + FD.icon('kid', 18) + ' 아이 선택 <small>' + state.kids.length + ' / 4명</small></h3><div class="chip-row">';
     state.kids.forEach(k => {
       const c = KID_COLORS[k.color] || KID_COLORS.butter;
-      h += '<button type="button" class="kchip' + (k.id === settingsUI.kidId ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '" style="--kc:' + c.main + '"><span>' + esc(k.avatar) + '</span>' + esc(k.name) + '</button>';
+      h += '<button type="button" class="kchip' + (k.id === settingsUI.kidId ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '" style="--kc:' + c.main + '"><span>' + FD.iconFromEmoji(k.avatar, 14) + '</span> ' + esc(k.name) + '</button>';
     });
     if (state.kids.length < 4) h += '<button type="button" class="kchip add" data-add-kid>' + FD.icon('plus', 13) + ' 아이 추가</button>';
     else h += '<span class="hint">최대 4명까지예요</span>';
@@ -4289,15 +4289,16 @@
   function syncUpdateBadge() {
     const b = $('#syncBadge');
     if (b) {
-      if (!sync.room) b.hidden = true;
+      /* V1.5.5 (sw v26): 평소 정상 동기화는 상단에서 숨기고, 오프라인·오류일 때만 작게 경고 */
+      const showBadge = !!sync.room && (sync.status === 'offline' || sync.status === 'error');
+      if (!showBadge) b.hidden = true;
       else {
         b.hidden = false;
         b.classList.remove('syncing', 'offline', 'error');
-        if (sync.status === 'syncing' || sync.status === 'pending') b.classList.add('syncing');
-        else if (sync.status === 'offline') b.classList.add('offline');
+        if (sync.status === 'offline') b.classList.add('offline');
         else if (sync.status === 'error') b.classList.add('error');
         const ico = b.querySelector('.sb-ico'), txt = b.querySelector('.sb-txt');
-        if (ico) ico.innerHTML = FD.icon((sync.status === 'error') ? 'warn' : 'cloud', 13);
+        if (ico) ico.innerHTML = FD.icon('warn', 13);
         if (txt) txt.textContent = syncBadgeText();
         b.title = syncStatusText();
       }

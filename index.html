@@ -133,7 +133,7 @@ h1,h2,h3,p,ul{margin:0}
 .syncbadge[hidden]{display:none}
 .syncbadge .sb-ico{font-size:13px; line-height:1}
 .syncbadge.syncing{color:var(--ink3)}
-.syncbadge.offline{color:var(--ink3)}
+.syncbadge.offline{ color:#9C4733; background:#FBEAE4; }
 .syncbadge.error{color:#9C4733; background:#FBEAE4}
 
 /* ---------- callout banner ---------- */
@@ -547,7 +547,7 @@ h1,h2,h3,p,ul{margin:0}
   box-shadow:inset 3px 0 0 var(--s-kc, #F6DA7F), 1px 0 0 var(--line2);
 }
 .sup-kid-in{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0}
-.sup-av{font-size:16px; line-height:1.1; flex:0 0 auto}
+.sup-av{font-size:17px; line-height:1.1; flex:0 0 auto}
 .sup-kname{font-family:var(--display); font-size:16px; line-height:1.05; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
 .sup-addrow{display:none}
 .sup-lab{
@@ -1129,6 +1129,9 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .reward-head span{font-size:11px;color:#54665A}
 .reward-item{padding:5px 0;border-top:1px solid #E7DCC2;font-size:13px}
 .reward-item small{display:block;color:#54665A;font-size:11px;margin-top:2px}
+/* V1.5.5 (sw v26): 보상 상점 포인트 우측 칼정렬 (이름 길이와 무관하게 100P·150P·200P·500P 한 줄) */
+.reward-item .ri-name{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:800; }
+.reward-item .ri-pts{ flex:0 0 56px; width:56px; min-width:56px; margin-right:8px; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .reward-btn{background:#1E3D2E;color:white;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:bold;min-height:32px;white-space:nowrap}
 .reward-btn:disabled{background:#E4DDC9;color:#54665A}
 .routine-empty{font-size:13px;color:#54665A;padding:12px 4px}
@@ -2067,14 +2070,14 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .actbtn .act-ico svg{ width:24px; height:24px; }
 .act-open-in .act-ico .ti{ width:25px; height:25px; }
 .rt-lbl .ti{ width:15px; height:15px; }
-.kavatar .ti{ width:30px; height:30px; }
+.kavatar .ti{ width:32px; height:32px; }
 .mt-add .ti, .dt-add .ti, .mt-all .ti, .mt-edit .ti, .kedit .ti{ width:15px; height:15px; }
 @media (orientation: landscape) and (min-width: 1200px){
   .topbar.v15 .weather .w-ico .ti{ width:34px; height:34px; }
   .hbtn .tb-ico .ti{ width:19px; height:19px; }
   .kday-sec .ksec-head h3 .ti{ width:23px; height:23px; }
   .actbtn .act-ico svg{ width:25px; height:25px; }
-  .kavatar .ti{ width:32px; height:32px; }
+  .kavatar .ti{ width:34px; height:34px; }
 }
 
 /* ============================================================
@@ -2184,7 +2187,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
    ============================================================ */
 .topbar.v15 .hd-left{ gap:10px; align-items:center; }
 .hd-date{ flex:0 0 auto; display:flex; flex-direction:column; align-items:stretch; gap:3px; }
-.mc-month{ font-size:11px; font-weight:800; color:var(--ink2); text-align:center; letter-spacing:.02em; line-height:1.1; white-space:nowrap; }
+.mc-month{ font-size:12px; font-weight:800; color:var(--ink2); text-align:center; letter-spacing:.02em; line-height:1.1; white-space:nowrap; }
 .mc-cells{ display:flex; align-items:stretch; border:1px solid rgba(30,61,46,.16); border-radius:12px; overflow:hidden; background:rgba(255,253,247,.78); }
 .mc-cell{ flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:60px; padding:3px 8px 4px; border-left:1px solid rgba(30,61,46,.10); line-height:1.1; white-space:nowrap; }
 .mc-cell:first-child{ border-left:0; }
@@ -2208,10 +2211,11 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .hd-time{ align-items:center; gap:5px; }
 .hd-time .clock-hm{ display:inline-block; white-space:nowrap; font-family:var(--display); font-size:33px; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:0; }
 .hd-time .clock-hm .flip-h,
-.hd-time .clock-hm .flip-m{ display:inline-block; vertical-align:middle; min-width:1.6em; text-align:center; padding:4px 4px 3px; border-radius:11px; background:#FFFDF7; border:1px solid rgba(30,61,46,.18); box-shadow:inset 0 -3px 0 rgba(30,61,46,.06), 0 2px 0 rgba(128,96,44,.07); }
+.hd-time .clock-hm .flip-m{ display:inline-block; vertical-align:middle; text-align:center; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .hd-time .clock-hm .flip-colon{ display:inline-block; vertical-align:middle; padding:0 2px; color:var(--ink2); font-size:.85em; transform:translateY(-1px); }
 .hd-time .clock-sec{ align-self:flex-end; font-family:var(--font); font-size:11.5px; font-weight:700; color:var(--ink3); font-variant-numeric:tabular-nums; margin:0 0 3px -1px; }
 @media (orientation: landscape) and (min-width: 1200px){
+  .mc-month{ font-size:13px; }
   .mc-cell{ min-width:68px; padding:4px 10px 5px; }
   .mc-d{ font-size:12.5px; }
   .mc-k{ font-size:10px; }
@@ -2225,7 +2229,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .mc-cell{ min-width:52px; padding:2px 6px 3px; }
   .mc-d{ font-size:10.5px; }
   .hd-time .clock-hm{ font-size:27px; }
-  .hd-time .clock-hm .flip-h, .hd-time .clock-hm .flip-m{ border-radius:9px; padding:3px 3px 2px; }
+  .hd-time .clock-hm .flip-h, .hd-time .clock-hm .flip-m{ padding:0; }
 }
 
 /* ============================================================
@@ -2289,44 +2293,45 @@ body.mode-mom .ksec-reset{ display:inline-block; }
    ============================================================ */
 
 /* ① 주간 일정 가로 7칸 바 (헤더 바로 아래 · 메모 배너 위) */
-.weekbar{ flex:0 0 auto; display:flex; align-items:stretch; gap:6px; min-height:30px; }
-.wb-label{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; padding:0 11px; border-radius:10px; background:var(--ink); color:#FFF4D6; font-size:11.5px; font-weight:800; letter-spacing:.01em; white-space:nowrap; }
+/* ① 주간 일정 — 아래 메모·응원한줄 배너와 한 쌍인 통합 둥근 카드 (V1.5.5 · sw v26) */
+.weekbar{ flex:0 0 auto; display:flex; align-items:stretch; height:32px; background:linear-gradient(90deg,#FBF4DF 0%,#F8E7B8 50%,#FBF4DF 100%); border:1px solid rgba(201,154,46,.3); border-radius:12px; box-shadow:var(--shadow-sm); overflow:hidden; }
+.wb-label{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; padding:0 11px; border-radius:0; background:var(--ink); color:#FFF4D6; font-size:11.5px; font-weight:800; letter-spacing:.01em; white-space:nowrap; }
 .wb-label .ti{ width:15px; height:15px; }
 .wb-label .ti g{ stroke:#FFF4D6; }
-.wb-days{ flex:1 1 auto; display:flex; align-items:stretch; gap:4px; min-width:0; }
-.wb-cell{ flex:1 1 0; min-width:0; height:30px; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 7px; border-radius:10px; background:rgba(255,253,247,.78); border:1px solid var(--line); font-size:12.5px; font-weight:700; color:var(--ink2); white-space:nowrap; overflow:hidden; cursor:pointer; }
+.wb-days{ flex:1 1 auto; display:flex; align-items:stretch; min-width:0; }
+.wb-cell{ flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 7px; border-radius:0; background:transparent; border:0; border-left:1px solid rgba(30,61,46,.10); font-size:12.5px; font-weight:700; color:var(--ink2); white-space:nowrap; overflow:hidden; cursor:pointer; }
+.wb-cell:first-child{ border-left:0; }
 .wb-cell .wb-d{ flex:0 0 auto; font-size:11px; font-weight:800; color:var(--ink3); line-height:1; }
 .wb-cell .wb-t{ min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:800; color:var(--ink); }
 .wb-cell:not(.has) .wb-t::before{ content:'—'; color:#C6D0C8; font-weight:700; }
-.wb-cell.today{ background:#FBF1CF; border-color:#E6C96A; box-shadow:inset 0 -2px 0 #F6DA7F; }
+.wb-cell.today{ background:#FBF1CF; box-shadow:inset 0 -2px 0 #F6DA7F; }
 .wb-cell.today .wb-d{ background:var(--butter); color:#7A5A14; border-radius:6px; padding:2px 5px; }
 .wb-cell.today .wb-t{ color:var(--ink); }
 .wb-cell:hover{ background:rgba(246,218,127,.28); }
 #app.kids-mode .wb-cell{ cursor:default; }
-#app.kids-mode .wb-cell:hover{ background:rgba(255,253,247,.78); }
+#app.kids-mode .wb-cell:hover{ background:transparent; }
 #app.kids-mode .wb-cell.today:hover{ background:#FBF1CF; }
 #app.lay-no-week #weekBar{ display:none !important; }
 @media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
-  .weekbar{ gap:5px; min-height:27px; }
   .wb-label{ padding:0 9px; font-size:10.5px; }
   .wb-label .ti{ width:13px; height:13px; }
-  .wb-days{ gap:3px; }
-  .wb-cell{ height:27px; gap:4px; padding:0 5px; font-size:11.5px; border-radius:9px; }
+  .wb-cell{ gap:4px; padding:0 5px; font-size:11.5px; }
   .wb-cell .wb-d{ font-size:10px; }
 }
 @media (orientation: landscape) and (min-width: 1200px){
-  .weekbar{ min-height:34px; }
-  .wb-cell{ height:34px; font-size:13.5px; }
+  .wb-cell{ font-size:13.5px; }
   .wb-cell .wb-d{ font-size:12px; }
   .wb-label{ font-size:12.5px; padding:0 12px; }
 }
 @media (max-width: 899px), (orientation: portrait){
-  .weekbar{ flex-wrap:wrap; gap:5px; }
-  .wb-label{ min-height:26px; padding:0 10px; font-size:11.5px; }
-  .wb-days{ flex:1 1 100%; width:100%; flex-wrap:wrap; gap:4px; }
-  .wb-cell{ flex:1 1 calc(50% - 2px); height:30px; justify-content:flex-start; padding:0 9px; gap:7px; font-size:12.5px; border-radius:9px; }
+  .weekbar{ height:auto; flex-wrap:wrap; }
+  .wb-label{ flex:1 1 100%; width:100%; min-height:26px; padding:0 10px; font-size:11.5px; }
+  .wb-days{ flex:1 1 100%; width:100%; flex-wrap:wrap; }
+  .wb-cell{ flex:0 0 50%; width:50%; height:30px; justify-content:flex-start; padding:0 9px; gap:7px; font-size:12.5px; border-left:0; border-top:1px solid rgba(30,61,46,.10); }
+  .wb-cell:nth-child(even){ border-left:1px solid rgba(30,61,46,.10); }
+  .wb-cell:nth-child(-n+2){ border-top:0; }
   .wb-cell .wb-t{ flex:1 1 auto; text-align:left; }
-  .wb-cell:last-child:nth-child(odd){ flex:1 1 100%; }
+  .wb-cell:last-child:nth-child(odd){ flex:1 1 100%; width:100%; }
 }
 
 /* 주간 일정 편집 모달 */
@@ -2474,8 +2479,8 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 /* 엄마 체크리스트 헤더 한 줄 — 아빠 일정 헤더와 같은 높이(30px)에서 달력 아이콘까지 들어가게 컴팩트 */
 .leftcol.v15 .momtoday .mt-head{gap:3px}
 .leftcol.v15 .momtoday .mt-title{font-size:14.5px; gap:4px}
-.leftcol.v15 .momtoday .mt-title .ti{width:18px; height:18px}
-.leftcol.v15 .dadtoday .dt-title .ti{width:18px; height:18px}
+.leftcol.v15 .momtoday .mt-title .ti{width:22px; height:22px}
+.leftcol.v15 .dadtoday .dt-title .ti{width:22px; height:22px}
 .leftcol.v15 .dadtoday .dt-add{font-size:10px; padding:2px 6px}
 @media (orientation: landscape) and (min-width: 900px){
   .leftcol.v15 .dadtoday .dt-head, .leftcol.v15 .momtoday .mt-head{box-sizing:border-box; height:30px; min-height:30px}
@@ -3965,10 +3970,15 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   var TI_ICON_BODY = {
     home: '<path d="M5.2 20V10.4h13.6V20z" fill="#FCF6E8"/><path d="M2.8 11.6 12 4l9.2 7.6-1.7 2.1L12 7.5l-7.5 6.2z" fill="#F6DA7F"/><path d="M10.2 20v-4.3a1.8 1.8 0 0 1 3.6 0V20z" fill="#F2B8A6"/>',
     baby: '<circle cx="12" cy="13.4" r="7.4" fill="#FCF6E8"/><path d="M12.4 6.2c.2-1.7 1.9-2.5 3.1-1.5" stroke-width="1.27"/><circle cx="9.4" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.6" cy="13.2" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.1 16c1.1 1.2 2.7 1.2 3.8 0" stroke-width="1.13"/><circle cx="7.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="15.4" r="1.35" fill="#FAD0DC" stroke="none"/>',
-    mom: '<circle cx="17.6" cy="6.8" r="2.6" fill="#C5B9E4"/><circle cx="11.4" cy="13.4" r="6.6" fill="#FCF6E8"/><path d="M4.8 12.9a6.6 6.6 0 0 1 13.2 0c-1.8-1.8-4-2.7-6.6-2.7s-4.8.9-6.6 2.7z" fill="#C5B9E4"/><circle cx="9.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="13.4" cy="13.9" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10 16.2c.9.9 1.9.9 2.8 0" stroke-width="1"/><circle cx="7.6" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="15.2" cy="16.1" r="1.2" fill="#FAD0DC" stroke="none"/>',
-    /* V1.5.4 (sw v25): 얼굴만 있는 아이콘 — 엄마·첫째·둘째와 같은 비율의 동글동글한 얼굴 (짧은 머리 + 안경 + 미소) */
-    dad: '<circle cx="12" cy="13.4" r="6.6" fill="#FCF6E8"/><path d="M5.4 12.9a6.6 6.6 0 0 1 13.2 0c-1.8-1.8-4-2.7-6.6-2.7s-4.8.9-6.6 2.7z" fill="#C6E2FA"/><circle cx="9.5" cy="13.9" r="1.9" fill="none" stroke-width="1.1"/><circle cx="14.5" cy="13.9" r="1.9" fill="none" stroke-width="1.1"/><path d="M11.4 13.9h1.2" stroke-width="1.1"/><circle cx="9.5" cy="13.9" r="0.8" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="0.8" fill="#1E3D2E" stroke="none"/><path d="M10.2 16.9c1.1.9 2.5.9 3.6 0" stroke-width="1"/><circle cx="7.8" cy="16.6" r="1.15" fill="#FAD0DC" stroke="none"/><circle cx="16.2" cy="16.6" r="1.15" fill="#FAD0DC" stroke="none"/>',
-    kid: '<circle cx="5.6" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="18.4" cy="8.2" r="2.5" fill="#F6DA7F"/><circle cx="12" cy="13.3" r="6.2" fill="#FCF6E8"/><path d="M5.8 12.9a6.2 6.2 0 0 1 12.4 0c-1.7-1.7-3.8-2.6-6.2-2.6s-4.5.9-6.2 2.6z" fill="#F6DA7F"/><circle cx="9.8" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><circle cx="14.2" cy="13.8" r="0.95" fill="#1E3D2E" stroke="none"/><path d="M10.5 16.1c.9.9 2.1.9 3 0" stroke-width="1"/><circle cx="8" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/><circle cx="16" cy="16" r="1.2" fill="#FAD0DC" stroke="none"/>',
+    /* V1.5.5 (sw v26): 가족 4명 사람 얼굴 통일 — 같은 얼굴 원(r7.8)·눈·미소·볼터치 비율, stroke 1.4 */
+    mom: '<circle cx="12" cy="4.2" r="2.9" fill="#FCE2EC"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z" fill="#FCE2EC"/>',
+    /* 아빠: 안경 없음 — 깔끔한 짧은 머리(소프트 블루 #DCEBFF) + 사람 얼굴 */
+    dad: '<circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.1 12.9a7.9 7.9 0 0 1 15.8 0c-1.5-3.1-4.5-4.8-7.9-4.8s-6.4 1.7-7.9 4.8z" fill="#DCEBFF"/>',
+    kid: '<circle cx="3.9" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="20.1" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-1.7-2.3-4.1-3.5-6.4-3.5L12 11.6l-1.4-1.7c-2.3 0-4.7 1.2-6.4 3.5z" fill="#F8CFC2"/><circle cx="5.7" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/><circle cx="18.3" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/>',
+    /* 하율(🐰) — 여자아이 양갈래 머리 + 리본(코랄 피치 #F8CFC2) */
+    kid1: '<circle cx="3.9" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="20.1" cy="14.4" r="3.0" fill="#F8CFC2"/><circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-1.7-2.3-4.1-3.5-6.4-3.5L12 11.6l-1.4-1.7c-2.3 0-4.7 1.2-6.4 3.5z" fill="#F8CFC2"/><circle cx="5.7" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/><circle cx="18.3" cy="11.7" r="1.1" fill="#F6DA7F" stroke="none"/>',
+    /* 찬율(🐻) — 남자아이 바가지머리 + 꼬마 머리카락(민트 #C9E8DC) */
+    kid2: '<circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><path d="M4.0 13.7c0-4.7 3.3-8 8-8s8 3.3 8 8c-2.3-.8-5-1.2-8-1.2s-5.7.4-8 1.2z" fill="#C9E8DC"/><path d="M12 5.8c.4-.8 1.2-1.2 2.1-1"/>',
     moon: '<path d="M14.2 3.9a8.4 8.4 0 1 0 5.9 14.2A9.3 9.3 0 0 1 14.2 3.9z" fill="#F6DA7F"/><path d="M18.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#FCF6E8" stroke-width="1"/>',
     sun: '<circle cx="12" cy="12" r="4.5" fill="#F6DA7F"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/>',
     partly: '<circle cx="8.6" cy="8.8" r="3.4" fill="#F6DA7F"/><path d="M8.6 2.8v1.5M2.6 8.8h1.5M4.3 4.5l1.1 1.1M12.9 4.5l-1.1 1.1"/><path d="M7.4 19.4h9.4a3.5 3.5 0 0 0 .5-7 4.9 4.9 0 0 0-9.4-1.2 3.9 3.9 0 0 0-.5 7.9z" fill="#FCF6E8"/>',
@@ -4079,8 +4089,8 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     '✏': 'pencil',
     '✎': 'pencil',
     '＋': 'plus',
-    '🐰': 'rabbit',
-    '🐻': 'bear',
+    '🐰': 'kid1',
+    '🐻': 'kid2',
     '🦊': 'fox',
     '🐱': 'cat',
     '🐼': 'panda',
@@ -4184,7 +4194,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.4';
+  const APP_VERSION = '1.5.5';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -7198,7 +7208,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     else h += '<p class="note">대기 중인 교환 신청 없음</p>';
     h += '<div class="row"><label class="fld inline"><span>보너스 포인트</span><input id="bonusAmount" type="number" min="1" max="10000" step="1" value="10" style="width:80px"></label><button type="button" class="btn btn-soft" data-reward-bonus>' + FD.icon('star', 14) + ' 보너스 지급</button></div>';
     h += '<div class="row"><label class="fld"><span>보상 이름</span><input id="rewardName" type="text" maxlength="30" placeholder="보상 이름"></label><label class="fld"><span>필요 포인트</span><input id="rewardPrice" type="number" min="1" max="10000" value="200"></label><button type="button" class="btn" data-reward-add>' + FD.icon('plus', 14) + ' 추가</button></div>';
-    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b>' + esc(d.catalog[i].title) + '</b><span>' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
+    for (var i = 0; i < d.catalog.length; i++) h += '<div class="reward-item"><b class="ri-name">' + esc(d.catalog[i].title) + '</b><span class="ri-pts">' + d.catalog[i].price + 'P</span><button type="button" class="btn btn-sm" data-reward-remove="' + esc(d.catalog[i].id) + '">삭제</button></div>';
     h += '<h3>최근 교환·보너스 기록</h3>';
     for (var j = d.history.length - 1; j >= 0 && j >= d.history.length - 10; j--) {
       var r = d.history[j];
@@ -7759,7 +7769,7 @@ body.mode-mom .ksec-reset{ display:inline-block; }
     let h = '<div class="panel"><h3>' + FD.icon('kid', 18) + ' 아이 선택 <small>' + state.kids.length + ' / 4명</small></h3><div class="chip-row">';
     state.kids.forEach(k => {
       const c = KID_COLORS[k.color] || KID_COLORS.butter;
-      h += '<button type="button" class="kchip' + (k.id === settingsUI.kidId ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '" style="--kc:' + c.main + '"><span>' + esc(k.avatar) + '</span>' + esc(k.name) + '</button>';
+      h += '<button type="button" class="kchip' + (k.id === settingsUI.kidId ? ' on' : '') + '" data-sel-kid="' + esc(k.id) + '" style="--kc:' + c.main + '"><span>' + FD.iconFromEmoji(k.avatar, 14) + '</span> ' + esc(k.name) + '</button>';
     });
     if (state.kids.length < 4) h += '<button type="button" class="kchip add" data-add-kid>' + FD.icon('plus', 13) + ' 아이 추가</button>';
     else h += '<span class="hint">최대 4명까지예요</span>';
@@ -8454,15 +8464,16 @@ body.mode-mom .ksec-reset{ display:inline-block; }
   function syncUpdateBadge() {
     const b = $('#syncBadge');
     if (b) {
-      if (!sync.room) b.hidden = true;
+      /* V1.5.5 (sw v26): 평소 정상 동기화는 상단에서 숨기고, 오프라인·오류일 때만 작게 경고 */
+      const showBadge = !!sync.room && (sync.status === 'offline' || sync.status === 'error');
+      if (!showBadge) b.hidden = true;
       else {
         b.hidden = false;
         b.classList.remove('syncing', 'offline', 'error');
-        if (sync.status === 'syncing' || sync.status === 'pending') b.classList.add('syncing');
-        else if (sync.status === 'offline') b.classList.add('offline');
+        if (sync.status === 'offline') b.classList.add('offline');
         else if (sync.status === 'error') b.classList.add('error');
         const ico = b.querySelector('.sb-ico'), txt = b.querySelector('.sb-txt');
-        if (ico) ico.innerHTML = FD.icon((sync.status === 'error') ? 'warn' : 'cloud', 13);
+        if (ico) ico.innerHTML = FD.icon('warn', 13);
         if (txt) txt.textContent = syncBadgeText();
         b.title = syncStatusText();
       }

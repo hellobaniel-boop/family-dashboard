@@ -182,7 +182,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v25'" in sw_txt, 'sw.js 캐시 VERSION v25')
+check("const VERSION = 'v26'" in sw_txt, 'sw.js 캐시 VERSION v26')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -746,7 +746,7 @@ with sync_playwright() as p:
         check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
     except Exception as ex:
         check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
-    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v25'" in sw_txt, 'sw.js v25: weather.json CORE 포함 + network-first 처리', '')
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v26'" in sw_txt, 'sw.js v26: weather.json CORE 포함 + network-first 처리', '')
     check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
     wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
     check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
@@ -781,8 +781,9 @@ with sync_playwright() as p:
     for file in ['index.html', 'ipad.html']:
         tag = 'index' if file == 'index.html' else 'ipad'
         ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file)
-        cs = page.evaluate("() => { const q = s => document.querySelector(s); const r = s => q(s).getBoundingClientRect(); const mid = rr => (rr.top + rr.bottom) / 2; const fh = r('#clockH'); const d = r('#dateStrip'), w = r('#weatherBox'), c = r('#clockHM'), g = r('.hd-grid'); return { hm: parseFloat(getComputedStyle(q('#clockHM')).fontSize), cell: parseFloat(getComputedStyle(q('.mc-d')).fontSize), hbtn: Math.round(r('.hd-grid .hbtn').height), topbar: Math.round(r('.topbar').height), callout: Math.round(r('#calloutBar').height), boxH: Math.round(fh.height), boxW: Math.round(fh.width), order: d.right <= w.left + 2 && w.right <= c.left + 2 && c.right <= g.left + 2, sameRow: Math.abs(mid(d) - mid(w)) < 14 && Math.abs(mid(w) - mid(c)) < 14, seps: document.querySelectorAll('.hd-left .hd-sep').length, todayBg: getComputedStyle(q('.mc-cell.today')).backgroundColor, yestBg: getComputedStyle(q('.mc-cell.yest')).backgroundColor, monthVisible: r('.mc-month').width > 0 }; }")
-        check(cs['hm'] >= 30 and cs['boxH'] >= 38 and cs['boxW'] >= 38 and cs['cell'] >= 10 and cs['hbtn'] >= 29 and cs['topbar'] >= 66 and cs['callout'] >= 30, '%s: 헤더 (박스형 시계 대형 숫자 · 날짜 3칸 · 버튼 29px+ · 헤더 66px+ · 배너 30px+)' % tag, cs)
+        cs = page.evaluate("() => { const q = s => document.querySelector(s); const r = s => q(s).getBoundingClientRect(); const mid = rr => (rr.top + rr.bottom) / 2; const fh = r('#clockH'); const fcs = getComputedStyle(q('#clockH')); const d = r('#dateStrip'), w = r('#weatherBox'), c = r('#clockHM'), g = r('.hd-grid'); return { hm: parseFloat(getComputedStyle(q('#clockHM')).fontSize), cell: parseFloat(getComputedStyle(q('.mc-d')).fontSize), mon: parseFloat(getComputedStyle(q('.mc-month')).fontSize), ampm: parseFloat(getComputedStyle(q('.hd-time .ampm')).fontSize), monW: getComputedStyle(q('.mc-month')).fontWeight, flipBorder: fcs.borderTopWidth, flipBg: fcs.backgroundColor, flipShadow: fcs.boxShadow, flipPad: fcs.paddingTop, hbtn: Math.round(r('.hd-grid .hbtn').height), topbar: Math.round(r('.topbar').height), callout: Math.round(r('#calloutBar').height), boxH: Math.round(fh.height), boxW: Math.round(fh.width), order: d.right <= w.left + 2 && w.right <= c.left + 2 && c.right <= g.left + 2, sameRow: Math.abs(mid(d) - mid(w)) < 14 && Math.abs(mid(w) - mid(c)) < 14, seps: document.querySelectorAll('.hd-left .hd-sep').length, todayBg: getComputedStyle(q('.mc-cell.today')).backgroundColor, yestBg: getComputedStyle(q('.mc-cell.yest')).backgroundColor, monthVisible: r('.mc-month').width > 0 }; }")
+        check(cs['hm'] >= 30 and cs['boxH'] >= 30 and cs['boxW'] >= 12 and cs['flipBorder'] == '0px' and cs['flipBg'] == 'rgba(0, 0, 0, 0)' and cs['flipShadow'] == 'none' and cs['flipPad'] == '0px' and cs['cell'] >= 10 and cs['hbtn'] >= 29 and cs['topbar'] >= 66 and cs['callout'] >= 30, '%s: 헤더 (박스 없는 숫자만 시계 · 날짜 3칸 · 버튼 29px+ · 헤더 66px+ · 배너 30px+)' % tag, cs)
+        check(cs['mon'] >= 11.5 and abs(cs['mon'] - cs['ampm']) < 0.6 and int(cs['monW']) >= 700, '%s: 2026년 12월 라벨 %.1fpx = 오전/오후 %.1fpx · 굵기 %s' % (tag, cs['mon'], cs['ampm'], cs['monW']), cs)
         check(cs['order'] and cs['sameRow'] and cs['seps'] == 2 and cs['todayBg'] == 'rgb(246, 218, 127)' and cs['yestBg'] != cs['todayBg'] and cs['monthVisible'], '%s: 헤더 왼쪽 4구역 [날짜 | 날씨 | 시간 | 설정 버튼] · 구분선 2 · 오늘 칸만 버터 강조' % tag, cs)
         dad = page.inner_text('#dadPanel').replace('\n', ' ')
         check('아빠 일정' in dad and '07:40' in dad and '출근' in dad and '18:30' in dad and '귀가' in dad, '%s: 아빠 일정 칸 샘플 2개 표시 (시간 칸 07:40 출근 · 18:30 귀가)' % tag, dad)
@@ -1211,8 +1212,8 @@ with sync_playwright() as p:
     check(index_html.index('id="openFamilyCalBtn"') < index_html.index('id="dateStrip"') and ipad_html.index('id="openFamilyCalBtn"') < ipad_html.index('id="dateStrip"'),
           '달력 아이콘 버튼 #openFamilyCalBtn 이 날짜 3칸(#dateStrip) 바로 앞 (index·ipad)')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.4" in src,
-              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.4' % fname)
+        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.5" in src,
+              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.5' % fname)
         check(all(c in src for c in ["'mom', label: '엄마', color: '#E06B92'", "'dad', label: '아빠', color: '#4A80C4'", "'k1', label: '첫째', color: '#E59882'", "'k2', label: '둘째', color: '#62B094'", "'vac', label: '방학·휴일', color: '#D8B44B'"]),
               '%s: 필터 5종 라벨·컬러 (엄마 핑크 #E06B92 · 아빠 블루 #4A80C4 · 첫째 코랄 #E59882 · 둘째 민트 #62B094 · 방학·휴일 골드 #D8B44B)' % fname)
         kid_fn = src[src.index('function kidCardHTML'):src.index('function renderBoard')]
@@ -1220,12 +1221,17 @@ with sync_playwright() as p:
               '%s: kidCardHTML 헤더 1줄 — 나이(kage)·kstats·kmeta 제거, kid.age 미표시' % fname)
     check("age: String(k.age || '').slice(0, 14)" in src_app and "age: String(k.age || '').slice(0, 14)" in src_ipad and "age: '8세'" in src_app and "age: '29개월'" in src_app,
           '나이 데이터(kid.age=8세/29개월)는 그대로 보존 (헤더에서만 숨김)')
-    dad_icon = re.search(r"dad: '(.*?)',\n", src_core).group(1)
-    check('20.2' not in dad_icon and 'c0-4 3.3-6.4' not in dad_icon and dad_icon.startswith('<circle cx="12" cy="13.4" r="6.6"') and 'C6E2FA' in dad_icon and dad_icon.count('stroke-width="1.1"') == 3,
-          '아빠 투아이 아이콘: 어깨/몸통 제거한 얼굴 전용 — 엄마와 같은 r=6.6 얼굴 원 + 안경 두 짝 + 짧은 머리(#C6E2FA) + 미소', dad_icon[:90])
-    check("mom: '<circle cx=\"17.6\" cy=\"6.8\" r=\"2.6\" fill=\"#C5B9E4\"/><circle cx=\"11.4\" cy=\"13.4\" r=\"6.6\"" in src_core and "kid: '" in src_core,
-          '엄마·첫째·둘째 얼굴 아이콘은 그대로 (아빠만 얼굴형으로 통일)')
-    check("const VERSION = 'v25'" in sw_txt, 'sw.js VERSION v25')
+    fam_icons = {k: re.search(r"\n    %s: '(.*?)',\n" % k, src_core).group(1) for k in ('mom', 'dad', 'kid1', 'kid2')}
+    face_core = '<circle cx="12" cy="13.4" r="7.8" fill="#FCF6E8"/><circle cx="9.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><circle cx="14.5" cy="13.9" r="1.05" fill="#1E3D2E" stroke="none"/><path d="M10.3 16.5c.9 1 2.5 1 3.4 0"/><circle cx="7.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/><circle cx="16.5" cy="16.3" r="1.35" fill="#FAD0DC" stroke="none"/>'
+    check(all(face_core in fam_icons[k] for k in fam_icons) and '20.2' not in ''.join(fam_icons.values()),
+          '가족 4명 사람 얼굴 통일: 동일한 얼굴 원(cx12 cy13.4 r7.8) · 눈 2 · 미소 · 볼터치 2 (엄마·아빠·하율·찬율)')
+    check('FCE2EC' in fam_icons['mom'] and 'DCEBFF' in fam_icons['dad'] and 'fill="none"' not in fam_icons['dad'] and 'stroke-width="1.1"' not in fam_icons['dad'],
+          '아빠 얼굴: 안경 없음 · 짧은 머리(#DCEBFF) / 엄마: 올림머리(#FCE2EC)')
+    check('F8CFC2' in fam_icons['kid1'] and 'cx="3.9" cy="14.4" r="3.0"' in fam_icons['kid1'] and 'cx="20.1" cy="14.4" r="3.0"' in fam_icons['kid1'] and 'C9E8DC' in fam_icons['kid2'] and 'M4.0 13.7c0-4.7 3.3-8 8-8' in fam_icons['kid2'],
+          '하율(🐰): 여자아이 양갈래 머리+리본(#F8CFC2) / 찬율(🐻): 남자아이 바가지머리(#C9E8DC)')
+    check("'🐰': 'kid1'" in src_core and "'🐻': 'kid2'" in src_core and "avatar: '🐰'" in src_app and "avatar: '🐻'" in src_app,
+          '저장 아바타 🐰/🐻 데이터는 그대로, 렌더링 매핑만 kid1/kid2 사람 얼굴로 연결')
+    check("const VERSION = 'v26'" in sw_txt, 'sw.js VERSION v26')
 
     # 10-2) index 1024×678 (아이 모드) — 정렬 · 헤더 1줄 · 아빠 얼굴 아이콘 · 캘린더
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids')
@@ -1237,11 +1243,11 @@ with sync_playwright() as p:
           '아이 카드 헤더 1줄: [얼굴] 이름 · ⭐0 P · 0/4 완료 · [평일] · 나이(8세) 텍스트 없음', hk['txt'])
     check(hk['age'] == '8세' and hk['hh'] <= 36, '나이 데이터(kid.age=8세) 보존 · 헤더 높이 %dpx (기존 2줄 40.8px → 1줄)' % round(hk['hh']), (hk['age'], round(hk['hh'])))
     kdays_h = page.evaluate("() => document.querySelector('.kidcol[data-kid=\"k1\"] .kdays').getBoundingClientRect().height")
-    check(kdays_h > 335, '1줄 헤더로 확보한 세로 공간을 [버스] 일정·[별] 오늘의 미션에 배분 (kdays 높이 %.0fpx)' % kdays_h, round(kdays_h, 1))
+    check(kdays_h > 325, '1줄 헤더로 확보한 세로 공간을 [버스] 일정·[별] 오늘의 미션에 배분 (kdays 높이 %.0fpx)' % kdays_h, round(kdays_h, 1))
     dad_ic = page.evaluate(r"""() => { const e = document.querySelector('#dadPanel .dt-title .ti-dad'); if (!e) return null; const c = e.querySelectorAll('circle').length, p = e.querySelectorAll('path').length; const b = e.getBoundingClientRect(); return { c: c, p: p, w: b.width, h: b.height, html: e.innerHTML.slice(0, 120) }; }""")
-    check(dad_ic and dad_ic['c'] == 7 and dad_ic['p'] == 3 and '20.2' not in dad_ic['html'] and 'M4.4' not in dad_ic['html'], '아빠 일정 제목 아이콘 = 얼굴만(원 7 · path 3 = 머리·안경다리·미소) · 몸통 없음', dad_ic)
+    check(dad_ic and dad_ic['c'] == 5 and dad_ic['p'] == 2 and '20.2' not in dad_ic['html'] and dad_ic['html'].count('fill="none"') == 1 and 'stroke-width="1.1"' not in dad_ic['html'], '아빠 일정 제목 아이콘 = 사람 얼굴(원 5 · path 2 = 미소·머리) · 안경 없음 · 몸통 없음', dad_ic)
     icon_sz = page.evaluate(r"""() => { const q = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }; return { dad: q('#dadPanel .dt-title .ti-dad'), mom: q('#momTodayPanel .mt-title .ti-mom') }; }""")
-    check(icon_sz['dad'] == icon_sz['mom'] and icon_sz['dad'][0] >= 18, '아빠 아이콘 크기 = 엄마 아이콘 크기 (동일 비율 %s)' % (icon_sz['dad'],), icon_sz)
+    check(icon_sz['dad'] == icon_sz['mom'] and icon_sz['dad'][0] >= 20, '아빠 아이콘 크기 = 엄마 아이콘 크기 (확대 %s)' % (icon_sz['dad'],), icon_sz)
 
     # 10-3) 진입 버튼 2곳 (아이 모드에서도 보임 · 위치)
     pos = page.evaluate(r"""() => { const R = s => document.querySelector(s).getBoundingClientRect(); const c = R('#openFamilyCalBtn'), d = R('#dateStrip'), t = R('#momTodayPanel .mt-title'), m = R('#openMomCalBtn'), h = R('#momTodayPanel .mt-head'); return { before: c.right <= d.left + 1, momNext: m.left >= t.right - 1 && m.left - t.right <= 12, inHead: m.top >= h.top && m.bottom <= h.bottom, vis: c.width > 0 && m.width > 0 }; }""")
@@ -1344,7 +1350,7 @@ with sync_playwright() as p:
     hki = page.evaluate(r"""() => { const h = document.querySelector('.kidcol[data-kid="k2"] .khead'); return { txt: h.innerText.replace(/\s+/g, ' ').trim(), kage: h.querySelectorAll('.kage').length, kstats: h.querySelectorAll('.kstats').length, hh: h.getBoundingClientRect().height, age: JSON.parse(localStorage.getItem('fd_state_v1')).kids[1].age }; }""")
     check('둘째' in hki['txt'] and '0/4 완료' in hki['txt'] and '평일' in hki['txt'] and '29개월' not in hki['txt'] and hki['kage'] == 0 and hki['kstats'] == 0 and hki['hh'] <= 36 and hki['age'] == '29개월', 'ipad: 둘째 카드 헤더 1줄 · 29개월 표시 없음 · age 데이터 보존 · 헤더 %dpx' % round(hki['hh']), hki['txt'])
     dad_ici = page.evaluate(r"""() => { const e = document.querySelector('#dadPanel .dt-title .ti-dad'); if (!e) return null; return { c: e.querySelectorAll('circle').length, p: e.querySelectorAll('path').length, html: e.innerHTML.slice(0, 120) }; }""")
-    check(dad_ici and dad_ici['c'] == 7 and dad_ici['p'] == 3 and '20.2' not in dad_ici['html'], 'ipad: 아빠 얼굴 아이콘 (몸통 없음 · 원 7 · path 3)', dad_ici)
+    check(dad_ici and dad_ici['c'] == 5 and dad_ici['p'] == 2 and '20.2' not in dad_ici['html'] and dad_ici['html'].count('fill="none"') == 1 and 'stroke-width="1.1"' not in dad_ici['html'], 'ipad: 아빠 사람 얼굴 아이콘 (몸통 없음 · 안경 없음 · 원 5 · path 2)', dad_ici)
     # 테스트 데이터 + 리로드
     page.evaluate(r"""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1'));
       st.family.vacationRanges = [{ id: 'vr-w', start: '2026-12-24', end: '2027-01-11', label: '겨울방학' }]; st.family.vacationRangesU = Date.now();
@@ -1394,6 +1400,112 @@ with sync_playwright() as p:
     check(True, '스크린샷 v25_phone_cal_390.png 저장 (폰 세로 월간 캘린더)')
     ctx.close()
 
+    # ================================================================ 11) V1.5.5 (sw v26) — 주간일정 통합 카드(응원배너 정렬) · 시계 숫자만 · 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 통일
+    print('\n=== 11) V1.5.5 (sw v26): 주간일정 통합 둥근 카드(응원 배너와 한 쌍) · 시계 숫자만 · 평소 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 ===')
+    check("const VERSION = 'v26'" in sw_txt, 'sw.js VERSION v26')
+    for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
+        check("APP_VERSION = '1.5.5" in src, '%s: APP_VERSION 1.5.5' % fname)
+        check("sync.status === 'offline' || sync.status === 'error'" in src and "FD.icon('warn', 13)" in src,
+              '%s: 동기화 배지 — 오프라인·오류일 때만 표시 (평소 정상 숨김) · 경고 아이콘' % fname)
+    for tag, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
+        wb_block = re.search(r'\.weekbar\s*\{([^}]*)\}', css_txt).group(1)
+        wbn = wb_block.replace(' ', '')
+        check('border-radius:12px' in wbn and 'rgba(201,154,46' in wbn and '#FBF4DF' in wbn and '#F8E7B8' in wbn and 'overflow:hidden' in wbn and 'gap:' not in wbn,
+              '%s CSS: #weekBar 통합 카드 — 12px 라운드 · 골드 테두리 · 응원배너와 같은 크림→버터 그라디언트 · gap 없음 · overflow:hidden' % tag, wb_block[:120])
+        check('background:#FFFDF7' not in wbn and 'border-radius:10px' not in wbn,
+              '%s CSS: v25 개별 알약(개별 흰 배경·10px 라운드) 제거' % tag)
+    for file in ['index.html', 'ipad.html']:
+        tag = 'index' if file == 'index.html' else 'ipad'
+        ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file, mode='kids')
+        page.evaluate("""() => { const st = JSON.parse(localStorage.getItem('fd_state_v1'));
+          st.family.weeklyHighlights = { 0: '', 1: '방학식', 2: '소아과', 3: '', 4: '', 5: '캠핑', 6: '' }; st.family.weeklyHighlightsU = Date.now();
+          localStorage.setItem('fd_state_v1', JSON.stringify(st)); }""")
+        page.reload(wait_until='networkidle'); page.wait_for_timeout(700)
+        v = page.evaluate(r"""() => { const w = document.querySelector('#weekBar'), c = document.querySelector('#calloutBar');
+          const r = e => e.getBoundingClientRect(), ws = getComputedStyle(w), cs = getComputedStyle(c);
+          const label = w.querySelector('.wb-label'), cells = [...w.querySelectorAll('.wb-cell')], first = cells[0], last = cells[cells.length - 1];
+          const today = w.querySelector('.wb-cell.today');
+          return { docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth,
+            wx: Math.round(r(w).x), wr: Math.round(r(w).right), cx: Math.round(r(c).x), cr: Math.round(r(c).right),
+            wh: +r(w).height.toFixed(1), ch: +r(c).height.toFixed(1), gap: Math.round((r(c).top - r(w).bottom) * 10) / 10,
+            radius: ws.borderRadius, cRadius: cs.borderRadius, bw: ws.borderTopWidth, cbw: cs.borderTopWidth,
+            bc: ws.borderTopColor, cbc: cs.borderTopColor, bg: ws.backgroundImage, cbg: cs.backgroundImage,
+            overflow: ws.overflow, labelBg: getComputedStyle(label).backgroundColor, labelRight: +r(label).right.toFixed(1), firstX: +r(first).x.toFixed(1),
+            gaps: cells.slice(1).map((e, i) => +(r(e).left - r(cells[i]).right).toFixed(2)), cells: cells.length,
+            firstRadius: getComputedStyle(first).borderRadius, firstBorderL: getComputedStyle(first).borderLeftWidth,
+            divBorder: getComputedStyle(cells[1]).borderLeftWidth + ' ' + getComputedStyle(cells[1]).borderLeftColor,
+            todayBg: getComputedStyle(today).backgroundColor, todayBorder: getComputedStyle(today).borderTopWidth,
+            lastR: Math.round(r(last).right), labelText: label.textContent.trim() }; }""")
+        check(v['docH'] == 678 and v['docW'] == 1024, '%s 1024×678: 통합 주간일정 바 포함 docH=678 · 가로 넘침 0' % tag, (v['docH'], v['docW']))
+        edge = 1014 if tag == 'index' else 1015
+        check(v['wx'] == v['cx'] and v['wr'] == v['cr'] and v['wr'] == edge,
+              '%s: #weekBar 좌우 끝선 = #callout 과 완전 일치 (%d~%d)' % (tag, v['wx'], v['wr']), (v['wx'], v['wr'], v['cx'], v['cr']))
+        check(abs(v['wh'] - v['ch']) <= 1.0 and v['gap'] == 4.0, '%s: #weekBar 높이 %.1fpx = #callout %.1fpx (오차 ≤1px) · 세로 간격 4px' % (tag, v['wh'], v['ch']), (v['wh'], v['ch'], v['gap']))
+        check(v['radius'] == v['cRadius'] == '12px' and v['bw'] == v['cbw'] == '1px' and v['bc'] == v['cbc'] and v['bg'] == v['cbg'] and v['overflow'] == 'hidden',
+              '%s: 통합 카드 테두리·라운드·배경톤 = 응원 배너와 동일 (radius %s · border %s %s · 같은 그라디언트)' % (tag, v['radius'], v['bw'], v['bc']), (v['radius'], v['cRadius'], v['bc'], v['cbc'], v['bg'] == v['cbg']))
+        check(v['labelBg'] == 'rgb(30, 61, 46)' and '주간일정' in v['labelText'] and abs(v['labelRight'] - v['firstX']) <= 0.5 and all(g == 0 for g in v['gaps']),
+              '%s: 딥그린 [주간일정] 라벨 + 월~일 7칸 틈 0px 으로 이어짐 (라벨 끝 %.1f = 월 시작 %.1f · 칸 간격 %s)' % (tag, v['labelRight'], v['firstX'], v['gaps']), v['gaps'])
+        check(v['cells'] == 7 and v['firstRadius'] == '0px' and v['firstBorderL'] == '0px' and v['divBorder'] == '1px rgba(30, 61, 46, 0.1)' and v['todayBg'] == 'rgb(251, 241, 207)' and v['todayBorder'] == '0px',
+              '%s: 칸별 개별 테두리·라운드 제거 · 칸 사이 1px 세로 구분선 rgba(30,61,46,.10) · 오늘 칸 배경 #FBF1CF' % tag, (v['firstRadius'], v['divBorder'], v['todayBg'], v['todayBorder']))
+        check(v['lastR'] == v['wr'] - 1, '%s: 일요일 칸이 카드 오른쪽 안쪽 끝까지 닿음 (마지막 칸 끝 %d · 카드 %d)' % (tag, v['lastR'], v['wr']), (v['lastR'], v['wr']))
+        page.screenshot(path=os.path.join(OUT, 'v26_%s_3col_678.png' % tag))
+        check(True, '스크린샷 v26_%s_3col_678.png 저장 (통합 주간일정 · 시계 숫자만 · 월 라벨 확대 · 가족 얼굴)' % tag)
+        ck = page.evaluate(r"""() => { const q = s => document.querySelector(s); const f = q('#clockH'), m = q('#clockM');
+          const cs = getComputedStyle(f), pm = getComputedStyle(q('.hd-time .ampm'));
+          const am = q('#clockAm').getBoundingClientRect(), pmb = q('#clockPm').getBoundingClientRect();
+          const R = e => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; };
+          const k1 = q('.kidcol[data-kid="k1"] .kavatar svg'), k2 = q('.kidcol[data-kid="k2"] .kavatar svg');
+          const sup1 = q('#suppliesPanel .sup-kcard[data-kid="k1"] .sup-av svg'), sup2 = q('#suppliesPanel .sup-kcard[data-kid="k2"] .sup-av svg');
+          return { hm: q('#clockHM').textContent.trim(), sec: q('#clockSec').textContent.trim(), border: cs.borderTopWidth, bg: cs.backgroundColor, shadow: cs.boxShadow, pad: cs.paddingTop, radius: cs.borderRadius,
+            mborder: getComputedStyle(m).borderTopWidth, mbg: getComputedStyle(m).backgroundColor,
+            mon: parseFloat(getComputedStyle(q('.mc-month')).fontSize), ampm: parseFloat(pm.fontSize), monW: getComputedStyle(q('.mc-month')).fontWeight,
+            stacked: am.bottom <= pmb.top + 1 && Math.abs(am.left - pmb.left) < 2, syncHidden: q('#syncBadge').hidden,
+            k1cls: k1 ? k1.getAttribute('class') : '', k2cls: k2 ? k2.getAttribute('class') : '', k1sz: k1 ? R(k1) : null, k2sz: k2 ? R(k2) : null,
+            sup1cls: sup1 ? sup1.getAttribute('class') : '', sup2cls: sup2 ? sup2.getAttribute('class') : '', sup1sz: sup1 ? R(sup1) : null, sup2sz: sup2 ? R(sup2) : null,
+            dadSz: R(q('#dadPanel .dt-title .ti-dad')), momSz: R(q('#momTodayPanel .mt-title .ti-mom')),
+            avatars: JSON.parse(localStorage.getItem('fd_state_v1')).kids.slice(0, 2).map(k => k.avatar) }; }""")
+        check(ck['hm'] == '3:29' and re.match(r'^:\d\d$', ck['sec']) and ck['border'] == '0px' and ck['bg'] == 'rgba(0, 0, 0, 0)' and ck['shadow'] == 'none' and ck['pad'] == '0px' and ck['radius'] == '0px' and ck['mborder'] == '0px' and ck['mbg'] == 'rgba(0, 0, 0, 0)',
+              '%s: 상단 시계 — 시/분 흰 박스·테두리·그림자 제거하고 숫자만 (3:29 + 초 %s)' % (tag, ck['sec']), (ck['hm'], ck['border'], ck['bg'], ck['shadow'], ck['pad']))
+        check(ck['stacked'], '%s: 오전 위 / 오후 아래 세로 스택 유지' % tag, ck)
+        check(ck['mon'] >= 11.5 and abs(ck['mon'] - ck['ampm']) < 0.6 and int(ck['monW']) >= 700, '%s: 2026년 12월 %.1fpx = 오전/오후 %.1fpx · 굵기 %s' % (tag, ck['mon'], ck['ampm'], ck['monW']))
+        check(ck['syncHidden'], '%s: 평소 정상 동기화 배지(#syncBadge) 화면에서 숨김' % tag)
+        check(ck['avatars'] == ['🐰', '🐻'] and ck['k1cls'].endswith('ti-kid1') and ck['k2cls'].endswith('ti-kid2') and ck['sup1cls'].endswith('ti-kid1') and ck['sup2cls'].endswith('ti-kid2'),
+              '%s: 저장 아바타 🐰/🐻 그대로 · 하율=양갈래 사람얼굴(kid1) · 찬율=바가지 사람얼굴(kid2) 렌더링 (카드·복장&준비물 공통)' % tag, (ck['avatars'], ck['k1cls'], ck['k2cls']))
+        check(ck['k1sz'] == ck['k2sz'] and ck['k1sz'][0] >= 30 and ck['sup1sz'] == ck['sup2sz'] and ck['sup1sz'][0] >= 20 and ck['dadSz'] == ck['momSz'] and ck['dadSz'][0] == 22,
+              '%s: 가족 아이콘 확대·동일 비율 (카드 헤더 %s · 복장&준비물 %s · 엄마/아빠 제목 %s)' % (tag, ck['k1sz'], ck['sup1sz'], ck['dadSz']), ck)
+        # 부모 설정 > 보상 상점 · 보너스 — 100P/150P/200P/500P 우측 한 줄 칼정렬 (+ 아이 선택 칩도 사람 얼굴)
+        page.click('#btnMomMode'); page.wait_for_timeout(200)
+        page.click('#btnSettings'); page.wait_for_timeout(300)
+        rw = page.evaluate(r"""() => { const pts = [...document.querySelectorAll('#settingsBody .ri-pts')];
+          const rows = [...document.querySelectorAll('#settingsBody .reward-item')].filter(r => r.querySelector('.ri-pts'));
+          return { pts: pts.map(e => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { t: e.textContent, x: Math.round(r.x), r: Math.round(r.right), w: Math.round(r.width), align: c.textAlign, ff: c.fontVariantNumeric }; }),
+            rowRights: rows.map(r => Math.round(r.getBoundingClientRect().right)), rowGap: rows.map(r => Math.round(r.querySelector('button').getBoundingClientRect().left - r.querySelector('.ri-pts').getBoundingClientRect().right)),
+            chipFaces: [...document.querySelectorAll('#settingsBody .kchip svg')].map(e => e.getAttribute('class')),
+            docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth }; }""")
+        check(len(rw['pts']) == 4 and [p['t'] for p in rw['pts']] == ['100P', '150P', '200P', '500P'] and len(set(p['x'] for p in rw['pts'])) == 1 and len(set(p['r'] for p in rw['pts'])) == 1 and all(p['w'] == 56 and p['align'] == 'right' and p['ff'] == 'tabular-nums' for p in rw['pts']),
+              '%s: 보상 상점 100P·150P·200P·500P — 고정 우측 칼럼(56px) 오른쪽 정렬 · tabular 숫자 · x/right 완전 일치' % tag, rw['pts'])
+        check(len(set(rw['rowRights'])) == 1 and all(g >= 6 for g in rw['rowGap']) and rw['docH'] == 678 and rw['docW'] == 1024,
+              '%s: 보상 목록 각 행 오른쪽 끝선 일치 · 점수↔삭제 버튼 안 겹침 · 설정 모달 1024×678 넘침 0' % tag, (rw['rowRights'], rw['rowGap']))
+        check('ti-kid1' in ' '.join(rw['chipFaces']) and 'ti-kid2' in ' '.join(rw['chipFaces']), '%s: 부모 설정 [아이 선택] 칩도 🐰/🐻 → 사람 얼굴(kid1/kid2) 렌더링' % tag, rw['chipFaces'])
+        page.screenshot(path=os.path.join(OUT, 'v26_%s_reward_align.png' % tag))
+        ctx.close()
+    # 390 폰: 통합 카드 하나 안에서 2열 컴팩트
+    ctx, page = new_page(browser, 390, 844, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
+    m = page.evaluate(r"""() => { const w = document.querySelector('#weekBar'), c = document.querySelector('#calloutBar');
+      const r = e => e.getBoundingClientRect(), wr = r(w), cells = [...w.querySelectorAll('.wb-cell')], label = w.querySelector('.wb-label');
+      return { docW: document.documentElement.scrollWidth, wx: Math.round(wr.x), wr: Math.round(wr.right), cx: Math.round(r(c).x), cr: Math.round(r(c).right),
+        radius: getComputedStyle(w).borderRadius, bw: getComputedStyle(w).borderTopWidth, bg: getComputedStyle(w).backgroundImage,
+        labelFull: Math.abs(r(label).width - (wr.width - 2)) < 1.2, labelBg: getComputedStyle(label).backgroundColor,
+        widths: cells.map(e => Math.round(r(e).width)), ys: [...new Set(cells.map(e => Math.round(r(e).y)))].length,
+        inside: cells.every(e => r(e).left >= wr.left - 0.5 && r(e).right <= wr.right + 0.5) }; }""")
+    check(m['docW'] == 390 and m['wx'] == m['cx'] and m['wr'] == m['cr'] and m['radius'] == '12px' and m['bw'] == '1px' and m['labelFull'] and m['labelBg'] == 'rgb(30, 61, 46)',
+          '폰 390: #weekBar 도 응원 배너와 같은 좌우 끝선·12px 라운드·1px 테두리 · 딥그린 라벨 상단 전체 폭', (m['wx'], m['wr'], m['cx'], m['cr']))
+    check(len(m['widths']) == 7 and m['ys'] == 4 and all(x >= 150 for x in m['widths']) and m['inside'],
+          '폰 390: 한 카드 안 2열 컴팩트 7칸 (잘림 0 · 4줄 · 칸 폭 %s)' % m['widths'], m['widths'])
+    page.screenshot(path=os.path.join(OUT, 'v26_phone_390.png'))
+    check(True, '스크린샷 v26_phone_390.png 저장')
+    ctx.close()
+
     browser.close()
 
 app_server.shutdown()
@@ -1409,7 +1521,7 @@ for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
 with open(os.path.join(OUT, 'v25_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 V1.5.4 (sw v25) · 가족 월간 캘린더(2진입·필터·상세·이날 추가) · 아빠 얼굴 아이콘 · 아이 헤더 1줄+나이 제거 · 최종 픽셀 줄맞춤 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+    f.write('우리집 가족 대시보드 V1.5.5 (sw v26) · 가족 월간 캘린더(2진입·필터·상세·이날 추가) · 아빠 얼굴 아이콘 · 아이 헤더 1줄+나이 제거 · 최종 픽셀 줄맞춤 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

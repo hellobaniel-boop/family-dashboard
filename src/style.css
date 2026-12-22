@@ -98,7 +98,7 @@ h1,h2,h3,p,ul{margin:0}
 .syncbadge[hidden]{display:none}
 .syncbadge .sb-ico{font-size:13px; line-height:1}
 .syncbadge.syncing{color:var(--ink3)}
-.syncbadge.offline{color:var(--ink3)}
+.syncbadge.offline{ color:#9C4733; background:#FBEAE4; }
 .syncbadge.error{color:#9C4733; background:#FBEAE4}
 
 /* ---------- callout banner ---------- */
@@ -512,7 +512,7 @@ h1,h2,h3,p,ul{margin:0}
   box-shadow:inset 3px 0 0 var(--s-kc, #F6DA7F), 1px 0 0 var(--line2);
 }
 .sup-kid-in{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0}
-.sup-av{font-size:16px; line-height:1.1; flex:0 0 auto}
+.sup-av{font-size:17px; line-height:1.1; flex:0 0 auto}
 .sup-kname{font-family:var(--display); font-size:16px; line-height:1.05; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
 .sup-addrow{display:none}
 .sup-lab{
@@ -1094,6 +1094,9 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .reward-head span{font-size:11px;color:#54665A}
 .reward-item{padding:5px 0;border-top:1px solid #E7DCC2;font-size:13px}
 .reward-item small{display:block;color:#54665A;font-size:11px;margin-top:2px}
+/* V1.5.5 (sw v26): 보상 상점 포인트 우측 칼정렬 (이름 길이와 무관하게 100P·150P·200P·500P 한 줄) */
+.reward-item .ri-name{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:800; }
+.reward-item .ri-pts{ flex:0 0 56px; width:56px; min-width:56px; margin-right:8px; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .reward-btn{background:#1E3D2E;color:white;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:bold;min-height:32px;white-space:nowrap}
 .reward-btn:disabled{background:#E4DDC9;color:#54665A}
 .routine-empty{font-size:13px;color:#54665A;padding:12px 4px}
@@ -2032,14 +2035,14 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .actbtn .act-ico svg{ width:24px; height:24px; }
 .act-open-in .act-ico .ti{ width:25px; height:25px; }
 .rt-lbl .ti{ width:15px; height:15px; }
-.kavatar .ti{ width:30px; height:30px; }
+.kavatar .ti{ width:32px; height:32px; }
 .mt-add .ti, .dt-add .ti, .mt-all .ti, .mt-edit .ti, .kedit .ti{ width:15px; height:15px; }
 @media (orientation: landscape) and (min-width: 1200px){
   .topbar.v15 .weather .w-ico .ti{ width:34px; height:34px; }
   .hbtn .tb-ico .ti{ width:19px; height:19px; }
   .kday-sec .ksec-head h3 .ti{ width:23px; height:23px; }
   .actbtn .act-ico svg{ width:25px; height:25px; }
-  .kavatar .ti{ width:32px; height:32px; }
+  .kavatar .ti{ width:34px; height:34px; }
 }
 
 /* ============================================================
@@ -2149,7 +2152,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
    ============================================================ */
 .topbar.v15 .hd-left{ gap:10px; align-items:center; }
 .hd-date{ flex:0 0 auto; display:flex; flex-direction:column; align-items:stretch; gap:3px; }
-.mc-month{ font-size:11px; font-weight:800; color:var(--ink2); text-align:center; letter-spacing:.02em; line-height:1.1; white-space:nowrap; }
+.mc-month{ font-size:12px; font-weight:800; color:var(--ink2); text-align:center; letter-spacing:.02em; line-height:1.1; white-space:nowrap; }
 .mc-cells{ display:flex; align-items:stretch; border:1px solid rgba(30,61,46,.16); border-radius:12px; overflow:hidden; background:rgba(255,253,247,.78); }
 .mc-cell{ flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:60px; padding:3px 8px 4px; border-left:1px solid rgba(30,61,46,.10); line-height:1.1; white-space:nowrap; }
 .mc-cell:first-child{ border-left:0; }
@@ -2173,10 +2176,11 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .hd-time{ align-items:center; gap:5px; }
 .hd-time .clock-hm{ display:inline-block; white-space:nowrap; font-family:var(--display); font-size:33px; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:0; }
 .hd-time .clock-hm .flip-h,
-.hd-time .clock-hm .flip-m{ display:inline-block; vertical-align:middle; min-width:1.6em; text-align:center; padding:4px 4px 3px; border-radius:11px; background:#FFFDF7; border:1px solid rgba(30,61,46,.18); box-shadow:inset 0 -3px 0 rgba(30,61,46,.06), 0 2px 0 rgba(128,96,44,.07); }
+.hd-time .clock-hm .flip-m{ display:inline-block; vertical-align:middle; text-align:center; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .hd-time .clock-hm .flip-colon{ display:inline-block; vertical-align:middle; padding:0 2px; color:var(--ink2); font-size:.85em; transform:translateY(-1px); }
 .hd-time .clock-sec{ align-self:flex-end; font-family:var(--font); font-size:11.5px; font-weight:700; color:var(--ink3); font-variant-numeric:tabular-nums; margin:0 0 3px -1px; }
 @media (orientation: landscape) and (min-width: 1200px){
+  .mc-month{ font-size:13px; }
   .mc-cell{ min-width:68px; padding:4px 10px 5px; }
   .mc-d{ font-size:12.5px; }
   .mc-k{ font-size:10px; }
@@ -2190,7 +2194,7 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .mc-cell{ min-width:52px; padding:2px 6px 3px; }
   .mc-d{ font-size:10.5px; }
   .hd-time .clock-hm{ font-size:27px; }
-  .hd-time .clock-hm .flip-h, .hd-time .clock-hm .flip-m{ border-radius:9px; padding:3px 3px 2px; }
+  .hd-time .clock-hm .flip-h, .hd-time .clock-hm .flip-m{ padding:0; }
 }
 
 /* ============================================================
@@ -2254,44 +2258,45 @@ body.mode-mom .ksec-reset{ display:inline-block; }
    ============================================================ */
 
 /* ① 주간 일정 가로 7칸 바 (헤더 바로 아래 · 메모 배너 위) */
-.weekbar{ flex:0 0 auto; display:flex; align-items:stretch; gap:6px; min-height:30px; }
-.wb-label{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; padding:0 11px; border-radius:10px; background:var(--ink); color:#FFF4D6; font-size:11.5px; font-weight:800; letter-spacing:.01em; white-space:nowrap; }
+/* ① 주간 일정 — 아래 메모·응원한줄 배너와 한 쌍인 통합 둥근 카드 (V1.5.5 · sw v26) */
+.weekbar{ flex:0 0 auto; display:flex; align-items:stretch; height:32px; background:linear-gradient(90deg,#FBF4DF 0%,#F8E7B8 50%,#FBF4DF 100%); border:1px solid rgba(201,154,46,.3); border-radius:12px; box-shadow:var(--shadow-sm); overflow:hidden; }
+.wb-label{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; padding:0 11px; border-radius:0; background:var(--ink); color:#FFF4D6; font-size:11.5px; font-weight:800; letter-spacing:.01em; white-space:nowrap; }
 .wb-label .ti{ width:15px; height:15px; }
 .wb-label .ti g{ stroke:#FFF4D6; }
-.wb-days{ flex:1 1 auto; display:flex; align-items:stretch; gap:4px; min-width:0; }
-.wb-cell{ flex:1 1 0; min-width:0; height:30px; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 7px; border-radius:10px; background:rgba(255,253,247,.78); border:1px solid var(--line); font-size:12.5px; font-weight:700; color:var(--ink2); white-space:nowrap; overflow:hidden; cursor:pointer; }
+.wb-days{ flex:1 1 auto; display:flex; align-items:stretch; min-width:0; }
+.wb-cell{ flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 7px; border-radius:0; background:transparent; border:0; border-left:1px solid rgba(30,61,46,.10); font-size:12.5px; font-weight:700; color:var(--ink2); white-space:nowrap; overflow:hidden; cursor:pointer; }
+.wb-cell:first-child{ border-left:0; }
 .wb-cell .wb-d{ flex:0 0 auto; font-size:11px; font-weight:800; color:var(--ink3); line-height:1; }
 .wb-cell .wb-t{ min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:800; color:var(--ink); }
 .wb-cell:not(.has) .wb-t::before{ content:'—'; color:#C6D0C8; font-weight:700; }
-.wb-cell.today{ background:#FBF1CF; border-color:#E6C96A; box-shadow:inset 0 -2px 0 #F6DA7F; }
+.wb-cell.today{ background:#FBF1CF; box-shadow:inset 0 -2px 0 #F6DA7F; }
 .wb-cell.today .wb-d{ background:var(--butter); color:#7A5A14; border-radius:6px; padding:2px 5px; }
 .wb-cell.today .wb-t{ color:var(--ink); }
 .wb-cell:hover{ background:rgba(246,218,127,.28); }
 #app.kids-mode .wb-cell{ cursor:default; }
-#app.kids-mode .wb-cell:hover{ background:rgba(255,253,247,.78); }
+#app.kids-mode .wb-cell:hover{ background:transparent; }
 #app.kids-mode .wb-cell.today:hover{ background:#FBF1CF; }
 #app.lay-no-week #weekBar{ display:none !important; }
 @media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px){
-  .weekbar{ gap:5px; min-height:27px; }
   .wb-label{ padding:0 9px; font-size:10.5px; }
   .wb-label .ti{ width:13px; height:13px; }
-  .wb-days{ gap:3px; }
-  .wb-cell{ height:27px; gap:4px; padding:0 5px; font-size:11.5px; border-radius:9px; }
+  .wb-cell{ gap:4px; padding:0 5px; font-size:11.5px; }
   .wb-cell .wb-d{ font-size:10px; }
 }
 @media (orientation: landscape) and (min-width: 1200px){
-  .weekbar{ min-height:34px; }
-  .wb-cell{ height:34px; font-size:13.5px; }
+  .wb-cell{ font-size:13.5px; }
   .wb-cell .wb-d{ font-size:12px; }
   .wb-label{ font-size:12.5px; padding:0 12px; }
 }
 @media (max-width: 899px), (orientation: portrait){
-  .weekbar{ flex-wrap:wrap; gap:5px; }
-  .wb-label{ min-height:26px; padding:0 10px; font-size:11.5px; }
-  .wb-days{ flex:1 1 100%; width:100%; flex-wrap:wrap; gap:4px; }
-  .wb-cell{ flex:1 1 calc(50% - 2px); height:30px; justify-content:flex-start; padding:0 9px; gap:7px; font-size:12.5px; border-radius:9px; }
+  .weekbar{ height:auto; flex-wrap:wrap; }
+  .wb-label{ flex:1 1 100%; width:100%; min-height:26px; padding:0 10px; font-size:11.5px; }
+  .wb-days{ flex:1 1 100%; width:100%; flex-wrap:wrap; }
+  .wb-cell{ flex:0 0 50%; width:50%; height:30px; justify-content:flex-start; padding:0 9px; gap:7px; font-size:12.5px; border-left:0; border-top:1px solid rgba(30,61,46,.10); }
+  .wb-cell:nth-child(even){ border-left:1px solid rgba(30,61,46,.10); }
+  .wb-cell:nth-child(-n+2){ border-top:0; }
   .wb-cell .wb-t{ flex:1 1 auto; text-align:left; }
-  .wb-cell:last-child:nth-child(odd){ flex:1 1 100%; }
+  .wb-cell:last-child:nth-child(odd){ flex:1 1 100%; width:100%; }
 }
 
 /* 주간 일정 편집 모달 */
@@ -2439,8 +2444,8 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 /* 엄마 체크리스트 헤더 한 줄 — 아빠 일정 헤더와 같은 높이(30px)에서 달력 아이콘까지 들어가게 컴팩트 */
 .leftcol.v15 .momtoday .mt-head{gap:3px}
 .leftcol.v15 .momtoday .mt-title{font-size:14.5px; gap:4px}
-.leftcol.v15 .momtoday .mt-title .ti{width:18px; height:18px}
-.leftcol.v15 .dadtoday .dt-title .ti{width:18px; height:18px}
+.leftcol.v15 .momtoday .mt-title .ti{width:22px; height:22px}
+.leftcol.v15 .dadtoday .dt-title .ti{width:22px; height:22px}
 .leftcol.v15 .dadtoday .dt-add{font-size:10px; padding:2px 6px}
 @media (orientation: landscape) and (min-width: 900px){
   .leftcol.v15 .dadtoday .dt-head, .leftcol.v15 .momtoday .mt-head{box-sizing:border-box; height:30px; min-height:30px}

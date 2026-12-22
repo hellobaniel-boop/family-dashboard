@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v25 정렬 실측 도우미 — 1024×678 에서 주요 박스의 getBoundingClientRect 를 출력한다.
+"""v26 정렬 실측 도우미 — 1024×678 에서 주요 박스의 getBoundingClientRect 를 출력한다.
 실행: LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/measure_align.py [index.html|ipad.html]
 """
 import datetime
