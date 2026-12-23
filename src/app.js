@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.6';
+  const APP_VERSION = '1.5.7';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -757,7 +757,7 @@
     const item = (k, ic, label) => '<button type="button" class="lp-item lp-check' + (sectionOn(k) ? ' on' : '') + '" data-lay="' + esc(k) + '" role="menuitemcheckbox" aria-checked="' + (sectionOn(k) ? 'true' : 'false') + '">' + chk(k) + ic + ' ' + label + '</button>';
     let h = '<div class="lp-title">화면구성 <span class="lp-hint">볼 주제를 체크</span></div>';
     h += item('weekly', FD.icon('calendar', 15), '주간일정');
-    h += item('supplies', FD.icon('backpack', 15), '복장 &amp; 준비물');
+    h += item('supplies', FD.icon('backpack', 15), '복장&amp;준비물');
     h += item('dad', FD.icon('dad', 15), '아빠');
     h += item('mom', FD.icon('mom', 15), '엄마');
     state.kids.slice(0, 2).forEach(k => { h += item(k.id, FD.iconFromEmoji(k.avatar || '🐰', 15), esc(k.name)); });
@@ -1121,20 +1121,25 @@
   function routRowHTML(r) {
     const cat = r.category || FD.inferCategory(r.title);
     const ccol = FD.CAT_COLORS[cat] || FD.CAT_COLORS['생활'];
+    /* V1.5.7 (sw v28): 2줄 구조 — 윗줄 [시간 · 구간 · 제목], 아랫줄 [타이머 · ▶ 시작 | 완료] 큰 버튼 (아이 손가락) */
     return '<li class="rt" data-rid="' + esc(r.id) + '" data-cat="' + esc(cat) + '" data-source="' + esc(r.source || '') + '">' +
-      '<span class="rt-time">' + esc(r.time) + '</span>' +
-      '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
-      '<span class="rt-title"><i class="rt-cat" style="background:' + ccol + '" title="' + esc(cat) + '"></i>' + esc(r.title) +
-        (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">' + FD.icon('backpack', 12) + '</span>' : '') +
-        (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">' + FD.icon('pencil', 11) + '</span>' : '') +
-        (r.source === 'temp' ? '<span class="rt-temp" title="임시 일정">' + FD.icon('pin', 11) + '</span>' : '') +
-      '</span>' +
-      '<span class="rt-meta"><span class="rt-min">' + (+r.min || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
-      '<span class="rt-btns">' +
-        '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 12) + ' 시작</span></button>' +
-        '<button class="rt-undo" type="button" data-act="undo" aria-label="' + esc(r.title) + ' 완료 취소" title="완료 취소 (포인트도 차감)"><span class="rt-lbl">↩ 취소</span></button>' +
-        '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료"><span class="rt-lbl">완료</span></button>' +
-      '</span>' +
+      '<div class="rt-head">' +
+        '<span class="rt-time">' + esc(r.time) + '</span>' +
+        '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
+        '<span class="rt-title"><i class="rt-cat" style="background:' + ccol + '" title="' + esc(cat) + '"></i>' + esc(r.title) +
+          (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">' + FD.icon('backpack', 12) + '</span>' : '') +
+          (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">' + FD.icon('pencil', 11) + '</span>' : '') +
+          (r.source === 'temp' ? '<span class="rt-temp" title="임시 일정">' + FD.icon('pin', 11) + '</span>' : '') +
+        '</span>' +
+      '</div>' +
+      '<div class="rt-foot">' +
+        '<span class="rt-meta"><span class="rt-min">' + (+r.min || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
+        '<span class="rt-btns">' +
+          '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 14) + ' 시작</span></button>' +
+          '<button class="rt-undo" type="button" data-act="undo" aria-label="' + esc(r.title) + ' 완료 취소" title="완료 취소 (포인트도 차감)"><span class="rt-lbl">↩ 취소</span></button>' +
+          '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료"><span class="rt-lbl">완료</span></button>' +
+        '</span>' +
+      '</div>' +
       '<i class="rt-bar"><b></b></i>' +
       '</li>';
   }
@@ -1464,7 +1469,7 @@
        모드·전환 시각 안내는 날짜 배지 툴팁으로 (둘째 줄 제거) */
     const supTip = modeInfo.label + ' · ' + (state.settings.tomorrowFrom || '13:00') + '부터 내일';
     let h = '<div class="sup-head">' +
-      '<span class="sup-title">' + FD.icon('backpack', 16) + ' 복장 &amp; 준비물</span>' +
+      '<span class="sup-title">' + FD.icon('backpack', 16) + ' 복장&amp;준비물</span>' +
       '<span class="mode-badge' + (modeInfo.autoWhy === 'holiday' ? ' b-hol' : (modeInfo.autoWhy === 'vacation' ? ' b-vac' : '')) + '" data-mode-badge title="' + esc('오늘의 일정 모드' + (modeInfo.autoWhy === 'holiday' ? ' · ' + (modeInfo.holidayLabel || '공휴일') : (modeInfo.autoWhy === 'vacation' ? ' · ' + (modeInfo.vacationLabel || '방학') + ' 기간' : ''))) + '">' + esc(modeInfo.label) + '</span>' +
       '<span class="sup-daywrap" title="' + esc(supTip) + '">' + supDayBadgeHTML(t) + '</span>' +
       '<button type="button" class="sup-toggle sup-open-table" data-sup-open-table aria-label="복장&amp;준비물 7일 표 열기" aria-haspopup="dialog">' + FD.icon('calendar', 13) + ' 7일 표</button>' +
@@ -1731,7 +1736,7 @@
         li.classList.toggle('timeup', timeupSet.has(kid.id + '|' + r.id));
         const sb = li.querySelector('.rt-start'), db = li.querySelector('.rt-done');
         if (sb) {
-          const sbHtml = '<span class="rt-lbl">' + (isRun ? FD.icon('stop', 12) + ' 그만' : FD.icon('play', 12) + ' 시작') + '</span>';
+          const sbHtml = '<span class="rt-lbl">' + (isRun ? FD.icon('stop', 14) + ' 그만' : FD.icon('play', 14) + ' 시작') + '</span>';
           if (sb._fdh !== sbHtml) { sb._fdh = sbHtml; sb.innerHTML = sbHtml; }
           sb.classList.toggle('running', isRun);
         }
@@ -2141,7 +2146,7 @@
     });
     p.innerHTML =
       '<div class="mt-head">' +
-        '<h3 class="mt-title">' + FD.icon('mom', 15) + ' 엄마 체크리스트</h3>' +
+        '<h3 class="mt-title">' + FD.icon('mom', 15) + ' 엄마</h3>' +
         '<button type="button" class="mt-cal" id="openMomCalBtn" data-mom-cal aria-label="엄마 일정만 월간 캘린더로 보기" title="엄마 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
         '<span class="mt-sum" id="momTodaySum">오늘 ' + doneCount + '/' + todays.length + '</span>' +
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
@@ -2409,7 +2414,7 @@
     p.hidden = false;
     const list = dadList();
     let h = '<div class="dt-head">' +
-      '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠 일정</h3>' +
+      '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠</h3>' +
       '<span class="dt-sum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
       '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
       '</div>';
@@ -5450,7 +5455,18 @@
   }
 
   /* ---------------- init ---------------- */
+  /* V1.5.7 (sw v28): 아이가 버튼·글자를 길게 눌러도 복사/정의 메뉴가 뜨지 않게 (입력칸은 예외) */
+  function guardNoCallout() {
+    const isField = (t) => {
+      if (!t || !t.tagName) return false;
+      const n = t.tagName;
+      return n === 'INPUT' || n === 'TEXTAREA' || n === 'SELECT' || t.isContentEditable === true;
+    };
+    document.addEventListener('contextmenu', (e) => { if (!isField(e.target)) e.preventDefault(); }, false);
+    document.addEventListener('selectstart', (e) => { if (!isField(e.target)) e.preventDefault(); }, false);
+  }
   function init() {
+    guardNoCallout();
     loadPin();
     loadState();
     loadLayoutSections();

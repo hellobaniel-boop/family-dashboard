@@ -2597,3 +2597,152 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 .modal-head h2 .ti-sprout { top:-2.5px; }
 .settings-tabs .ti-mom { position:relative; top:2.25px; }
 .sup-kcard-head .sup-av .ti-kid1 { position:relative; top:-0.75px; }
+
+/* ============================================================
+   V1.5.7 (sw v28) · 글씨 키우기(아이·헤더) · 미션 버튼 확대 · iOS 복사/정의 팝업 차단
+   - 미션 행 = 2줄: 윗줄 [시간 · 구간 · 제목] / 아랫줄 [타이머 · ▶ 시작 | 완료]
+   - 버튼 높이 42px · 시작↔완료 간격 8px · 미션 목록은 카드 안에서 세로 스크롤
+   - 5개 섹션 제목(복장&준비물 · 아빠 · 엄마 · 아이 이름) 같은 크기(21px)로 통일
+   - 헤더(날짜·날씨·시계) 확대 · 일정/미션 1.3~1.5× · 나머지 1.15~1.25× 확대
+   ============================================================ */
+
+/* ① 롱프레스 복사/정의 메뉴 차단 — 입력칸만 선택 허용 */
+*, html, body { -webkit-user-select: none; -webkit-touch-callout: none; user-select: none; }
+input, textarea, select, [contenteditable="true"], [contenteditable=""] { -webkit-user-select: text; -webkit-touch-callout: default; user-select: text; }
+
+/* ② 상단 헤더 — 날짜 3칸 · 날씨 · 시계 확대 */
+.topbar.v15 .mc-month { font-size: 15px; margin-bottom: 3px; }
+.topbar.v15 .mc-cell { min-width: 68px; padding: 3px 8px 4px; }
+.topbar.v15 .mc-k { font-size: 11px; }
+.topbar.v15 .mc-d { font-size: 13.5px; }
+.topbar.v15 .weather { padding: 5px 11px; }
+.topbar.v15 .weather .w-temp { font-size: 24px; }
+.topbar.v15 .weather .w-desc { font-size: 13px; }
+.topbar.v15 .weather .w-ico .ti { width: 30px; height: 30px; }
+.topbar.v15 .weather .w-ico { position: relative; top: 1px; }
+.hd-time .clock-hm { font-size: 40px; }
+.hd-time .clock-sec { font-size: 14px; }
+.hd-time .hd-period .ampm { font-size: 15px; padding: 2px 8px; }
+
+/* ③ 응원 배너 — 라벨 글자 없이 편지 아이콘만 */
+.callout.memobanner .cb-label { padding: 3px 7px; gap: 0; }
+.callout.memobanner .cb-label .ti { width: 16px; height: 16px; }
+
+/* ④ 5개 섹션 제목 통일 (복장&준비물 · 아빠 · 엄마 · 아이 이름 = 21px) */
+.v15sup .sup-title { font-size: 21px; }
+#suppliesPanel.sup-wide .sup-title { font-size: 21px !important; }
+.v15sup .sup-title .ti { width: 23px; height: 23px; }
+.leftcol.v15 .dadtoday .dt-title { font-size: 21px; }
+.leftcol.v15 .dadtoday .dt-title .ti { width: 24px; height: 24px; }
+.leftcol.v15 .momtoday .mt-title { font-size: 21px; }
+.leftcol.v15 .momtoday .mt-title .ti { width: 24px; height: 24px; }
+#board.board.v15 .kname { font-size: 21px; }
+#board.board.v15 .kavatar { width: 36px; height: 36px; }
+#board.board.v15 .kavatar .ti { width: 34px; height: 34px; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .leftcol.v15 .dadtoday .dt-head, .leftcol.v15 .momtoday .mt-head { height: 36px; min-height: 36px; padding: 4px 9px; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1180px) {
+  .v15sup .sup-head .mode-badge { display: none; }
+  .v15sup .sup-head .sup-daybadge .ti { display: none; }
+  .v15sup .sup-head .sup-daywrap { margin-left: 4px; }
+}
+
+/* ⑤ 오늘의 미션 — 2줄 행 + 큰 버튼 (제목 18px · 시간 16px · 버튼 42px) */
+.kday-sec .ksec-head h3 { font-size: 19px; line-height: 1.1; }
+.kday-sec .ksec-head h3 .ti { top: -2px; }
+#board.board.v15 .kday-sec { padding: 2px 7px 4px; }
+#board.board.v15 .kday-sec .ksec-head { margin: 1px 1px 2px; align-items: center; }
+.krout-sec .ksec-count, .sched-sec .ksec-count { font-size: 13px; }
+.ksec-reset { font-size: 12px; padding: 1px 8px; }
+.rt-link, .rt-ex, .rt-temp { font-size: 12px; }
+
+#board.board.v15 .rt {
+  display: flex; flex-direction: column; align-items: stretch;
+  flex: 0 0 auto; height: auto; min-height: 0; max-height: none;
+  padding: 2px 4px 3px 7px; overflow: hidden;
+}
+#board.board.v15 .rt-head,
+#board.board.v15 .rt-foot { display: flex; align-items: center; min-width: 0; }
+#board.board.v15 .rt-foot { margin-top: 2px; }
+#board.board.v15 .rt-time { font-size: 16px; flex: 0 0 50px; width: 50px; line-height: 1.1; }
+#board.board.v15 .rt-phase { flex: 0 0 36px; width: 36px; font-size: 12px; margin-right: 4px; padding: 1px 0; line-height: 1.1; }
+#board.board.v15 .rt-title { font-size: 18px; line-height: 1.15; margin-right: 4px; }
+#board.board.v15 .rt-cat { width: 10px; height: 10px; margin-right: 5px; vertical-align: middle; position: relative; top: -1px; }
+#board.board.v15 .rt-meta { flex: 0 0 auto; width: auto; margin-right: 0; overflow: visible; }
+#board.board.v15 .rt.running .rt-meta { flex: 0 0 auto; width: auto; min-width: 46px; margin-right: 6px; text-align: right; }
+#board.board.v15 .rt-timer { font-size: 16px; }
+#board.board.v15 .rt-btns { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 0; }
+#board.board.v15 .rt-start,
+#board.board.v15 .rt-done,
+#board.board.v15 .rt-undo {
+  box-sizing: border-box; width: auto; min-width: 0; flex: 1 1 0;
+  height: 42px; min-height: 42px; padding: 0 4px;
+  border-radius: 12px; border: 2px solid transparent;
+  font-size: 15px; font-weight: 800;
+}
+#board.board.v15 .rt-lbl .ti { width: 18px; height: 18px; }
+/* 시작 = 흰 바탕 + 딥그린 외곽선 / 완료 = 아이 색 꽉 찬 버튼 → 한눈에 구분 */
+#board.board.v15 .rt-start { margin-right: 8px; background: #FFFDF7; border-color: #1E3D2E; color: #1E3D2E; }
+#board.board.v15 .rt-start:active { background: #E7F0EA; }
+#board.board.v15 .rt-start.running { background: #1E3D2E; border-color: #1E3D2E; color: #FFF4D6; }
+#board.board.v15 .rt-start.running .ti g { stroke: #FFF4D6; }
+#board.board.v15 .rt-done { background: var(--kc); border-color: var(--kc-deep, #D6AC33); color: #3B2D1F; }
+#board.board.v15 .rt.done .rt-done { background: #1E3D2E; border-color: #1E3D2E; color: #FFF4D6; }
+#board.board.v15 .rt-undo { display: none; margin-right: 8px; background: #FBE7DF; border-color: #E7A58F; color: #7A3A22; font-size: 14px; }
+body.mode-mom #board.board.v15 .rt.done .rt-start { display: none; }
+body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
+@media (orientation: landscape) and (min-width: 900px) {
+  /* 가로 태블릿은 한 화면 고정 — 미션 목록이 길어지면 카드 안에서만 스크롤 */
+  html, body { height: 100%; min-height: 0; overflow: hidden; }
+  #app { height: 100dvh; min-height: 0; overflow: hidden; }
+  #app > .topbar.v15, #app > #weekBar, #app > #calloutBar { flex: 0 0 auto; }
+  #app > #stage.stage.v15 { flex: 1 1 0%; min-height: 0; }
+  .krout-sec .rlist { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .krout-sec .rlist::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  .krout-sec .rlist .rt { flex: 0 0 auto; }
+}
+
+/* ⑥ 일정 시간표 — 1.3× */
+.schtbl .sch-row-t td { height: 22px; font-size: 15px; padding-top: 2px; }
+.schtbl .sch-row-n td { height: 23px; font-size: 15px; padding-bottom: 2px; }
+.schtbl .sch-row-n td.now::before { content: none; display: none; }
+
+/* ⑦ 복장&준비물 · 아빠 · 엄마 · 하단 3×2 버튼 글씨 1.15~1.25× */
+.sup-kcard-head .sup-kname { font-size: 15.5px; }
+.sup-krow .sup-badge { flex: 0 0 42px; width: 42px; font-size: 10.5px; }
+.sup-krow { min-height: 24px; }
+.sup-krow .sup-cell { min-height: 24px; font-size: 12.5px; }
+.v15sup .sup-head .sup-daybadge { font-size: 10px; padding: 2px 5px; }
+.v15sup .sup-head .sup-toggle { font-size: 10px; padding: 3px 4px; }
+
+.leftcol.v15 .dadtoday .dt-sum { font-size: 11.5px; }
+.leftcol.v15 .dadtoday .mt-name { font-size: 14.5px; }
+.leftcol.v15 .dadtoday .mt-time { font-size: 13.5px; flex: 0 0 42px; width: 42px; }
+.leftcol.v15 .dadtoday .mt-row { min-height: 32px; padding: 4px 0; }
+.leftcol.v15 .dadtoday .dt-list { margin-top: 4px; }
+.leftcol.v15 .dadtoday .dt-empty { font-size: 12px; }
+
+.leftcol.v15 .momtoday .mt-sum { font-size: 11px; }
+.leftcol.v15 .momtoday .mt-all { font-size: 11px; padding: 3px 7px; }
+.leftcol.v15 .momtoday .mt-add { font-size: 11px; padding: 3px 7px; }
+.leftcol.v15 .momtoday .mt-row { min-height: 40px; padding: 4px 0; }
+.leftcol.v15 .momtoday .mt-time { font-size: 13.5px; flex-basis: 42px; width: 42px; }
+.leftcol.v15 .momtoday .mt-name { font-size: 14.5px; }
+.mt-note { font-size: 10.5px; }
+.leftcol.v15 .momtoday .mt-done { min-height: 32px; font-size: 12px; padding: 4px 8px; }
+.mt-more { font-size: 11.5px; }
+.mt-empty { font-size: 12.5px; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .leftcol.v15 .momtoday .mt-list { max-height: 86px; }
+}
+
+#board.board.v15 .actbtn .act-ico svg { width: 26px; height: 26px; }
+#board.board.v15 .actbtn .act-title { font-size: 14.5px; }
+#board.board.v15 .actbtn .act-sub { font-size: 10.5px; }
+#board.board.v15 .act-open .act-title { font-size: 15px; }
+#board.board.v15 .act-open-in .act-ico .ti { width: 27px; height: 27px; }
+#board.board.v15 .kpoints { font-size: 13px; }
+#board.board.v15 .kpoints .ti { width: 16px; height: 16px; }
+#board.board.v15 .kdone { font-size: 12px; }
+#board.board.v15 .kmode { font-size: 11px; }
