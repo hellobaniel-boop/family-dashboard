@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.10 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.11 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -171,11 +171,13 @@
   }
   function resumeLine() { return '다시 출발!'; }
   var TIMER_END_LINES = ['타임업!', '끝!'];
-  var CHEER5_LINES = ['허리업!', '힘내!'];
-  var SPRINT1_LINES = ['스퍼트!', '허리업!'];
+  /* V1.5.11 (sw v32): 5분 경과 응원 '힘내!' · 3분 남음 독촉 '허리업!' · 1분 남음 마지막 스퍼트 '스퍼트!' */
+  var CHEER5_LINES = ['힘내!'];
+  var HURRY3_LINES = ['허리업!'];
+  var SPRINT1_LINES = ['스퍼트!'];
   var DONE_NEXT_LINES = ['클리어!', '굿!', '최고!'];
   var DONE_ALL_LINES = ['퍼펙트!', '올클리어!'];
-  var lastCheer5Idx = -1, lastSprint1Idx = -1, lastDoneNextIdx = -1, lastDoneAllIdx = -1, lastEndIdx = -1;
+  var lastCheer5Idx = -1, lastHurry3Idx = -1, lastSprint1Idx = -1, lastDoneNextIdx = -1, lastDoneAllIdx = -1, lastEndIdx = -1;
 
   /* ---------------- constants ---------------- */
   var KID_COLORS = {
@@ -1065,6 +1067,12 @@
     } else if (kind === 'cheer') {
       aNote(ctx, 880, t, 0.16, 0.11, 'sine');
       aNote(ctx, 1174.66, t + 0.13, 0.28, 0.11, 'sine');
+    } else if (kind === 'hurry') {
+      /* 3분 남음 독촉(허리업!): 또박또박 두 번 울리는 알림 (라-미) */
+      aNote(ctx, 987.77, t, 0.15, 0.12, 'triangle');
+      aNote(ctx, 1318.51, t + 0.14, 0.2, 0.12, 'triangle');
+      aNote(ctx, 987.77, t + 0.4, 0.15, 0.12, 'triangle');
+      aNote(ctx, 1318.51, t + 0.54, 0.3, 0.12, 'triangle');
     } else if (kind === 'sprint') {
       aNote(ctx, 1046.5, t, 0.13, 0.12, 'triangle');
       aNote(ctx, 1318.51, t + 0.11, 0.13, 0.12, 'triangle');
@@ -1471,9 +1479,9 @@
   function routRowHTML(r) {
     var cat = r.category || FD.inferCategory(r.title);
     /* V1.5.10 (sw v31): 시간 옆 작은 카테고리 점(rt-cat) 삭제 — [시간] [제목]만 */
-    /* V1.5.8 (sw v29): 한 줄 슬림 — 왼쪽 [시간 · 제목], 오른쪽 [타이머 · ▶ 시작 | 완료] 68×34 버튼 */
+    /* V1.5.11 (sw v32): 시작·완료 두 버튼 → 단일 진행 버튼(.rt-act) 하나 — START → 아이콘 → CLEAR (상태는 updateDynamic 이 바꾼다) */
     return '<li class="rt" data-rid="' + esc(r.id) + '" data-cat="' + esc(cat) + '" data-source="' + esc(r.source || '') + '">' +
-      /* V1.5.10 (sw v31): 시간·제목 영역(.rt-head)을 누르면 미션 상세 팝업 — 시작/완료 버튼은 별도 처리 */
+      /* V1.5.10 (sw v31): 시간·제목 영역(.rt-head)을 누르면 미션 상세 팝업 — 단일 버튼과 분리 */
       '<div class="rt-head" data-mission-open="1" role="button" tabindex="0" aria-label="' + esc(r.title) + ' 전체 내용 보기">' +
         '<span class="rt-time">' + esc(r.time) + '</span>' +
         '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
@@ -1486,9 +1494,8 @@
       '<div class="rt-foot">' +
         '<span class="rt-meta"><span class="rt-min">' + (parseInt(r.min, 10) || 0) + '분</span><span class="rt-timer" hidden>00:00</span></span>' +
         '<span class="rt-btns">' +
-          '<button class="rt-start" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 14) + ' 시작</span></button>' +
           '<button class="rt-undo" type="button" data-act="undo" aria-label="' + esc(r.title) + ' 완료 취소" title="완료 취소 (포인트도 차감)"><span class="rt-lbl">↩ 취소</span></button>' +
-          '<button class="rt-done" type="button" data-act="done" aria-label="' + esc(r.title) + ' 완료"><span class="rt-lbl">완료</span></button>' +
+          '<button class="rt-act rt-todo" type="button" data-act="start" aria-label="' + esc(r.title) + ' 시작"><span class="rt-lbl">' + FD.icon('play', 13) + ' START</span></button>' +
         '</span>' +
       '</div>' +
       '<i class="rt-bar"><b></b></i>' +
@@ -2016,20 +2023,25 @@
 
   function runCheer(kind, kid, r, remMs) {
     var left = Math.max(1, Math.ceil(remMs / 60000));
-    var text, i;
+    var text, i, mark, bannerText, chimeKind;
     if (kind === 'sprint') {
       i = pickIdx(SPRINT1_LINES.length, lastSprint1Idx);
       lastSprint1Idx = i;
       text = SPRINT1_LINES[i];
+      mark = '🏁 '; bannerText = text + ' 1분 남았어!'; chimeKind = 'sprint';
+    } else if (kind === 'hurry') {
+      i = pickIdx(HURRY3_LINES.length, lastHurry3Idx);
+      lastHurry3Idx = i;
+      text = HURRY3_LINES[i];
+      mark = '⏳ '; bannerText = text + ' ' + left + '분 남았어!'; chimeKind = 'hurry';
     } else {
       i = pickIdx(CHEER5_LINES.length, lastCheer5Idx);
       lastCheer5Idx = i;
       text = CHEER5_LINES[i];
+      mark = '🔥 '; bannerText = text + ' ' + left + '분 남았어!'; chimeKind = 'cheer';
     }
-    chime(kind === 'sprint' ? 'sprint' : 'cheer');
+    chime(chimeKind);
     voiceLine(text);
-    var mark = kind === 'sprint' ? '🏁 ' : '🔥 ';
-    var bannerText = kind === 'sprint' ? (text + ' 1분 남았어!') : (text + ' ' + left + '분 남았어!');
     bannerFlash = { text: mark + bannerText, until: Date.now() + 12000 };
     toast(mark + bannerText);
   }
@@ -2110,22 +2122,28 @@
       var run = state.running[kid.id] || null;
       var runRt = run ? findById(kid.routines, run.rid) : null;
 
-      // 5분 경과 응원 · 1분 남음 스퍼트 (루틴 실행당 각 1회)
+      // V1.5.11 (sw v32): 타이머 응원·독촉 타이밍 — 루틴 실행당 각 1회, 겹치면 더 급한 것(1분 > 3분 > 5분 경과) 하나만
       if (run && runRt) {
         var elapsed = now.getTime() - (run.startedAt || now.getTime());
         var rem = run.endsAt - now.getTime();
         var total = run.totalMs || 0;
-        var fiveDue = total >= 6 * 60000 && elapsed >= 5 * 60000 && !run.cheer5;
-        var oneDue = total >= 2 * 60000 && rem <= 60000 && rem > 0 && !run.sprint1;
-        if (oneDue || fiveDue) {
-          if (oneDue) {
-            run.sprint1 = true;
-            if (fiveDue) run.cheer5 = true;
-            runCheer('sprint', kid, runRt, rem);
-          } else {
-            run.cheer5 = true;
-            runCheer('cheer5', kid, runRt, rem);
-          }
+        var sprintDue = total >= 2 * 60000 && rem <= 60000 && rem > 0 && !run.sprint1;
+        var hurryDue = total >= 4 * 60000 && rem <= 3 * 60000 && rem > 60000 && !run.hurry3;
+        var fiveDue = total > 8 * 60000 && elapsed >= 5 * 60000 && rem > 3 * 60000 && !run.cheer5;
+        if (sprintDue) {
+          run.sprint1 = true;
+          if (hurryDue) run.hurry3 = true;
+          if (fiveDue) run.cheer5 = true;
+          runCheer('sprint', kid, runRt, rem);
+          saveLocal();
+        } else if (hurryDue) {
+          run.hurry3 = true;
+          if (fiveDue) run.cheer5 = true;
+          runCheer('hurry', kid, runRt, rem);
+          saveLocal();
+        } else if (fiveDue) {
+          run.cheer5 = true;
+          runCheer('cheer5', kid, runRt, rem);
           saveLocal();
         }
       }
@@ -2207,16 +2225,32 @@
         toggleClass(li, 'running', isRun);
         toggleClass(li, 'next', isNext);
         toggleClass(li, 'timeup', !!timeupKeys[kid.id + '|' + r.id]);
-        var sb = qs('.rt-start', li), db = qs('.rt-done', li);
-        if (sb) {
-          var sbHtml = '<span class="rt-lbl">' + (isRun ? FD.icon('stop', 14) + ' 그만' : FD.icon('play', 14) + ' 시작') + '</span>';
-          if (sb._fdh !== sbHtml) { sb._fdh = sbHtml; sb.innerHTML = sbHtml; }
-          toggleClass(sb, 'running', isRun);
-        }
-        if (db) {
-          var dbTxt = done ? '✓ 완료' : '완료';
-          var dbl = qs('.rt-lbl', db) || db;
-          if (dbl.textContent !== dbTxt) dbl.textContent = dbTxt;
+        /* V1.5.11 (sw v32): 단일 진행 버튼 3단계 — 대기 START ▶ 진행 중 아이콘 ▶ 완료 CLEAR */
+        var ab = qs('.rt-act', li);
+        if (ab) {
+          var isTimeup2 = !!timeupKeys[kid.id + '|' + r.id];
+          var step = done ? 'clear' : ((isRun || isTimeup2) ? 'run' : 'todo');
+          var aHtml = step === 'todo'
+            ? ('<span class="rt-lbl">' + FD.icon('play', 13) + ' START</span>')
+            : (step === 'run'
+              ? ('<span class="rt-lbl">' + FD.icon('check', 20) + '</span>')
+              : ('<span class="rt-lbl">' + FD.icon('check', 14) + ' CLEAR</span>'));
+          if (ab._fdh !== aHtml) { ab._fdh = aHtml; ab.innerHTML = aHtml; }
+          var aCls = 'rt-act rt-' + step;
+          if (ab._fdcls !== aCls) { ab._fdcls = aCls; ab.setAttribute('class', aCls); }
+          var aAct = step === 'todo' ? 'start' : (step === 'run' ? 'done' : '');
+          if (aAct) { if (attr(ab, 'data-act') !== aAct) ab.setAttribute('data-act', aAct); }
+          else if (hasAttr(ab, 'data-act')) ab.removeAttribute('data-act');
+          var aAria = r.title + (step === 'todo' ? ' 시작' : (step === 'run' ? ' 완료' : ' 완료됨'));
+          if (attr(ab, 'aria-label') !== aAria) ab.setAttribute('aria-label', aAria);
+          /* 완료(CLEAR) 배지는 누를 수 없는 표시 — 아이 모드는 완료 유지, 엄마 모드는 옆의 [↩ 취소] 로 되돌린다 */
+          if (step === 'clear') {
+            if (!ab.disabled) ab.disabled = true;
+            if (attr(ab, 'aria-disabled') !== 'true') ab.setAttribute('aria-disabled', 'true');
+          } else {
+            if (ab.disabled) ab.disabled = false;
+            if (hasAttr(ab, 'aria-disabled')) ab.removeAttribute('aria-disabled');
+          }
         }
         var tm = qs('.rt-timer', li), bar = qs('.rt-bar b', li), mn = qs('.rt-min', li);
         if (isRun) {
@@ -3700,6 +3734,7 @@
     var nowTs = Date.now();
     var deduct = undoMissionOne(kid, tk, r, nowTs);
     if (state.running[kidId] && state.running[kidId].rid === rid) delete state.running[kidId];
+    delete timeupKeys[kidId + '|' + rid];   /* V1.5.11 (sw v32): 되돌리면 단일 버튼도 대기(START)로 복귀 */
     chime('soft');
     touch();
     updateDynamic(new Date());
@@ -3842,7 +3877,10 @@
   function missionStatusInfo(kid, r, tk) {
     var done = isDone(r, tk);
     var running = !!(state.running[kid.id] && state.running[kid.id].rid === r.id);
-    return { done: done, running: running, cls: done ? 'done' : (running ? 'running' : 'todo'), label: done ? '완료' : (running ? '진행 중' : '미완료') };
+    var timeup = !done && !running && !!timeupKeys[kid.id + '|' + r.id];
+    return { done: done, running: running, timeup: timeup, active: running || timeup,
+      cls: done ? 'done' : ((running || timeup) ? 'running' : 'todo'),
+      label: done ? '완료' : (running ? '진행 중' : (timeup ? '시간 끝' : '미완료')) };
   }
   function renderMissionModal() {
     var ctx = missionModalCtx; if (!ctx) return;
@@ -3854,12 +3892,16 @@
     var cat = r.category || FD.inferCategory(r.title);
     var mins = parseInt(r.min, 10) || 0;
     var noteHtml = r.note ? '<div class="mission-note"><span class="mission-note-lb">' + FD.icon('note', 14) + ' 메모</span><p id="missionNote">' + esc(r.note) + '</p></div>' : '';
+    /* V1.5.11 (sw v32): 팝업 버튼도 보드와 같은 흐름 — 대기 [▶ START] · 진행 중 [■ 그만하기][✓ CLEAR] · 완료 [✓ CLEAR 배지](+엄마 모드 [완료 취소]) */
     var btns = '';
     if (st.done) {
+      btns += '<span class="mission-clear-badge">' + FD.icon('check', 14) + ' CLEAR</span>';
       if (isMomMode()) btns += '<button type="button" class="btn btn-soft mission-btn" data-mission-undo>' + FD.icon('reload', 14) + ' 완료 취소</button>';
+    } else if (st.active) {
+      if (st.running) btns += '<button type="button" class="btn btn-soft mission-btn running" data-mission-start>' + FD.icon('stop', 14) + ' 그만하기</button>';
+      btns += '<button type="button" class="btn btn-primary mission-btn mission-clear-btn" data-mission-done>' + FD.icon('check', 16) + ' CLEAR</button>';
     } else {
-      btns += '<button type="button" class="btn btn-soft mission-btn' + (st.running ? ' running' : '') + '" data-mission-start>' + FD.icon(st.running ? 'stop' : 'play', 14) + ' ' + (st.running ? '그만하기' : '시작') + '</button>';
-      btns += '<button type="button" class="btn btn-primary mission-btn" data-mission-done>' + FD.icon('check', 14) + ' 완료</button>';
+      btns += '<button type="button" class="btn btn-primary mission-btn mission-start-btn" data-mission-start>' + FD.icon('play', 14) + ' START</button>';
     }
     btns += '<button type="button" class="btn mission-btn mission-close-btn" data-mission-close>닫기</button>';
     body.innerHTML =
@@ -5775,6 +5817,17 @@
       if (editBtn) { openSettings('kids', attr(editBtn, 'data-edit-kid')); return; }
       var resetBtn = closestEl(e.target, '[data-reset-missions]');
       if (resetBtn) { resetKidMissions(attr(resetBtn, 'data-reset-missions')); return; }
+      var stepBtn = closestEl(e.target, '.rt-act');
+      if (stepBtn) {
+        /* V1.5.11 (sw v32): 단일 진행 버튼 — 팝업(.rt-head)으로 번지지 않게 분리 (stopPropagation) */
+        if (e.stopPropagation) e.stopPropagation();
+        var colA = closestEl(stepBtn, '.kidcol'), liA = closestEl(stepBtn, '.rt');
+        var actA = attr(stepBtn, 'data-act');
+        if (!colA || !liA || !actA) return;
+        if (actA === 'done') toggleDone(attr(colA, 'data-kid'), attr(liA, 'data-rid'), stepBtn);
+        else if (actA === 'start') toggleStart(attr(colA, 'data-kid'), attr(liA, 'data-rid'));
+        return;
+      }
       var btn = closestEl(e.target, 'button[data-act]');
       if (btn) {
         /* V1.5.10 (sw v31): 시작/완료 버튼은 기존 동작만 — 미션 상세 팝업으로 번지지 않게 분리 */

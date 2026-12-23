@@ -2884,3 +2884,55 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   .mission-btns .btn.mission-btn { flex: 1 1 auto; min-height: 50px; }
   .mission-btns .mission-close-btn { flex: 0 1 auto; }
 }
+
+/* ============================================================
+   V1.5.11 (sw v32) · 아이들 '오늘의 미션' 단일 진행 버튼 — START ▶ 아이콘 ▶ CLEAR
+   · 기존 [시작][완료] 두 버튼 → 버튼 1개(.rt-act). 줄어든 폭은 긴 미션 제목에 넘긴다.
+   · START  = 기존 시작 버튼(흰 바탕 + 딥그린 2px 테두리)
+   · 진행 중 = 딥그린 꽉 찬 버튼 + 체크 아이콘 하나 (탭 → 완료)
+   · CLEAR  = 아이 테마 색 꽉 찬 배지 (첫째 핑크 · 둘째 민트 · 아이 모드 완료 유지 / 엄마 모드 [↩ 취소])
+   ============================================================ */
+#board.board.v15 .rt-btns { display: flex; align-items: center; flex: 0 0 auto; }
+#board.board.v15 .rt-act {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 80px; width: 80px; min-width: 0;
+  height: 34px; min-height: 34px; padding: 0 4px; margin: 0;
+  box-sizing: border-box; border-radius: 10px; border: 2px solid #1E3D2E;
+  font-size: 13px; font-weight: 800; letter-spacing: .02em; line-height: 1;
+  white-space: nowrap; text-align: center; cursor: pointer;
+  background: #FFFDF7; color: #1E3D2E;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, transform .08s;
+}
+#board.board.v15 .rt-act .rt-lbl { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: block; text-align: center; line-height: 1; white-space: nowrap; }
+#board.board.v15 .rt-act .rt-lbl .ti { width: 14px; height: 14px; margin-right: 2px; }
+#board.board.v15 .rt-act:active { transform: scale(.95); }
+#board.board.v15 .rt-act.rt-todo { background: #FFFDF7; border-color: #1E3D2E; color: #1E3D2E; }
+#board.board.v15 .rt-act.rt-todo:active { background: #E7F0EA; }
+#board.board.v15 .rt-act.rt-run {
+  flex: 0 0 56px; width: 56px;
+  background: #1E3D2E; border-color: #1E3D2E; color: #FFF4D6;
+  animation: rtbeat 1.5s ease-in-out infinite;
+}
+#board.board.v15 .rt-act.rt-run .rt-lbl .ti { width: 21px; height: 21px; margin-right: 0; }
+#board.board.v15 .rt-act.rt-run:active { background: #173326; }
+#board.board.v15 .rt-act.rt-clear {
+  background: var(--kc); border-color: var(--kc-deep, #D6AC33); color: #3B2D1F;
+  cursor: default; opacity: 1;
+}
+#board.board.v15 .kidcol.kc-butter .rt-act.rt-clear { background: #F6DA7F; border-color: #D6AC33; color: #3B2D1F; }
+#board.board.v15 .kidcol.kc-peach .rt-act.rt-clear { background: #F2B8A6; border-color: #D4876B; color: #3B2D1F; }
+#board.board.v15 .kidcol.kc-mint .rt-act.rt-clear { background: #AED5C4; border-color: #6FAF90; color: #1E3D2E; }
+#board.board.v15 .kidcol.kc-lilac .rt-act.rt-clear { background: #C5B9E4; border-color: #8F7CC7; color: #3B2D1F; }
+#board.board.v15 .rt-act.rt-clear .rt-lbl .ti { width: 15px; height: 15px; }
+#board.board.v15 .rt-act.rt-clear:active { transform: none; }
+#board.board.v15 .rt.timeup .rt-act.rt-run { animation: pulse 1s ease-in-out infinite; }
+@keyframes rtbeat { 0%,100%{ box-shadow: 0 0 0 0 rgba(30,61,46,.32); } 50%{ box-shadow: 0 0 0 5px rgba(30,61,46,0); } }
+
+/* 미션 상세 팝업(v31) — v32 버튼 라벨: START · (아이콘) CLEAR · 완료 CLEAR 배지 */
+.mission-btns .mission-clear-badge { display: inline-flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 18px; border-radius: 13px; background: #1E3D2E; color: #FFF4D6; font-size: 15.5px; font-weight: 800; letter-spacing: .02em; }
+.mission-btns .mission-clear-badge .ti { width: 15px; height: 15px; }
+.mission-btns .mission-clear-badge .ti g { stroke: #FFF4D6; }
+.mission-btns .btn.mission-btn.mission-start-btn,
+.mission-btns .btn.mission-btn.mission-clear-btn { letter-spacing: .02em; }

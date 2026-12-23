@@ -2360,3 +2360,49 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 .mission-btns .btn.mission-btn { min-height: 46px; padding: 0 16px; margin-left: 6px; border-radius: 13px; font-size: 15px; font-weight: 800; display: inline-block; vertical-align: middle; cursor: pointer; }
 .mission-btns .btn.mission-btn .ti { vertical-align: middle; margin-right: 4px; }
 .mission-btns .mission-close-btn { background: #FFFDF7; border: 1px solid rgba(59,45,31,0.14); color: #1E3D2E; }
+
+/* ============================================================
+   V1.5.11 (sw v32) · 아이들 '오늘의 미션' 단일 진행 버튼 — START ▶ 아이콘 ▶ CLEAR
+   (iPad 3 · iOS 9.3.2: CSS 변수 없음 → 아이 색은 .kc-* 클래스별 리터럴 · -webkit- 접두어 · ES5)
+   ============================================================ */
+#board.board.v15 .rt-btns { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+#board.board.v15 .rt-act {
+  position: relative; display: -webkit-inline-flex; display: inline-flex;
+  -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  -webkit-box-sizing: border-box; box-sizing: border-box;
+  -webkit-flex: 0 0 80px; flex: 0 0 80px; width: 80px; min-width: 0;
+  height: 34px; min-height: 34px; padding: 0 4px; margin: 0;
+  border-radius: 10px; border: 2px solid #1E3D2E;
+  font-size: 13px; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+  white-space: nowrap; text-align: center;
+  background: #FFFDF7; color: #1E3D2E;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0,0,0,0);
+}
+#board.board.v15 .rt-act .rt-lbl { position: absolute; left: 0; right: 0; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); display: block; text-align: center; line-height: 1; white-space: nowrap; }
+#board.board.v15 .rt-act .rt-lbl .ti { width: 14px; height: 14px; margin-right: 2px; }
+#board.board.v15 .rt-act.rt-todo { background: #FFFDF7; border-color: #1E3D2E; color: #1E3D2E; }
+#board.board.v15 .rt-act.rt-todo:active { background: #E7F0EA; }
+#board.board.v15 .rt-act.rt-run {
+  -webkit-flex: 0 0 56px; flex: 0 0 56px; width: 56px;
+  background: #1E3D2E; border-color: #1E3D2E; color: #FFF4D6;
+  -webkit-animation: rtbeat 1.5s ease-in-out infinite; animation: rtbeat 1.5s ease-in-out infinite;
+}
+#board.board.v15 .rt-act.rt-run .rt-lbl .ti { width: 21px; height: 21px; margin-right: 0; }
+#board.board.v15 .rt-act.rt-run:active { background: #173326; }
+#board.board.v15 .rt-act.rt-clear { cursor: default; }
+#board.board.v15 .kidcol.kc-butter .rt-act.rt-clear { background: #F6DA7F; border-color: #D6AC33; color: #3B2D1F; }
+#board.board.v15 .kidcol.kc-peach .rt-act.rt-clear { background: #F2B8A6; border-color: #D4876B; color: #3B2D1F; }
+#board.board.v15 .kidcol.kc-mint .rt-act.rt-clear { background: #AED5C4; border-color: #6FAF90; color: #1E3D2E; }
+#board.board.v15 .kidcol.kc-lilac .rt-act.rt-clear { background: #C5B9E4; border-color: #8F7CC7; color: #3B2D1F; }
+#board.board.v15 .rt-act.rt-clear .rt-lbl .ti { width: 15px; height: 15px; }
+#board.board.v15 .rt.timeup .rt-act.rt-run { -webkit-animation: pulse 1s ease-in-out infinite; animation: pulse 1s ease-in-out infinite; }
+@-webkit-keyframes rtbeat { 0%,100%{ box-shadow: 0 0 0 0 rgba(30,61,46,0.32); } 50%{ box-shadow: 0 0 0 5px rgba(30,61,46,0); } }
+@keyframes rtbeat { 0%,100%{ box-shadow: 0 0 0 0 rgba(30,61,46,0.32); } 50%{ box-shadow: 0 0 0 5px rgba(30,61,46,0); } }
+
+/* 미션 상세 팝업(v31) — v32 버튼 라벨: START · (아이콘) CLEAR · 완료 CLEAR 배지 */
+.mission-btns .mission-clear-badge { display: inline-block; vertical-align: middle; min-height: 46px; line-height: 46px; padding: 0 16px; margin-left: 6px; border-radius: 13px; background: #1E3D2E; color: #FFF4D6; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+.mission-btns .mission-clear-badge .ti { width: 15px; height: 15px; margin-right: 4px; vertical-align: middle; }
+.mission-btns .mission-clear-badge .ti g { stroke: #FFF4D6; }
+.mission-btns .btn.mission-btn.mission-start-btn,
+.mission-btns .btn.mission-btn.mission-clear-btn { letter-spacing: 0.02em; }
