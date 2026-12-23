@@ -306,7 +306,7 @@ with sync_playwright() as p:
           'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v28'" in sw_txt, 'sw.js 캐시 VERSION v28')
+    check("const VERSION = 'v29'" in sw_txt, 'sw.js 캐시 VERSION v29')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re
@@ -497,7 +497,7 @@ with sync_playwright() as p:
     check(len(v_done) == 1 and v_done[0] in DONE_NEXT_TEXTS, '완료(남은 미션 있음) → 1단어 칭찬(클리어!/굿!/최고!)', v_done)
     check(len(s_done['clips']) == 1 and CLIP_TO_TEXT.get(s_done['clips'][0]) == v_done[0], '완료 → MP3 클립 재생(문구와 일치)', s_done['clips'])
     kp = page.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' ')
-    check('0 P' in kp and page.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '1/4 완료', '30분 제한 시간 종료 후 완료 → 1/4 완료 · ⭐ 0 P (V1.4.5 규칙)', kp)
+    check('0 P' in kp and page.locator('.kidcol[data-kid="k1"] [data-rcount]').inner_text() == '1/4', '30분 제한 시간 종료 후 완료 → 미션 헤더 1/4 · ⭐ 0 P (V1.4.5 규칙)', kp)
     check('제한 시간 보상은 0P' in page.inner_text('#toast'), '완료 토스트(화면 텍스트): 제한 시간 보상은 0P', page.inner_text('#toast'))
     # 완료 취소 → 말하지 않음
     clear_spy(page)
@@ -539,7 +539,7 @@ with sync_playwright() as p:
     v_all = voice_of(p2)
     check(len(v_all) == 1 and v_all[0] in DONE_ALL_TEXTS, '오늘 미션 전부 클리어 → 1단어 멘트(퍼펙트!/올클리어!)', v_all)
     check(spy(p2)['clips'] == ['done_perfect.mp3'], '전부 클리어 → MP3 클립 퍼펙트!(done_perfect.mp3)', spy(p2)['clips'])
-    check(p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text() == '4/4 완료' and '40 P' in p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' '), '4/4 완료 · ⭐ 40 P', p2.locator('.kidcol[data-kid="k1"] [data-kdone]').inner_text())
+    check(p2.locator('.kidcol[data-kid="k1"] [data-rcount]').inner_text() == '4/4' and '40 P' in p2.locator('.kidcol[data-kid="k1"] .kpoints').inner_text().replace('\n', ' '), '미션 헤더 4/4 · ⭐ 40 P', p2.locator('.kidcol[data-kid="k1"] [data-rcount]').inner_text())
     p2.screenshot(path=os.path.join(OUT, 'all_clear_1280.png'))
     ctx2.close()
 

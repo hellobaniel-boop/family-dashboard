@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.7';
+  const APP_VERSION = '1.5.8';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -497,6 +497,20 @@
     video: { label: '영어영상', icon: 'video' },
     todo: { label: '토도원', icon: 'todo' }
   };
+  /* V1.5.8 (sw v29): 오늘의 미션 아래 활동 버튼 이름 — 엄마 모드 > 부모 설정 > 아이 탭에서 바꾸기 (kid.actLabels · 없으면 기본값) */
+  const ACT_LABEL_DEFS = [
+    { key: 'ko', name: '한글책 버튼', def: '한글책' },
+    { key: 'en', name: '영어책 버튼', def: '영어책' },
+    { key: 'ar', name: 'AR 버튼', def: 'AR' },
+    { key: 'calc', name: '1프로연산 버튼', def: '1프로연산' },
+    { key: 'video', name: '영어영상 버튼', def: '영어영상' },
+    { key: 'todo', name: '토도원 버튼', def: '토도원' }
+  ];
+  function actLabelsOf(kid) {
+    const out = {}, src = (kid && kid.actLabels && typeof kid.actLabels === 'object') ? kid.actLabels : {};
+    ACT_LABEL_DEFS.forEach(d => { const v = String(src[d.key] == null ? '' : src[d.key]).replace(/^\s+|\s+$/g, '').slice(0, 10); out[d.key] = v || d.def; });
+    return out;
+  }
   function learnOf(kid, dateKey, kind) {
     const d = (kid && kid.learn && kid.learn[dateKey]) || {};
     const e = d[kind] || null;
@@ -505,6 +519,12 @@
   function toggleOn(kid, dateKey, key) {
     const d = (kid && kid.toggles && kid.toggles[dateKey]) || {};
     return !!(d[key] && d[key].v);
+  }
+  /* V1.5.8 (sw v29): 영어영상·토도원 오늘 몇 분 했는지 (toggle.minutes · 없으면 0) */
+  function toggleMinOf(kid, dateKey, key) {
+    const d = (kid && kid.toggles && kid.toggles[dateKey]) || {};
+    const e = d[key] || null;
+    return e && e.m ? Math.max(0, Math.min(999, Math.floor(+e.m || 0))) : 0;
   }
   function addLearn(kidId, kind, n) {
     const kid = kidById(kidId); if (!kid) return;
@@ -542,35 +562,67 @@
       }
     });
   }
-  function toggleKidFlag(kidId, key) {
+  /* V1.5.8 (sw v29): 영어영상·토도원 O/X + 오늘 몇 분(선택) 저장 — 0P · Firebase 동기화는 기존 kid.toggles 그대로 */
+  function toggleKidFlag(kidId, key, on, min) {
     const kid = kidById(kidId); if (!kid) return;
     const spec = TOGGLE_KINDS[key]; if (!spec) return;
     const tk = todayKey(), now = Date.now();
     if (!kid.toggles || typeof kid.toggles !== 'object') kid.toggles = {};
     const day = kid.toggles[tk] || (kid.toggles[tk] = {});
-    const on = !(day[key] && day[key].v);
-    day[key] = { v: on, u: now };
+    const wasOn = !!(day[key] && day[key].v);
+    let m = Math.max(0, Math.min(999, Math.floor(+min || 0)));
+    const v = !!on || m > 0;   /* V1.5.8: 분이 있으면 자동으로 O */
+    if (!v) m = 0;
+    day[key] = { v: v, m: m, u: now };
     kid.u = now;
     ensureAudio();
-    chime(on ? 'done' : 'soft');
-    if (on) { try { playClip('done_good'); } catch (e) {} }
+    if (v && !wasOn) { chime('done'); try { playClip('done_good'); } catch (e) {} } else { chime('soft'); }
     touch();
     renderBoard(); updateDynamic(new Date());
-    if (on) {
+    if (v && !wasOn) {
       const b = $$('#board .act-toggle').find(x => x.dataset.kid === kidId && x.dataset.toggle === key);
       if (b) { const rc = b.getBoundingClientRect(); starBurst(rc.left + rc.width / 2, rc.top + rc.height / 2); }
     }
-    toast(kid.name + ' ' + spec.label + (on ? ' 오늘 O · 완료!' : ' 오늘 X · 취소했어요'));
+    toast(kid.name + ' ' + spec.label + (v ? (' 오늘 O' + (m > 0 ? ' · ' + m + '분' : '') + '!') : ' 오늘 X · 취소했어요'));
   }
 
-  /* AR · 1프로연산 개수 입력 모달 */
-  const learnUI = { kidId: '', kind: 'ar', value: 1 };
+  /* AR · 1프로연산 개수 입력 모달 (+ V1.5.8 sw v29: 영어영상·토도원 O/X · 몇 분 입력 모달) */
+  const learnUI = { kidId: '', kind: 'ar', value: 1, mode: 'learn', on: true, min: 0 };
+  function toggleInfoHTML(on, min) {
+    return '오늘 총 <b>' + min + '분</b> · ' + (on ? '<b>O</b> 했어요' : '<b>X</b> 안 했어요') + ' · 0P (노출 확인)';
+  }
+  function renderToggleModal() {
+    const kid = kidById(learnUI.kidId), spec = TOGGLE_KINDS[learnUI.kind], body = $('#learnBody');
+    if (!kid || !spec || !body) return;
+    const on = !!learnUI.on, min = Math.max(0, Math.min(999, Math.floor(+learnUI.min || 0)));
+    $('#learnTitle').innerHTML = FD.iconFromEmoji(kid.avatar || '🐰', 20) + ' ' + esc(kid.name) + ' ' + esc(actLabelsOf(kid)[learnUI.kind] || spec.label) + ' 기록';
+    body.innerHTML =
+      '<p class="learn-info" id="tgInfo">' + toggleInfoHTML(on, min) + '</p>' +
+      '<div class="chip-row learn-quick tg-ox">' +
+        '<button type="button" class="kchip lq' + (on ? ' on' : '') + '" data-tg-val="1" aria-pressed="' + (on ? 'true' : 'false') + '">O 했어요</button>' +
+        '<button type="button" class="kchip lq' + (!on ? ' on' : '') + '" data-tg-val="0" aria-pressed="' + (!on ? 'true' : 'false') + '">X 안 했어요</button>' +
+      '</div>' +
+      '<div class="chip-row learn-quick tg-add">' +
+        [10, 15, 20, 30].map(m => '<button type="button" class="kchip lq" data-tg-add="' + m + '">+' + m + '분</button>').join('') +
+      '</div>' +
+      '<label class="fld learn-num"><span>오늘 총 몇 분? (직접 고치기)</span><input id="toggleMin" type="number" min="0" max="999" step="1" inputmode="numeric" value="' + min + '" placeholder="0"></label>' +
+      '<div class="chip-row tg-tools"><button type="button" class="kchip lq" data-tg-reset="1">0분 (초기화)</button><span class="tg-tip">여러 번 보면 +10분씩 더해 기록해요</span></div>' +
+      '<div class="panel-foot"><button type="button" class="btn btn-soft" data-learn-cancel>취소</button><button type="button" class="btn btn-primary" data-learn-save>' + FD.icon('check', 14) + ' 저장</button></div>';
+  }
+  function openToggleModal(kidId, key) {
+    if (!kidById(kidId) || !TOGGLE_KINDS[key]) return;
+    learnUI.mode = 'toggle'; learnUI.kidId = kidId; learnUI.kind = key;
+    learnUI.on = true; learnUI.min = toggleMinOf(kidById(kidId), todayKey(), key);
+    renderToggleModal();
+    const m = $('#learnModal'); if (m) m.hidden = false;
+  }
   function renderLearnModal() {
+    if (learnUI.mode === 'toggle') { renderToggleModal(); return; }
     const kid = kidById(learnUI.kidId), spec = LEARN_KINDS[learnUI.kind], body = $('#learnBody');
     if (!kid || !spec || !body) return;
     const tk = todayKey(), today = learnOf(kid, tk, learnUI.kind);
     const val = Math.max(1, Math.min(99, Math.floor(+learnUI.value || 1)));
-    $('#learnTitle').innerHTML = FD.iconFromEmoji(kid.avatar || '🐰', 20) + ' ' + esc(kid.name) + ' ' + esc(spec.label) + ' 기록';
+    $('#learnTitle').innerHTML = FD.iconFromEmoji(kid.avatar || '🐰', 20) + ' ' + esc(kid.name) + ' ' + esc(actLabelsOf(kid)[learnUI.kind] || spec.label) + ' 기록';
     body.innerHTML =
       '<p class="learn-info">오늘 <b data-learn-today>' + today + '</b>개 · 개당 <b>+' + spec.per + 'P</b> · 지금까지 <b>' + (kid.points || 0) + 'P</b></p>' +
       '<div class="chip-row learn-quick"><button type="button" class="kchip lq" data-learn-quick="1">+1</button><button type="button" class="kchip lq" data-learn-quick="2">+2</button><button type="button" class="kchip lq" data-learn-quick="3">+3</button></div>' +
@@ -580,21 +632,44 @@
   }
   function openLearnModal(kidId, kind) {
     if (!kidById(kidId) || !LEARN_KINDS[kind]) return;
-    learnUI.kidId = kidId; learnUI.kind = kind; learnUI.value = 1;
+    learnUI.mode = 'learn'; learnUI.kidId = kidId; learnUI.kind = kind; learnUI.value = 1;
     renderLearnModal();
     const m = $('#learnModal'); if (m) m.hidden = false;
     setTimeout(() => { const i = $('#learnNum'); if (i) { try { i.focus(); i.select(); } catch (e) {} } }, 30);
   }
   function closeLearnModal() {
     const m = $('#learnModal'); if (m) m.hidden = true;
-    learnUI.kidId = '';
+    learnUI.kidId = ''; learnUI.mode = 'learn';
   }
   function saveLearnModal() {
+    if (learnUI.mode === 'toggle') {
+      const tinp = $('#toggleMin');
+      const min = Math.max(0, Math.min(999, parseInt((tinp && tinp.value) || '0', 10) || 0));
+      const tid = learnUI.kidId, tkey = learnUI.kind;
+      const ton = (min > 0) ? true : !!learnUI.on;   /* 분이 1분 이상이면 자동 O */
+      closeLearnModal();
+      toggleKidFlag(tid, tkey, ton, ton ? min : 0);
+      return;
+    }
     const inp = $('#learnNum');
     const n = Math.max(1, Math.min(99, parseInt((inp && inp.value) || '1', 10) || 1));
     const kidId = learnUI.kidId, kind = learnUI.kind;
     closeLearnModal();
     addLearn(kidId, kind, n);
+  }
+  function refreshToggleMin() {
+    const inp = $('#toggleMin'); if (!inp) return;
+    const m = Math.max(0, Math.min(999, parseInt(inp.value || '0', 10) || 0));
+    learnUI.min = m;
+    if (m > 0 && !learnUI.on) { learnUI.on = true; syncToggleOxBtns(); }   /* 분을 넣으면 자동으로 O */
+    const inf = $('#tgInfo'); if (inf) inf.innerHTML = toggleInfoHTML(learnUI.on, m);
+  }
+  function syncToggleOxBtns() {
+    $$('#learnBody [data-tg-val]').forEach(b => {
+      const on = b.dataset.tgVal === '1' ? !!learnUI.on : !learnUI.on;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
   function refreshLearnPreview() {
     const inp = $('#learnNum'), prev = $('#learnPreview'); if (!inp) return;
@@ -1121,7 +1196,7 @@
   function routRowHTML(r) {
     const cat = r.category || FD.inferCategory(r.title);
     const ccol = FD.CAT_COLORS[cat] || FD.CAT_COLORS['생활'];
-    /* V1.5.7 (sw v28): 2줄 구조 — 윗줄 [시간 · 구간 · 제목], 아랫줄 [타이머 · ▶ 시작 | 완료] 큰 버튼 (아이 손가락) */
+    /* V1.5.8 (sw v29): 한 줄 슬림 — 왼쪽 [시간 · 제목], 오른쪽 [타이머 · ▶ 시작 | 완료] 68×34 버튼 */
     return '<li class="rt" data-rid="' + esc(r.id) + '" data-cat="' + esc(cat) + '" data-source="' + esc(r.source || '') + '">' +
       '<div class="rt-head">' +
         '<span class="rt-time">' + esc(r.time) + '</span>' +
@@ -1147,36 +1222,36 @@
   function actGridHTML(kid, kidIdx) {
     const tk = todayKey();
     const tb = FD.bookCounts(kid, tk);
+    const al = actLabelsOf(kid);
     const isFirst = kidIdx === 0;
     let row2 = '';
     if (isFirst) {
       const arN = learnOf(kid, tk, 'ar'), calcN = learnOf(kid, tk, 'calc');
-      row2 = '<button type="button" class="actbtn act-learn act-ar" data-learn="ar" data-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' AR 개수 기록">' +
+      row2 = '<button type="button" class="actbtn act-learn act-ar" data-learn="ar" data-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name + ' ' + al.ar + ' 개수 기록') + '">' +
           '<span class="act-ico" aria-hidden="true">' + FD.icon('ar', 24) + '</span>' +
-          '<span class="act-txt"><b class="act-title">AR</b><span class="act-sub">오늘 <b data-learn-today="ar">' + arN + '</b>개 · +1P/개</span></span>' +
+          '<span class="act-txt"><span class="act-head"><b class="act-title">' + esc(al.ar) + '</b><span class="act-pts' + (arN > 0 ? ' on' : '') + '" data-learn-earn="ar">+' + (arN * 1) + 'P</span></span><span class="act-sub">오늘 <b data-learn-today="ar">' + arN + '</b>개 (권당 +1P)</span></span>' +
         '</button>' +
-        '<button type="button" class="actbtn act-learn act-calc" data-learn="calc" data-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 1프로연산 개수 기록">' +
+        '<button type="button" class="actbtn act-learn act-calc" data-learn="calc" data-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name + ' ' + al.calc + ' 개수 기록') + '">' +
           '<span class="act-ico" aria-hidden="true">' + FD.icon('calc', 24) + '</span>' +
-          '<span class="act-txt"><b class="act-title">1프로연산</b><span class="act-sub">오늘 <b data-learn-today="calc">' + calcN + '</b>개 · +5P/개</span></span>' +
+          '<span class="act-txt"><span class="act-head"><b class="act-title">' + esc(al.calc) + '</b><span class="act-pts' + (calcN > 0 ? ' on' : '') + '" data-learn-earn="calc">+' + (calcN * 5) + 'P</span></span><span class="act-sub">오늘 <b data-learn-today="calc">' + calcN + '</b>개 (클리어 +5P)</span></span>' +
         '</button>';
     } else {
       ['video', 'todo'].forEach(k => {
-        const spec = TOGGLE_KINDS[k], on = toggleOn(kid, tk, k);
-        row2 += '<button type="button" class="actbtn act-toggle act-' + k + (on ? ' on' : '') + '" data-toggle="' + k + '" data-kid="' + esc(kid.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(kid.name + ' ' + spec.label + ' 오늘 노출 완료 O/X') + '">' +
+        const spec = TOGGLE_KINDS[k], on = toggleOn(kid, tk, k), tgm = toggleMinOf(kid, tk, k);
+        row2 += '<button type="button" class="actbtn act-toggle act-' + k + (on ? ' on' : '') + '" data-toggle="' + k + '" data-kid="' + esc(kid.id) + '" data-toggle-open="1" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(kid.name + ' ' + (al[k] || spec.label) + ' 오늘 O/X · 오늘 총 몇 분 기록') + '">' +
           '<span class="act-ico" aria-hidden="true">' + FD.icon(spec.icon, 24) + '</span>' +
-          '<span class="act-txt"><b class="act-title">' + esc(spec.label) + '</b><span class="act-sub">' + (on ? '오늘 <b class="o-mark">O</b> · 완료' : '오늘 <b class="x-mark">X</b> · 눌러서 체크') + '</span></span>' +
-          '<span class="act-flag" aria-hidden="true">' + (on ? FD.icon('check', 16) : '') + '</span>' +
+          '<span class="act-txt"><span class="act-head"><b class="act-title">' + esc(al[k] || spec.label) + '</b><span class="act-pts act-ox' + (on ? ' on' : '') + '" data-toggle-pill="' + k + '" aria-hidden="true">' + (on ? 'O' : 'X') + '</span></span><span class="act-sub">오늘 총 <b data-toggle-total="' + k + '">' + tgm + '</b>분</span></span>' +
         '</button>';
       });
     }
     return '<div class="actgrid" role="group" aria-label="' + esc(kid.name) + ' 기록 버튼">' +
-      '<button type="button" class="actbtn act-book act-ko" data-book-add="ko" aria-label="' + esc(kid.name) + ' 한글책 1권 추가 (+1P)">' +
+      '<button type="button" class="actbtn act-book act-ko" data-book-add="ko" aria-label="' + esc(kid.name + ' ' + al.ko + ' 1권 추가 (+1P)') + '">' +
         '<span class="act-ico" aria-hidden="true">' + FD.icon('bookKo', 24) + '</span>' +
-        '<span class="act-txt"><b class="act-title">한글책 +1</b><span class="act-sub">+1P · 오늘 <b data-book-today="ko">' + tb.ko + '</b>권</span></span>' +
+        '<span class="act-txt"><span class="act-head"><b class="act-title">' + esc(al.ko) + '</b><span class="act-pts' + (tb.ko > 0 ? ' on' : '') + '" data-book-earn="ko">+' + tb.ko + 'P</span></span><span class="act-sub">오늘 <b data-book-today="ko">' + tb.ko + '</b>권 (권당 +1P)</span></span>' +
       '</button>' +
-      '<button type="button" class="actbtn act-book act-en" data-book-add="en" aria-label="' + esc(kid.name) + ' 영어책 1권 추가 (+1P)">' +
+      '<button type="button" class="actbtn act-book act-en" data-book-add="en" aria-label="' + esc(kid.name + ' ' + al.en + ' 1권 추가 (+1P)') + '">' +
         '<span class="act-ico" aria-hidden="true">' + FD.icon('bookEn', 24) + '</span>' +
-        '<span class="act-txt"><b class="act-title">영어책 +1</b><span class="act-sub">+1P · 오늘 <b data-book-today="en">' + tb.en + '</b>권</span></span>' +
+        '<span class="act-txt"><span class="act-head"><b class="act-title">' + esc(al.en) + '</b><span class="act-pts' + (tb.en > 0 ? ' on' : '') + '" data-book-earn="en">+' + tb.en + 'P</span></span><span class="act-sub">오늘 <b data-book-today="en">' + tb.en + '</b>권 (권당 +1P)</span></span>' +
       '</button>' +
       row2 +
       '<button type="button" class="actbtn act-open act-reward" data-reward-open="' + esc(kid.id) + '">' +
@@ -1202,7 +1277,7 @@
         '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
         '<h2 class="kname" title="' + esc(kid.name) + '">' + esc(kid.name) + '</h2>' +
         '<span class="kpoints">' + FD.icon('star', 14) + ' <b>' + (kid.points || 0) + '</b> P</span>' +
-        '<span class="kdone" data-kdone>' + st.doneCount + '/' + st.total + ' 완료</span>' +
+        /* V1.5.8 (sw v29): 3/4 완료 배지 제거 — 미션 개수는 [오늘의 미션] 박스 헤더에만 표시 */
         '<span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span>' +
         '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">' + FD.icon('pencil', 14) + '</button>' +
       '</header>' +
@@ -2213,6 +2288,38 @@
     const m = $('#momChecklistModal'); if (m) m.hidden = true;
   }
 
+  /* V1.5.8 (sw v29) · 아빠 일정 전체 보기 전용 모달 — 아빠 일정만 깔끔하게 (아이·엄마 일정과 섞지 않음) */
+  let dadListOpen = false;
+  function dadCheckRowHTML(it) {
+    const d = dadParse(it.text);
+    return '<li class="ml-row" data-dlid="' + esc(it.id) + '">' +
+      '<span class="ml-time' + (d.time ? '' : ' none') + '">' + esc(d.time || '—') + '</span>' +
+      '<span class="ml-main"><span class="ml-name"><i class="mt-cat dt-cat"></i>' + esc(d.name) + '</span>' +
+        '<span class="ml-sub">' + FD.icon('bell', 11) + ' 매일 · 아빠 일정</span></span>' +
+      '</li>';
+  }
+  function renderDadChecklistModal() {
+    const mod = $('#dadChecklistModal'); const body = $('#dadListBody'); if (!mod || !body) return;
+    const list = dadList().map(it => { const d = dadParse(it.text); return { id: it.id, text: it.text, time: d.time, name: d.name }; });
+    list.sort((a, b) => fcalTimeVal(a.time) - fcalTimeVal(b.time) || String(a.name).localeCompare(String(b.name)));
+    let h = '<div class="ml-top"><p class="ml-sum">오늘 아빠 일정 <b>' + list.length + '개</b> · 매일 반복</p>' +
+      '<button type="button" class="ml-add" data-dad-open>' + FD.icon('pencil', 12) + ' 편집</button></div>';
+    if (list.length) h += '<ul class="ml-list">' + list.map(dadCheckRowHTML).join('') + '</ul>';
+    else h += '<p class="ml-empty">아직 아빠 일정이 없어요.<br>엄마 모드에서 <b>편집</b>으로 출근·귀가·당직을 넣어 보세요.</p>';
+    body.innerHTML = h;
+    const sum = $('#dadListSum'); if (sum) sum.textContent = list.length + '개';
+    mod.classList.toggle('kids-mode', !isMomMode());
+    mod.hidden = false;
+  }
+  function openDadChecklistModal() {
+    dadListOpen = true;
+    renderDadChecklistModal();
+  }
+  function closeDadChecklistModal() {
+    dadListOpen = false;
+    const m = $('#dadChecklistModal'); if (m) m.hidden = true;
+  }
+
   /* V1.5.4 (sw v25) · 📅 가족 월간 캘린더 모달
      - 상단 헤더 날짜 앞 달력 아이콘(#openFamilyCalBtn) → 가족 전체 (5개 필터 모두 체크)
      - 엄마 체크리스트 제목 옆 달력 아이콘(#openMomCalBtn) → [엄마]만 체크된 상태로 열림
@@ -2357,8 +2464,10 @@
     const now = new Date();
     const tk = todayKey(now);
     fcalYear = now.getFullYear(); fcalMonth = now.getMonth(); fcalSel = tk;
-    const all = scope !== 'mom';
-    fcalFilter = { mom: true, dad: all, k1: all, k2: all, vac: all };
+    /* V1.5.8 (sw v29): scope 'mom' = 엄마만 · 'dad' = 아빠만 · 그 외 = 가족 전체 */
+    if (scope === 'mom') fcalFilter = { mom: true, dad: false, k1: false, k2: false, vac: false };
+    else if (scope === 'dad') fcalFilter = { mom: false, dad: true, k1: false, k2: false, vac: false };
+    else fcalFilter = { mom: true, dad: true, k1: true, k2: true, vac: true };
     renderFamilyCalendar();
   }
   function closeFamilyCalendar() {
@@ -2413,10 +2522,13 @@
     const p = $('#dadPanel'); if (!p) return;
     p.hidden = false;
     const list = dadList();
+    /* V1.5.8 (sw v29): 아빠 헤더 밴드 = 엄마 밴드와 같은 배치 — [아빠][달력][2개][편집] ·· [전체 보기] */
     let h = '<div class="dt-head">' +
       '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠</h3>' +
-      '<span class="dt-sum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
+      '<button type="button" class="dt-cal" id="openDadCalBtn" data-dad-cal aria-label="아빠 일정만 월간 캘린더로 보기" title="아빠 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
+      '<span class="dt-sum" id="dadPanelSum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
       '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
+      '<button type="button" class="dt-all" data-dt-all aria-label="아빠 일정 전체 보기">전체 보기</button>' +
       '</div>';
     if (list.length) {
       /* V1.6 (sw v23): 엄마 체크리스트와 같은 행 구조 (왼쪽 시간 칼럼 + 점 + 이름) */
@@ -2473,6 +2585,7 @@
     closeDadModal();
     touch();
     renderDadPanel();
+    if (dadListOpen) renderDadChecklistModal();
     toast(list.length ? '아빠 일정을 저장했어요 (' + list.length + '개)' : '아빠 일정을 비웠어요');
   }
 
@@ -2486,6 +2599,7 @@
     renderDadPanel();
     renderMomToday();
     if (momListOpen) renderMomChecklistModal();
+    if (dadListOpen) renderDadChecklistModal();
     if (fcalOpen) renderFamilyCalendar();
     if (!isMom) return;
     const now = new Date();
@@ -3619,6 +3733,14 @@
       '<span class="grow"></span><span class="pts-big">' + FD.icon('star', 14) + ' ' + (kid.points || 0) + ' P</span><button type="button" class="btn btn-sm btn-soft" data-reset-points="' + esc(kid.id) + '">포인트 0으로</button></div>' +
       '</div>';
 
+    // ✎ V1.5.8 (sw v29): 활동 버튼 이름 바꾸기 — 엄마 모드(부모 설정)에서만 · 아이 모드 버튼에는 편집 표시 없음
+    const albl = actLabelsOf(kid);
+    h += '<div class="panel" data-panel="act-labels"><h3>' + FD.icon('pencil', 18) + ' 활동 버튼 이름 <small>오늘의 미션 아래 버튼 · 엄마 모드 전용</small></h3>' +
+      '<div class="grid2">' +
+      ACT_LABEL_DEFS.map(d => '<label class="fld"><span>' + esc(d.name) + '</span><input type="text" maxlength="10" value="' + esc(albl[d.key]) + '" placeholder="' + esc(d.def) + '" data-act-label="' + d.key + '" data-kid="' + esc(kid.id) + '"></label>').join('') +
+      '</div>' +
+      '<div class="row"><span class="hint">다른 이름으로 바꿔도 숫자·포인트 기록은 그대로예요. 비우면 기본 이름으로 돌아가요.</span><span class="grow"></span><button type="button" class="btn btn-sm btn-soft" data-act-label-reset="' + esc(kid.id) + '">기본 이름으로</button></div></div>';
+
     const plan = kid.plan || FD.newPlan();
     const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode, state.family);
 
@@ -3823,6 +3945,15 @@
     const nowTs = Date.now();
     if (d.kf !== undefined) {
       const kid = kidById(d.kid); if (kid) { kid[d.kf] = String(t.value || '').slice(0, 20); kid.u = nowTs; return true; }
+    } else if (d.actLabel !== undefined) {
+      /* V1.5.8 (sw v29): 활동 버튼 이름 (kid.actLabels · 비우거나 기본값이면 삭제 → 기본 이름) */
+      const kid = kidById(d.kid); if (!kid) return false;
+      const def = ACT_LABEL_DEFS.find(x => x.key === d.actLabel); if (!def) return false;
+      const v = String(t.value || '').replace(/^\s+|\s+$/g, '').slice(0, 10);
+      if (!kid.actLabels || typeof kid.actLabels !== 'object') kid.actLabels = {};
+      if (!v || v === def.def) delete kid.actLabels[d.actLabel]; else kid.actLabels[d.actLabel] = v;
+      kid.actLabelsU = nowTs; kid.u = nowTs;
+      return true;
     } else if (d.pi !== undefined) {
       const kid = kidById(d.kid);
       const it = planItemRef(kid, d.sec, d.day, d.pid);
@@ -4761,8 +4892,19 @@
     // 아빠 일정: 왼쪽 [편집] → 편집 모달
     const dadP = $('#dadPanel');
     if (dadP) dadP.addEventListener('click', (e) => {
+      /* V1.5.8 (sw v29): 아빠 헤더 달력 아이콘 → [아빠]만 체크된 월간 캘린더 · 전체 보기 → 아빠 일정 전체 보기 모달 */
+      const dcal = e.target.closest ? e.target.closest('[data-dad-cal]') : null;
+      if (dcal) { openFamilyCalendar('dad'); return; }
+      const dall = e.target.closest ? e.target.closest('[data-dt-all]') : null;
+      if (dall) { openDadChecklistModal(); return; }
       const ob = e.target.closest ? e.target.closest('[data-dad-open]') : null;
       if (ob) openDadModal();
+    });
+    const dadListM = $('#dadChecklistModal');
+    if (dadListM) dadListM.addEventListener('click', (e) => {
+      if (e.target === dadListM || (e.target && e.target.id === 'dadListClose')) { closeDadChecklistModal(); return; }
+      const db = e.target.closest ? e.target.closest('[data-dad-open]') : null;
+      if (db) { closeDadChecklistModal(); openDadModal(); return; }
     });
     const dadM = $('#dadModal');
     if (dadM) {
@@ -4800,10 +4942,13 @@
           if (b.dataset.learnCancel !== undefined) { closeLearnModal(); return; }
           if (b.dataset.learnSave !== undefined) { saveLearnModal(); return; }
           if (b.dataset.learnQuick !== undefined) { const i = $('#learnNum'); if (i) i.value = b.dataset.learnQuick; refreshLearnPreview(); if (i) { try { i.focus(); } catch (err) {} } return; }
+          if (b.dataset.tgVal !== undefined) { learnUI.on = b.dataset.tgVal === '1'; if (!learnUI.on) learnUI.min = 0; renderToggleModal(); return; }
+          if (b.dataset.tgAdd !== undefined) { learnUI.min = Math.max(0, Math.min(999, (+learnUI.min || 0) + (+b.dataset.tgAdd || 0))); learnUI.on = true; renderToggleModal(); return; }
+          if (b.dataset.tgReset !== undefined) { learnUI.min = 0; renderToggleModal(); return; }
         }
       });
-      learnM.addEventListener('input', (e) => { if (e.target && e.target.id === 'learnNum') refreshLearnPreview(); });
-      learnM.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'learnNum') { e.preventDefault(); saveLearnModal(); } });
+      learnM.addEventListener('input', (e) => { if (e.target && e.target.id === 'learnNum') refreshLearnPreview(); if (e.target && e.target.id === 'toggleMin') refreshToggleMin(); });
+      learnM.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && (e.target.id === 'learnNum' || e.target.id === 'toggleMin')) { e.preventDefault(); saveLearnModal(); } });
     }
     $('#btnSound').addEventListener('click', () => {
       state.settings.sound = !state.settings.sound;
@@ -4996,7 +5141,7 @@
       const learnBtn = e.target.closest('[data-learn]');
       if (learnBtn) { openLearnModal(learnBtn.dataset.kid, learnBtn.dataset.learn); return; }
       const togBtn = e.target.closest('[data-toggle]');
-      if (togBtn) { toggleKidFlag(togBtn.dataset.kid, togBtn.dataset.toggle); return; }
+      if (togBtn) { openToggleModal(togBtn.dataset.kid, togBtn.dataset.toggle); return; }
       const sl = e.target.closest('.dial-slice');
       if (sl) { const col = sl.closest('.kidcol'); if (col) openDialDetail(col.dataset.kid, sl.getAttribute('data-rid')); return; }
       const bookBtn = e.target.closest('[data-book-add]');
@@ -5124,6 +5269,7 @@
         const lpop = $('#layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         const dpe = $('#dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
         if (!$('#momEditModal').hidden) { closeMomEdit(); return; }
+        const dlmEsc = $('#dadChecklistModal'); if (dlmEsc && !dlmEsc.hidden) { closeDadChecklistModal(); return; }
         const fcmEsc = $('#familyCalendarModal'); if (fcmEsc && !fcmEsc.hidden) { closeFamilyCalendar(); return; }
         if (!$('#settingsModal').hidden) closeSettings();
         if (!$('#importSheet').hidden) { $('#importSheet').hidden = true; clearHash(); }
@@ -5204,6 +5350,7 @@
       if (d.addKid !== undefined) { addKid(); return; }
       if (d.setColor) { const k = kidById(d.kid); if (k) { k.color = d.setColor; k.u = Date.now(); touch(); softRefresh(); renderSettingsTab(true); } return; }
       if (d.resetPoints) { const k = kidById(d.resetPoints); if (k) { k.points = 0; k.pointsU = Date.now(); k.u = Date.now(); touch(); softRefresh(); renderSettingsTab(true); } return; }
+      if (d.actLabelReset) { const k = kidById(d.actLabelReset); if (k) { k.actLabels = {}; k.actLabelsU = Date.now(); k.u = Date.now(); touch(); softRefresh(); renderSettingsTab(true); toast('활동 버튼 이름을 기본값으로 돌렸어요'); } return; }
       if (d.setDay) { settingsUI.dayKey = d.setDay; renderSettingsTab(true); return; }
       if (d.exClear) {
         const k = kidById(d.kid); if (!k) return;

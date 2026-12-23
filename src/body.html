@@ -168,6 +168,17 @@
   </div>
 </div>
 
+<!-- V1.5.8 (sw v29) · 아빠 일정 전체 보기 전용 모달 (아이·엄마 일정과 섞지 않고 아빠 일정만) -->
+<div class="modal" id="dadChecklistModal" hidden>
+  <div class="modal-card momlist-modal-card dadlist-modal-card" role="dialog" aria-modal="true" aria-labelledby="dadListTitle">
+    <header class="modal-head momlist-head dadlist-head">
+      <h2 id="dadListTitle"><span data-ico="dad" data-isize="20"></span> 아빠 일정 <span class="momlist-sum dadlist-sum" id="dadListSum"></span></h2>
+      <button class="modal-close" id="dadListClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body" id="dadListBody"></div>
+  </div>
+</div>
+
 <!-- V1.5.4 (sw v25) · 가족 월간 캘린더 모달 (상단 달력 아이콘 = 가족 전체 · 엄마 체크리스트 달력 아이콘 = 엄마만) -->
 <div class="modal" id="familyCalendarModal" hidden>
   <div class="modal-card fcal-card" role="dialog" aria-modal="true" aria-labelledby="fcalMonthLabel">

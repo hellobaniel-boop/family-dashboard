@@ -10,7 +10,7 @@
   5) 둘째 영어영상/토도원 O/X (0P · 리로드 보존) · 화면구성 팝오버(단독 보기 · localStorage.fd_view_mode_v1)
   6) 1024×678 docH=678 · 1280×800 docH=800 · 단독 보기 · 세로 768×1024 · 모바일 390×844 · 콘솔/페이지 에러 0
   7) ipad.html(iOS 9.3.2 ES5) 동일 기능 + 스크린샷 (downloads/family_dashboard/v21_*.png)
-  8) v28(sw v28): 미션 버튼 42px·간격 8px·2줄 행·카드 안 스크롤 · 제목 통일 21px · 헤더 확대 · user-select/touch-callout 차단
+  8) v29(sw v29): 미션 한 줄 슬림(68×34·간격 7px) · 아빠 헤더 밴드(달력·전체 보기) · 아이 헤더 21px 통일(3/4 완료 제거) · 포인트 알약 · 영어영상/토도원 O/X+분 · 활동 버튼 이름 변경 · 캘린더 아이콘 가운데
 """
 import datetime
 import functools
@@ -183,7 +183,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v28'" in sw_txt, 'sw.js 캐시 VERSION v28')
+check("const VERSION = 'v29'" in sw_txt, 'sw.js 캐시 VERSION v29')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -197,7 +197,7 @@ for tag, hh in (('index', index_html), ('ipad', ipad_html)):
 for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
     kid_fn = src[src.index('function kidCardHTML'):src.index('function renderBoard')]
     check('kdial' not in kid_fn and 'dialClockHTML' not in kid_fn and 'kclock' not in kid_fn, '%s: kidCardHTML 안 시계 0개' % fname)
-    check(all(k in src for k in ['복장 &amp; 준비물', '메모 · 편지 · 응원한줄', '엄마 체크리스트', '한글책 +1', '1프로연산', '토도원', '영어영상', '화면구성']), '%s: V1.5 라벨 문구 존재' % fname)
+    check(all(k in src for k in ['복장 &amp; 준비물', '메모 · 편지 · 응원한줄', '엄마 체크리스트', '한글책', '권당 +1P', '클리어 +5P', '1프로연산', '토도원', '영어영상', '화면구성', 'openDadCalBtn', 'dadChecklistModal', 'data-act-label']), '%s: V1.5 라벨 문구 + v29 아빠 캘린더/전체보기/버튼 이름변경 존재' % fname)
     check(('supAutoTarget' in src) and ('learnOf' in src) and ('toggleKidFlag' in src) and ('openCheerModal' in src), '%s: V1.5 기능 함수 존재' % fname)
 
 # ================================================================ v25 픽셀 정렬 측정 (1024×678 · getBoundingClientRect)
@@ -205,7 +205,7 @@ ALIGN_JS = r"""
 () => {
   const R = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.x + r.width, b: r.y + r.height, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; };
   const centers = [];
-  document.querySelectorAll('.hbtn, .hd-cal, .mt-cal, .rt-start, .rt-done, .mt-done, .mt-all, .mt-add, .dt-add, .actbtn, .wb-cell, .mt-edit, .kedit').forEach((b) => {
+  document.querySelectorAll('.hbtn, .hd-cal, .mt-cal, .dt-cal, .rt-start, .rt-done, .mt-done, .mt-all, .mt-add, .dt-add, .dt-all, .actbtn, .wb-cell, .mt-edit, .kedit').forEach((b) => {
     const r = b.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
     let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, found = false;
@@ -486,7 +486,7 @@ with sync_playwright() as p:
     print('\n=== 5) 아이 카드 — 오늘 일정 · 오늘 루틴 · 3×2 액션 · AR +1P/개 · 1프로연산 +5P/개 ===')
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html')
     k1h = page.inner_text('.kidcol[data-kid="k1"] .khead')
-    check('첫째' in k1h and '8세' not in k1h and '0' in k1h and '0/4 완료' in k1h and '평일' in k1h, '첫째 헤더 1줄 (이름 · ★ P · 0/4 완료 · 평일 · 나이 숨김)', k1h.replace('\n', ' '))
+    check('첫째' in k1h and '8세' not in k1h and '0' in k1h and 'P' in k1h and '평일' in k1h and '완료' not in k1h, '첫째 헤더 1줄 (이름 · ★ P · 평일 · 3/4 완료 배지 없음 · 나이 숨김)', k1h.replace('\n', ' '))
     check(page.locator('.kidcol[data-kid="k1"] .kedit').count() == 1 and page.locator('.kidcol[data-kid="k2"] .kedit').count() == 1, '아이별 편집 연필 유지')
     check('일정' in page.inner_text('.kidcol[data-kid="k1"] .sched-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').count() == 4, '첫째 [버스] 일정 섹션 (등교·하교·방과후·귀가 4개)', page.locator('.kidcol[data-kid="k1"] .sched-sec .sl').all_inner_texts())
     check('오늘의 미션' in page.inner_text('.kidcol[data-kid="k1"] .krout-sec .ksec-head') and page.locator('.kidcol[data-kid="k1"] .krout-sec .rt').count() == 4, '첫째 [별] 오늘의 미션 4개')
@@ -497,16 +497,16 @@ with sync_playwright() as p:
 
     t1 = page.locator('.kidcol[data-kid="k1"] .actbtn .act-title').all_inner_texts()
     t2 = page.locator('.kidcol[data-kid="k2"] .actbtn .act-title').all_inner_texts()
-    check(t1 == ['한글책 +1', '영어책 +1', 'AR', '1프로연산', '보상상점', '성장기록'], '첫째 3×2 액션: 한글책+1/영어책+1/AR/1프로연산/보상상점/성장기록', t1)
-    check(t2 == ['한글책 +1', '영어책 +1', '영어영상', '토도원', '보상상점', '성장기록'], '둘째 3×2 액션: 한글책+1/영어책+1/영어영상/토도원/보상상점/성장기록', t2)
+    check(t1 == ['한글책', '영어책', 'AR', '1프로연산', '보상상점', '성장기록'], '첫째 3×2 액션: 한글책/영어책/AR/1프로연산/보상상점/성장기록', t1)
+    check(t2 == ['한글책', '영어책', '영어영상', '토도원', '보상상점', '성장기록'], '둘째 3×2 액션: 한글책/영어책/영어영상/토도원/보상상점/성장기록', t2)
     gb = [box(page, '.kidcol[data-kid="k1"] .actgrid .actbtn:nth-child(%d)' % (i + 1)) for i in range(6)]
     check(abs(gb[0]['y'] - gb[1]['y']) < 2 and abs(gb[2]['y'] - gb[3]['y']) < 2 and abs(gb[4]['y'] - gb[5]['y']) < 2 and gb[0]['y'] < gb[2]['y'] < gb[4]['y'], '액션 버튼 3행 × 2열 그리드', [(round(b['x']), round(b['y'])) for b in gb])
     g1 = box(page, '.kidcol[data-kid="k1"] .actgrid')
     check(g1['y'] + g1['h'] <= 678 and g1['y'] > rh['y'], '액션 그리드가 카드 하단에 모두 들어옴 (잘림 0)', (round(g1['y'] + g1['h']), ))
     subs1 = page.locator('.kidcol[data-kid="k1"] .actbtn .act-sub').all_inner_texts()
-    check('+1P · 오늘 0권' in subs1[0] and '+1P · 오늘 0권' in subs1[1] and '오늘 0개 · +1P/개' in subs1[2] and '오늘 0개 · +5P/개' in subs1[3], '액션 부제(+1P/오늘 N권 · +1P/개 · +5P/개)', subs1)
+    check('오늘 0권 (권당 +1P)' in subs1[0] and '오늘 0권 (권당 +1P)' in subs1[1] and '오늘 0개 (권당 +1P)' in subs1[2] and '오늘 0개 (클리어 +5P)' in subs1[3], '액션 부제 v29 통일: 오늘 0권 (권당 +1P) · 오늘 0개 (권당 +1P) · 오늘 0개 (클리어 +5P)', subs1)
     subs2 = page.locator('.kidcol[data-kid="k2"] .actbtn .act-sub').all_inner_texts()
-    check('오늘 X' in subs2[2] and '오늘 X' in subs2[3], '둘째 영어영상·토도원 초기 O/X = X', subs2)
+    check('오늘 총 0분' in subs2[2] and '오늘 총 0분' in subs2[3] and 'X' in page.inner_text('.kidcol[data-kid="k2"] [data-toggle="video"]'), '둘째 영어영상·토도원 초기 X 알약 · 오늘 총 0분', subs2)
 
     # AR +1P/개
     clear_spy(page)
@@ -553,16 +553,40 @@ with sync_playwright() as p:
     k1s = state_of(page)['kids'][0]
     check(k1s['learn'][tk]['calc']['n'] == 5 and k1s['points'] == 29 and '오늘 5개' in page.inner_text('.kidcol[data-kid="k1"] [data-learn="calc"]'), '1프로연산 2개 더 → 오늘 5개 · 29P', (k1s['learn'][tk]['calc']['n'], k1s['points']))
 
-    # 둘째 영어영상 / 토도원 O/X
+    # 둘째 영어영상 / 토도원 O/X + 오늘 총 몇 분 (V1.5.8 sw v29: 탭 → 모달)
     clear_spy(page)
     page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(250)
+    check(visible(page, '#learnModal') and '영어영상' in page.inner_text('#learnTitle') and page.locator('#learnBody [data-tg-add]').count() == 4 and page.locator('#learnBody [data-tg-reset]').count() == 1 and page.locator('#toggleMin').count() == 1,
+          '둘째 영어영상 탭 → O/X · 오늘 총 몇 분 모달 (+10/+15/+20/+30분 · 0분 초기화 · 직접 입력)',
+          page.inner_text('#learnBody').replace('\n', ' ')[:140])
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(300)
     k2s = state_of(page)['kids'][1]
     vb = page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]')
-    check(k2s['toggles'][tk]['video']['v'] is True and vb.get_attribute('aria-pressed') == 'true' and 'on' in (vb.get_attribute('class') or '') and k2s['points'] == 0, '둘째 영어영상 O → 하이라이트 + check · 포인트 0P', (k2s['toggles'], k2s['points']))
-    check('오늘 O' in vb.inner_text() and 'done_good.mp3' in clips_of(page) and '영어영상 오늘 O' in page.inner_text('#toast'), '영어영상 O 표시 · done_good.mp3 · 토스트', vb.inner_text().replace('\n', ' '))
-    page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').click(); page.wait_for_timeout(250)
+    check(k2s['toggles'][tk]['video']['v'] is True and vb.get_attribute('aria-pressed') == 'true' and 'on' in (vb.get_attribute('class') or '') and k2s['points'] == 0, '둘째 영어영상 O 저장 → 하이라이트 · 포인트 0P', (k2s['toggles'], k2s['points']))
+    check('영어영상 오늘 O' in page.inner_text('#toast') and 'done_good.mp3' in clips_of(page) and '오늘 총 0분' in vb.inner_text(), '영어영상 O 표시 · done_good.mp3 · 토스트', vb.inner_text().replace('\n', ' '))
+    page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(200)
+    page.locator('#learnBody [data-tg-add="20"]').click(); page.wait_for_timeout(120)
+    check(page.input_value('#toggleMin') == '20' and '오늘 총 20분' in page.inner_text('#tgInfo'), '+20분 → 입력칸 20 · 오늘 총 20분 미리보기', page.input_value('#toggleMin'))
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(250)
     k2s = state_of(page)['kids'][1]
-    check(k2s['toggles'][tk]['todo']['v'] is True and k2s['points'] == 0, '둘째 토도원 O · 0P', (k2s['toggles'][tk].get('todo'), k2s['points']))
+    check(k2s['toggles'][tk]['video']['m'] == 20 and '오늘 총 20분' in vb.inner_text(), '영어영상 +20분 저장 → 오늘 총 20분', (k2s['toggles'][tk].get('video'), vb.inner_text().replace('\n', ' ')))
+    page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(200)
+    page.locator('#learnBody [data-tg-add="10"]').click(); page.wait_for_timeout(120)
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(250)
+    check(state_of(page)['kids'][1]['toggles'][tk]['video']['m'] == 30 and '오늘 총 30분' in vb.inner_text(), '다시 열어 +10분 → 누적 오늘 총 30분', vb.inner_text().replace('\n', ' '))
+    page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(200)
+    page.fill('#toggleMin', '5'); page.wait_for_timeout(100)
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(250)
+    check(state_of(page)['kids'][1]['toggles'][tk]['video']['m'] == 5 and '오늘 총 5분' in vb.inner_text(), '직접 입력 5 → 오늘 총 5분 (덮어쓰기)', vb.inner_text().replace('\n', ' '))
+    page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(200)
+    page.locator('#learnBody [data-tg-reset]').click(); page.wait_for_timeout(120)
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(250)
+    check(state_of(page)['kids'][1]['toggles'][tk]['video']['m'] == 0 and '오늘 총 0분' in vb.inner_text(), '0분 (초기화) → 오늘 총 0분', vb.inner_text().replace('\n', ' '))
+    page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').click(); page.wait_for_timeout(200)
+    page.locator('#learnBody [data-tg-add="15"]').click(); page.wait_for_timeout(120)
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(300)
+    k2s = state_of(page)['kids'][1]
+    check(k2s['toggles'][tk]['todo']['v'] is True and k2s['toggles'][tk]['todo']['m'] == 15 and k2s['points'] == 0 and '오늘 총 15분' in page.inner_text('.kidcol[data-kid="k2"] [data-toggle="todo"]'), '둘째 토도원 O + 15분 → 오늘 총 15분 · 0P', (k2s['toggles'][tk].get('todo'), k2s['points']))
 
     # 리로드 보존
     page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
@@ -570,11 +594,13 @@ with sync_playwright() as p:
     k2s = state_of(page)['kids'][1]
     check(k1s['learn'][tk]['ar']['n'] == 4 and k1s['learn'][tk]['calc']['n'] == 5 and k1s['points'] == 29, '리로드 후 AR 4 · 1프로연산 5 · 29P 보존', (k1s['learn'][tk], k1s['points']))
     check('오늘 4개' in page.inner_text('.kidcol[data-kid="k1"] [data-learn="ar"]') and '오늘 5개' in page.inner_text('.kidcol[data-kid="k1"] [data-learn="calc"]'), '리로드 후 버튼 부제 오늘 N개 보존')
-    check(page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').get_attribute('aria-pressed') == 'true' and page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').get_attribute('aria-pressed') == 'true', '리로드 후 영어영상·토도원 O 보존')
-    # 토글 다시 눌러 취소
-    page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(250)
+    check(page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').get_attribute('aria-pressed') == 'true' and page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').get_attribute('aria-pressed') == 'true' and '오늘 총 15분' in page.inner_text('.kidcol[data-kid="k2"] [data-toggle="todo"]'), '리로드 후 영어영상 O(0분)·토도원 O(15분) 보존')
+    # 모달에서 X 선택 → 취소
+    page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]').click(); page.wait_for_timeout(200)
+    page.locator('#learnBody [data-tg-val="0"]').click(); page.wait_for_timeout(120)
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(250)
     vb = page.locator('.kidcol[data-kid="k2"] [data-toggle="video"]')
-    check(state_of(page)['kids'][1]['toggles'][tk]['video']['v'] is False and vb.get_attribute('aria-pressed') == 'false' and '오늘 X' in vb.inner_text() and state_of(page)['kids'][1]['points'] == 0, '영어영상 다시 누르면 X 취소 · 0P 유지', vb.inner_text().replace('\n', ' '))
+    check(state_of(page)['kids'][1]['toggles'][tk]['video']['v'] is False and vb.get_attribute('aria-pressed') == 'false' and 'X' in vb.inner_text() and state_of(page)['kids'][1]['points'] == 0, '영어영상 모달에서 X → 취소 · 0P 유지', vb.inner_text().replace('\n', ' '))
 
     # 성장기록 연결
     page.locator('.kidcol[data-kid="k1"] [data-growth-open]').click(); page.wait_for_timeout(250)
@@ -596,7 +622,7 @@ with sync_playwright() as p:
     page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-start').click(); page.wait_for_timeout(150)
     page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-done').click(); page.wait_for_timeout(250)
     k1s = state_of(page)['kids'][0]
-    check(k1s['points'] == 39 and page.inner_text('.kidcol[data-kid="k1"] [data-kdone]') == '1/4 완료', '루틴 시작→완료 +10P · 1/4 완료 (기존 기능 유지)', (k1s['points'], page.inner_text('.kidcol[data-kid="k1"] [data-kdone]')))
+    check(k1s['points'] == 39 and page.inner_text('.kidcol[data-kid="k1"] [data-rcount]') == '1/4' and page.locator('.kidcol[data-kid="k1"] [data-kdone]').count() == 0, '루틴 시작→완료 +10P · 미션 헤더 1/4 (기존 기능 유지 · 헤더 완료 배지 없음)', (k1s['points'], page.inner_text('.kidcol[data-kid="k1"] [data-rcount]')))
 
     # Firebase LWW 병합 호환
     mg = page.evaluate("""() => {
@@ -661,7 +687,7 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(OUT, 'v23_ipad_3col_678.png'))
     t1 = page.locator('.kidcol[data-kid="k1"] .actbtn .act-title').all_inner_texts()
     t2 = page.locator('.kidcol[data-kid="k2"] .actbtn .act-title').all_inner_texts()
-    check(t1 == ['한글책 +1', '영어책 +1', 'AR', '1프로연산', '보상상점', '성장기록'] and t2 == ['한글책 +1', '영어책 +1', '영어영상', '토도원', '보상상점', '성장기록'], 'ipad: 액션 3×2 (첫째 AR/1프로연산 · 둘째 영어영상/토도원)', (t1, t2))
+    check(t1 == ['한글책', '영어책', 'AR', '1프로연산', '보상상점', '성장기록'] and t2 == ['한글책', '영어책', '영어영상', '토도원', '보상상점', '성장기록'], 'ipad: 액션 3×2 (첫째 AR/1프로연산 · 둘째 영어영상/토도원)', (t1, t2))
     gboxes = [box(page, '.kidcol[data-kid="k1"] .actgrid .actbtn:nth-child(%d)' % (i + 1)) for i in range(6)]
     check(abs(gboxes[0]['y'] - gboxes[1]['y']) < 2 and abs(gboxes[2]['y'] - gboxes[3]['y']) < 2 and gboxes[4]['y'] > gboxes[2]['y'], 'ipad: 액션 버튼 3행 × 2열', [(round(b['x']), round(b['y'])) for b in gboxes])
 
@@ -680,10 +706,13 @@ with sync_playwright() as p:
     page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(300)
     k1s = state_of(page)['kids'][0]
     check(k1s['learn']['2026-12-22']['calc']['n'] == 1 and k1s['points'] == 7, 'ipad: 1프로연산 1개 → +5P (누적 7P)', (k1s['learn']['2026-12-22'].get('calc'), k1s['points']))
-    # ipad 토글
+    # ipad 토글 (v29: 탭 → O/X · 오늘 총 몇 분 모달)
     page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').click(); page.wait_for_timeout(300)
+    check(visible(page, '#learnModal') and page.locator('#learnBody [data-tg-val]').count() == 2 and page.locator('#learnBody [data-tg-add]').count() == 4, 'ipad: 토도원 탭 → O/X · 몇 분 모달')
+    page.locator('#learnBody [data-tg-add="15"]').click(); page.wait_for_timeout(120)
+    page.locator('#learnBody [data-learn-save]').click(); page.wait_for_timeout(350)
     k2s = state_of(page)['kids'][1]
-    check(k2s['toggles']['2026-12-22']['todo']['v'] is True and k2s['points'] == 0 and page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').get_attribute('aria-pressed') == 'true', 'ipad: 둘째 토도원 O 토글 · 0P', k2s['toggles']['2026-12-22'].get('todo'))
+    check(k2s['toggles']['2026-12-22']['todo']['v'] is True and k2s['toggles']['2026-12-22']['todo']['m'] == 15 and k2s['points'] == 0 and page.locator('.kidcol[data-kid="k2"] [data-toggle="todo"]').get_attribute('aria-pressed') == 'true' and '오늘 총 15분' in page.inner_text('.kidcol[data-kid="k2"] [data-toggle="todo"]'), 'ipad: 둘째 토도원 O + 15분 → 오늘 총 15분 · 0P', k2s['toggles']['2026-12-22'].get('todo'))
     # ipad 메모 배너
     page.click('#calloutBar'); page.wait_for_timeout(200)
     page.fill('#cheerInput', '첫째 둘째 오늘도 화이팅!')
@@ -747,7 +776,7 @@ with sync_playwright() as p:
         check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
     except Exception as ex:
         check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
-    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v28'" in sw_txt, 'sw.js v28: weather.json CORE 포함 + network-first 처리', '')
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v29'" in sw_txt, 'sw.js v29: weather.json CORE 포함 + network-first 처리', '')
     check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
     wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
     check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
@@ -813,7 +842,7 @@ with sync_playwright() as p:
         ob = page.evaluate("() => [...document.querySelectorAll('.kidcol.view-on .actgrid .actbtn')].filter(e => e.getBoundingClientRect().height > 0).map(e => { const b = e.getBoundingClientRect(); return { t: e.querySelector('.act-title').textContent.trim(), x: Math.round(b.x), y: Math.round(b.y) }; })")
         order = [o['t'] for o in sorted(ob, key=lambda o: (round(o['y'] / 10.0), o['x']))]
         row_ys = sorted(set(round(o['y'] / 10.0) for o in ob))
-        check(order == ['한글책 +1', '영어책 +1', '보상상점', 'AR', '1프로연산', '성장기록'] and len(row_ys) == 2, '%s: 단독 보기 2행×3열 — 한글책·영어책·보상상점 / AR·1프로연산·성장기록' % tag, (len(row_ys), order))
+        check(order == ['한글책', '영어책', '보상상점', 'AR', '1프로연산', '성장기록'] and len(row_ys) == 2, '%s: 단독 보기 2행×3열 — 한글책·영어책·보상상점 / AR·1프로연산·성장기록' % tag, (len(row_ys), order))
         ctr = page.evaluate("() => { const b = document.querySelector('.kidcol.view-on .act-reward'); const i = b.querySelector('.act-open-in'); const rb = b.getBoundingClientRect(), ri = i.getBoundingClientRect(); const g = document.querySelector('.kidcol.view-on .act-growth'); const gi = g.querySelector('.act-open-in'); const gb = g.getBoundingClientRect(), gri = gi.getBoundingClientRect(); const s = document.querySelector('.kidcol.view-on .rt-start'); const sl = s.querySelector('.rt-lbl'); const sb2 = s.getBoundingClientRect(), si = sl.getBoundingClientRect(); const dn = document.querySelector('.kidcol.view-on .rt-done'); const dl = dn.querySelector('.rt-lbl'); const dnb = dn.getBoundingClientRect(), dli = dl.getBoundingClientRect(); const c = (a, bb) => [Math.round(Math.abs((a.top + a.bottom) / 2 - (bb.top + bb.bottom) / 2)), Math.round(Math.abs((a.left + a.right) / 2 - (bb.left + bb.right) / 2))]; return { reward: c(ri, rb), growth: c(gri, gb), start: c(si, sb2), done: c(dli, dnb) }; }")
         check(all(v[0] <= 2 and v[1] <= 2 for v in ctr.values()), '%s: 보상상점·성장기록·▶ 시작·완료 내용 가로·세로 정중앙' % tag, ctr)
         # 중앙 대형 토스트 (+ ↩ 취소)
@@ -1213,8 +1242,8 @@ with sync_playwright() as p:
     check(index_html.index('id="openFamilyCalBtn"') < index_html.index('id="dateStrip"') and ipad_html.index('id="openFamilyCalBtn"') < ipad_html.index('id="dateStrip"'),
           '달력 아이콘 버튼 #openFamilyCalBtn 이 날짜 3칸(#dateStrip) 바로 앞 (index·ipad)')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.7" in src,
-              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.7' % fname)
+        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.8" in src,
+              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.8' % fname)
         check(all(c in src for c in ["'mom', label: '엄마', color: '#E06B92'", "'dad', label: '아빠', color: '#4A80C4'", "'k1', label: '첫째', color: '#E59882'", "'k2', label: '둘째', color: '#62B094'", "'vac', label: '방학·휴일', color: '#D8B44B'"]),
               '%s: 필터 5종 라벨·컬러 (엄마 핑크 #E06B92 · 아빠 블루 #4A80C4 · 첫째 코랄 #E59882 · 둘째 민트 #62B094 · 방학·휴일 골드 #D8B44B)' % fname)
         kid_fn = src[src.index('function kidCardHTML'):src.index('function renderBoard')]
@@ -1232,16 +1261,16 @@ with sync_playwright() as p:
           '하율(🐰): 엄마·아빠와 같은 둥근 앞머리 헤어캡 + 아래로 처지는 물방울 양갈래·노란 리본(#F8CFC2) / 찬율(🐻): 바가지머리(#C9E8DC) 앞머리선 위로')
     check("'🐰': 'kid1'" in src_core and "'🐻': 'kid2'" in src_core and "avatar: '🐰'" in src_app and "avatar: '🐻'" in src_app,
           '저장 아바타 🐰/🐻 데이터는 그대로, 렌더링 매핑만 kid1/kid2 사람 얼굴로 연결')
-    check("const VERSION = 'v28'" in sw_txt, 'sw.js VERSION v28')
+    check("const VERSION = 'v29'" in sw_txt, 'sw.js VERSION v29')
 
     # 10-2) index 1024×678 (아이 모드) — 정렬 · 헤더 1줄 · 아빠 얼굴 아이콘 · 캘린더
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids')
     align_checks(page, 'index(아이 모드)')
     hk = page.evaluate(r"""() => { const h = document.querySelector('.kidcol[data-kid="k1"] .khead'); const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom, cy: b.y + b.height / 2 }; };
-      const av = r(h.querySelector('.kavatar')), name = r(h.querySelector('.kname')), pt = r(h.querySelector('.kpoints')), dn = r(h.querySelector('[data-kdone]')), md = r(h.querySelector('[data-kmode]'));
-      return { txt: h.innerText.replace(/\s+/g, ' ').trim(), oneRow: Math.abs(name.cy - pt.cy) <= 1.5 && Math.abs(pt.cy - dn.cy) <= 1.5 && Math.abs(dn.cy - md.cy) <= 1.5 && av.x < name.x && name.x < pt.x && pt.x < dn.x && dn.x < md.x, kage: h.querySelectorAll('.kage').length, kstats: h.querySelectorAll('.kstats').length, hh: h.getBoundingClientRect().height, age: JSON.parse(localStorage.getItem('fd_state_v1')).kids[0].age, nameW: name.r - name.x, cardW: document.querySelector('.kidcol[data-kid="k1"]').getBoundingClientRect().width }; }""")
-    check('첫째' in hk['txt'] and '0/4 완료' in hk['txt'] and '평일' in hk['txt'] and 'P' in hk['txt'] and hk['oneRow'] and hk['kage'] == 0 and hk['kstats'] == 0 and '8세' not in hk['txt'],
-          '아이 카드 헤더 1줄: [얼굴] 이름 · ⭐0 P · 0/4 완료 · [평일] · 나이(8세) 텍스트 없음', hk['txt'])
+      const av = r(h.querySelector('.kavatar')), name = r(h.querySelector('.kname')), pt = r(h.querySelector('.kpoints')), md = r(h.querySelector('[data-kmode]'));
+      return { txt: h.innerText.replace(/\s+/g, ' ').trim(), oneRow: Math.abs(name.cy - pt.cy) <= 1.5 && Math.abs(pt.cy - md.cy) <= 1.5 && av.x < name.x && name.x < pt.x && pt.x < md.x, kdone: h.querySelectorAll('.kdone,[data-kdone]').length, kage: h.querySelectorAll('.kage').length, kstats: h.querySelectorAll('.kstats').length, hh: h.getBoundingClientRect().height, age: JSON.parse(localStorage.getItem('fd_state_v1')).kids[0].age, nameW: name.r - name.x, mdR: md.r, hR: h.getBoundingClientRect().right, cardW: document.querySelector('.kidcol[data-kid="k1"]').getBoundingClientRect().width }; }""")
+    check('첫째' in hk['txt'] and '완료' not in hk['txt'] and '평일' in hk['txt'] and 'P' in hk['txt'] and hk['oneRow'] and hk['kdone'] == 0 and hk['kage'] == 0 and hk['kstats'] == 0 and '8세' not in hk['txt'] and hk['mdR'] <= hk['hR'] + 1,
+          '아이 카드 헤더 1줄: [얼굴] 이름 · ⭐ P · [평일] (3/4 완료 배지 제거) · 나이(8세) 텍스트 없음', hk['txt'])
     check(hk['age'] == '8세' and hk['hh'] <= 36, '나이 데이터(kid.age=8세) 보존 · 헤더 높이 %dpx (기존 2줄 40.8px → 1줄)' % round(hk['hh']), (hk['age'], round(hk['hh'])))
     kdays_h = page.evaluate("() => document.querySelector('.kidcol[data-kid=\"k1\"] .kdays').getBoundingClientRect().height")
     check(kdays_h > 325, '1줄 헤더로 확보한 세로 공간을 [버스] 일정·[별] 오늘의 미션에 배분 (kdays 높이 %.0fpx)' % kdays_h, round(kdays_h, 1))
@@ -1349,7 +1378,7 @@ with sync_playwright() as p:
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html', mode='kids')
     align_checks(page, 'ipad(아이 모드)')
     hki = page.evaluate(r"""() => { const h = document.querySelector('.kidcol[data-kid="k2"] .khead'); return { txt: h.innerText.replace(/\s+/g, ' ').trim(), kage: h.querySelectorAll('.kage').length, kstats: h.querySelectorAll('.kstats').length, hh: h.getBoundingClientRect().height, age: JSON.parse(localStorage.getItem('fd_state_v1')).kids[1].age }; }""")
-    check('둘째' in hki['txt'] and '0/4 완료' in hki['txt'] and '평일' in hki['txt'] and '29개월' not in hki['txt'] and hki['kage'] == 0 and hki['kstats'] == 0 and hki['hh'] <= 36 and hki['age'] == '29개월', 'ipad: 둘째 카드 헤더 1줄 · 29개월 표시 없음 · age 데이터 보존 · 헤더 %dpx' % round(hki['hh']), hki['txt'])
+    check('둘째' in hki['txt'] and '완료' not in hki['txt'] and '평일' in hki['txt'] and '29개월' not in hki['txt'] and hki['kage'] == 0 and hki['kstats'] == 0 and hki['hh'] <= 36 and hki['age'] == '29개월', 'ipad: 둘째 카드 헤더 1줄(3/4 완료 없음) · 29개월 표시 없음 · age 데이터 보존 · 헤더 %dpx' % round(hki['hh']), hki['txt'])
     dad_ici = page.evaluate(r"""() => { const e = document.querySelector('#dadPanel .dt-title .ti-dad'); if (!e) return null; return { c: e.querySelectorAll('circle').length, p: e.querySelectorAll('path').length, html: e.innerHTML.slice(0, 120) }; }""")
     check(dad_ici and dad_ici['c'] == 5 and dad_ici['p'] == 2 and '20.2' not in dad_ici['html'] and dad_ici['html'].count('fill="none"') == 1 and 'stroke-width="1.1"' not in dad_ici['html'], 'ipad: 아빠 사람 얼굴 아이콘 (몸통 없음 · 안경 없음 · 원 5 · path 2)', dad_ici)
     # 테스트 데이터 + 리로드
@@ -1403,9 +1432,9 @@ with sync_playwright() as p:
 
     # ================================================================ 11) V1.5.5 (sw v26) — 주간일정 통합 카드(응원배너 정렬) · 시계 숫자만 · 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 통일
     print('\n=== 11) V1.5.5 (sw v26): 주간일정 통합 둥근 카드(응원 배너와 한 쌍) · 시계 숫자만 · 평소 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 ===')
-    check("const VERSION = 'v28'" in sw_txt, 'sw.js VERSION v28')
+    check("const VERSION = 'v29'" in sw_txt, 'sw.js VERSION v29')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check("APP_VERSION = '1.5.7" in src, '%s: APP_VERSION 1.5.7' % fname)
+        check("APP_VERSION = '1.5.8" in src, '%s: APP_VERSION 1.5.8' % fname)
         check("sync.status === 'offline' || sync.status === 'error'" in src and "FD.icon('warn', 13)" in src,
               '%s: 동기화 배지 — 오프라인·오류일 때만 표시 (평소 정상 숨김) · 경고 아이콘' % fname)
     for tag, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
@@ -1509,7 +1538,7 @@ with sync_playwright() as p:
 
     # ================================================================ 12) V1.5.6 (sw v27) — 하율·찬율 얼굴 수정 · 달력 아이콘 정렬 · 아이콘-글자 세로 중심 줄맞춤
     print('\n=== 12) V1.5.6 (sw v27): 하율 앞머리+물방울 양갈래 · 찬율 바가지머리 위로 · 달력 아이콘 정렬 · 아이콘-글자 세로 중심 ===')
-    check("const VERSION = 'v28'" in sw_txt, 'sw.js VERSION v28')
+    check("const VERSION = 'v29'" in sw_txt, 'sw.js VERSION v29')
     v27_k1 = re.search(r"\n    kid1: '(.*?)',\n", src_core).group(1)
     v27_k2 = re.search(r"\n    kid2: '(.*?)',\n", src_core).group(1)
     check('M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z' in v27_k1 and 'cx="4.0" cy="17.8" rx="1.9" ry="2.9"' in v27_k1 and 'rotate(24 4.0 17.8)' in v27_k1 and 'rotate(-24 20.0 17.8)' in v27_k1 and 'cx="3.9"' not in v27_k1,
@@ -1649,16 +1678,16 @@ with sync_playwright() as p:
     zoom.save(os.path.join(OUT, 'v27_ipad_icons_zoom.png'))
     check(True, '스크린샷 v27_ipad_icons_zoom.png 저장 (헤더 달력 + 아빠·엄마 헤더 + 하율·찬율 얼굴 + 액션 버튼 + 주간일정 확대)')
 
-    # ================================================================ 13) V1.5.7 (sw v28) — 미션 버튼 확대(아이 손가락) · 글씨 키우기 · 복사/정의 팝업 차단
-    print('\n=== 13) V1.5.7 (sw v28): 미션 버튼 42px·간격 8px · 섹션 제목 통일 21px · 헤더 확대 · user-select/touch-callout 차단 ===')
-    check("const VERSION = 'v28'" in sw_txt, 'sw.js VERSION v28')
+    # ================================================================ 13) V1.5.8 (sw v29) — 미션 한 줄 슬림 · 아빠 밴드(달력·전체 보기) · 아이 헤더 21px 통일 · 포인트 알약 · 영어영상/토도원 O/X·분 · 활동 버튼 이름
+    print('\n=== 13) V1.5.8 (sw v29): 미션 한 줄 슬림(68×34·간격 7px) · 아빠 헤더 밴드 · 아이 헤더 21px 통일 · 포인트 알약 · O/X+분 · 이름 변경 · 달력 아이콘 가운데 ===')
+    check("const VERSION = 'v29'" in sw_txt, 'sw.js VERSION v29')
     for tag2, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
-        check('V1.5.7 (sw v28)' in css_txt and '-webkit-user-select: none' in css_txt and '-webkit-touch-callout: none' in css_txt and '-webkit-overflow-scrolling: touch' in css_txt,
-              '%s CSS: v28 복사/정의 차단(user-select/touch-callout) + 미션 목록 터치 스크롤' % tag2)
-    V28_JS = r"""() => {
+        check('V1.5.8 (sw v29)' in css_txt and '-webkit-user-select: none' in css_txt and '-webkit-touch-callout: none' in css_txt and '-webkit-overflow-scrolling: touch' in css_txt,
+              '%s CSS: v29 복사/정의 차단(user-select/touch-callout) + 미션 목록 터치 스크롤' % tag2)
+    V29_JS = r"""() => {
       const q = (s, r) => (r || document).querySelector(s);
       const qa = (s, r) => Array.from((r || document).querySelectorAll(s));
-      const R = e => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
+      const R = e => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom, cy: b.y + b.height / 2 }; };
       const fs = e => parseFloat(getComputedStyle(e).fontSize);
       const out = { docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth };
       out.kids = ['k1', 'k2'].map(id => {
@@ -1666,98 +1695,190 @@ with sync_playwright() as p:
         const card = R(col);
         const rl = q('.krout-sec .rlist', col);
         const rlcs = getComputedStyle(rl);
-        const row = q('.rt', col), st = q('.rt-start', row), dn = q('.rt-done', row);
-        const rows = qa('.rt', col).map(li => R(li).h);
+        const rows = qa('.rt', col);
+        const row = rows[0], st = q('.rt-start', row), dn = q('.rt-done', row), ph = q('.rt-phase', row), tm = q('.rt-time', row), ti = q('.rt-title', row);
+        const kh = q('.khead', col);
+        const acts = qa('.actgrid .actbtn', col).map(b => {
+          const hd = q('.act-head', b), sub = q('.act-sub', b), pts = q('.act-pts', b), title = q('.act-title', b), txt = q('.act-txt', b);
+          return { cls: b.className, h: R(b).h, w: R(b).w,
+            headOverflow: hd ? hd.scrollWidth - hd.clientWidth : 0, subOverflow: sub ? sub.scrollWidth - sub.clientWidth : 0, txtOverflow: txt.scrollWidth - txt.clientWidth,
+            title: title ? title.innerText.trim() : '', sub: sub ? sub.innerText.trim() : '', pts: pts ? pts.innerText.trim() : '', ptsOn: pts ? pts.className.indexOf(' on') >= 0 : false,
+            subH: sub ? R(sub).h : 0, subLines: sub ? Math.round(R(sub).h / (fs(sub) * 1.15)) : 0 };
+        });
         return {
-          cardB: card.b,
-          rowH: Math.round(R(row).h), rows: rows.map(h => Math.round(h)),
-          titleFS: fs(q('.rt-title', row)), timeFS: fs(q('.rt-time', row)), phaseFS: fs(q('.rt-phase', row)),
-          startW: Math.round(R(st).w), startH: Math.round(R(st).h), startFS: fs(st),
-          doneW: Math.round(R(dn).w), doneH: Math.round(R(dn).h), doneFS: fs(dn),
-          gap: Math.round(R(dn).x - R(st).r),
+          cardB: card.b, cardR: card.r,
+          rows: rows.map(r => Math.round(R(r).h)), rowH: Math.round(R(row).h),
+          timeFS: fs(tm), titleFS: fs(ti), phaseDisp: getComputedStyle(ph).display,
+          titles: rows.map(r => q('.rt-title', r).innerText.trim()),
+          trunc: rows.map(r => q('.rt-title', r).scrollWidth > q('.rt-title', r).clientWidth + 1),
+          startW: Math.round(R(st).w), startH: Math.round(R(st).h), startFS: fs(st), doneW: Math.round(R(dn).w), doneH: Math.round(R(dn).h), doneFS: fs(dn),
+          gap: +(R(dn).x - R(st).r).toFixed(2),
           startBg: getComputedStyle(st).backgroundColor, startBd: getComputedStyle(st).borderTopColor,
           doneBg: getComputedStyle(dn).backgroundColor, doneBd: getComputedStyle(dn).borderTopColor,
-          rlTop: Math.round(R(rl).y), rlH: Math.round(R(rl).h), rlClient: rl.clientHeight, rlScroll: rl.scrollHeight,
-          rlOverflow: rlcs.overflowY, rlTouch: rlcs.webkitOverflowScrolling || rlcs.overflowScrolling || '',
+          rlH: Math.round(R(rl).h), rlClient: rl.clientHeight, rlScroll: rl.scrollHeight, rlOverflow: rlcs.overflowY, rlTouch: rlcs.webkitOverflowScrolling || rlcs.overflowScrolling || '',
+          rowSingleLine: Math.abs((q('.rt-title', row) ? R(q('.rt-title', row)).cy : 0) - R(st).cy) <= 2 && Math.abs(R(tm).cy - R(st).cy) <= 2,
           actB: Math.round(R(q('.actgrid', col)).b), actH: Math.round(R(q('.actgrid', col)).h),
-          schFS: fs(q('.sch-row-t td', col)), schNFS: fs(q('.sch-row-n td', col)), h3FS: fs(q('.ksec-head h3', col)),
-          actTitleFS: fs(q('.actbtn .act-title', col)), actSubFS: fs(q('.actbtn .act-sub', col)),
+          acts: acts,
+          khead: R(kh), kdone: kh.querySelectorAll('.kdone,[data-kdone]').length,
+          knameFS: fs(q('.kname', col)), kpointsFS: fs(q('.kpoints', col)), kmodeFS: fs(q('.kmode', col)), kavatarW: Math.round(R(q('.kavatar', col)).w),
+          ktxt: kh.innerText.replace(/\s+/g, ' ').trim(),
+          kLastR: Math.max.apply(null, qa('.kname,.kpoints,.kmode,.kedit', col).filter(e => getComputedStyle(e).display !== 'none').map(e => R(e).r)),
+          knameR: R(q('.kname', col)).r, kpointsX: R(q('.kpoints', col)).x, kavatarR: R(q('.kavatar', col)).r,
+          h3FS: fs(q('.ksec-head h3', col)), schFS: fs(q('.sch-row-t td', col)), schNFS: fs(q('.sch-row-n td', col)),
         };
       });
-      const kidsName = q('.kidcol[data-kid="k1"] .kname');
-      out.titles = {
-        sup: q('.sup-title'), dt: q('.dt-title'), mt: q('.mt-title'), kn: kidsName,
-        supFS: fs(q('.sup-title')), dtFS: fs(q('.dt-title')), mtFS: fs(q('.mt-title')), knFS: fs(kidsName),
-        supTxt: q('.sup-title').innerText.trim(), dtTxt: q('.dt-title').innerText.trim(), mtTxt: q('.mt-title').innerText.trim(), knTxt: kidsName.innerText.trim(),
-        supH: Math.round(R(q('.sup-head')).h), supW: Math.round(R(q('.sup-title')).w), supHeadW: Math.round(R(q('.sup-head')).w),
+      const band = (root) => {
+        const h = q(root); if (!h) return null;
+        const kids = qa('h3, button, .mt-sum, .dt-sum', h).map(c => ({ cls: c.className, tag: c.tagName, ...R(c), fs: fs(c), disp: getComputedStyle(c).display, bg: getComputedStyle(c).backgroundColor, color: getComputedStyle(c).color, txt: (c.innerText || '').trim() }));
+        return { head: R(h), h, bg: getComputedStyle(h).backgroundColor, kids: kids };
       };
+      out.bands = { mom: band('#momTodayPanel .mt-head'), dad: band('#dadPanel .dt-head') };
+      out.dadAllVis = (() => { const b = q('#dadPanel [data-dt-all]'); return !!b && b.getBoundingClientRect().width > 0; })();
+      out.dadCalVis = (() => { const b = q('#openDadCalBtn'); return !!b && b.getBoundingClientRect().width > 0; })();
+      out.dadAddDisp = (() => { const b = q('#dadPanel .dt-add'); return b ? getComputedStyle(b).display : null; })();
+      out.cals = ['#openFamilyCalBtn', '#openMomCalBtn', '#openDadCalBtn'].map(s => {
+        const b = q(s); if (!b) return { s: s, miss: true };
+        const i = b.querySelector('svg'); if (!i) return { s: s, noSvg: true };
+        const rb = b.getBoundingClientRect(), ri = i.getBoundingClientRect();
+        return { s: s, bw: Math.round(rb.width), bh: Math.round(rb.height), iw: Math.round(ri.width), ih: Math.round(ri.height),
+          dx: +((ri.x + ri.width / 2) - (rb.x + rb.width / 2)).toFixed(2), dy: +((ri.y + ri.height / 2) - (rb.y + rb.height / 2)).toFixed(2),
+          svgDisp: getComputedStyle(i).display, btnDisp: getComputedStyle(b).display, pad: getComputedStyle(b).paddingTop };
+      });
       const cs1 = getComputedStyle(q('.rt')); const cs2 = getComputedStyle(q('.rt-start')); const cs3 = getComputedStyle(q('.actbtn'));
       out.usel = [cs1.userSelect || cs1.webkitUserSelect, cs2.userSelect || cs2.webkitUserSelect, cs3.userSelect || cs3.webkitUserSelect];
-      out.cb = { labelTxt: q('#calloutBar .cb-label').innerText.trim(), mail: qa('#calloutBar .cb-label .ti-mail').length, txt: q('#calloutText').innerText.trim() };
-      out.hd = { mcMonth: fs(q('.mc-month')), mcD: fs(q('.mc-d')), mcK: fs(q('.mc-k')), wTemp: fs(q('.w-temp')), wDesc: fs(q('.w-desc')), hm: fs(q('#clockHM')), sec: fs(q('#clockSec')), ampm: parseFloat(getComputedStyle(q('#clockPm')).fontSize) };
       return out;
     }"""
+    V29_TITLES = [['기상 및 세수', '숙제', '저녁 먹기', '독서'], ['기상 및 세수', '책 읽어주기', '점심 먹기', '그림책 보기']]
     for file in ['index.html', 'ipad.html']:
         tag = 'index' if file == 'index.html' else 'ipad'
         ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file, mode='kids', device_scale_factor=2)
-        v = page.evaluate(V28_JS)
-        check(v['docH'] == 678 and v['docW'] == 1024, '%s v28 1024×678: docH=678 · docW=1024 (스크롤 0)' % tag, (v['docH'], v['docW']))
-        okb = all(k['startH'] >= 40 and k['doneH'] >= 40 and k['startH'] <= 46 and k['doneH'] <= 46 and k['startW'] >= 100 and k['doneW'] >= 100 and k['gap'] >= 8
-                  and k['startFS'] >= 13.5 and k['doneFS'] >= 13.5 for k in v['kids'])
-        check(okb, '%s v28: [▶ 시작]·[완료] 큰 버튼 — 높이 40~46px · 폭 100px+ · 간격 8px+ · 글자 13.5px+ (아이 손가락)' % tag,
-              [(k['startW'], k['startH'], k['doneW'], k['doneH'], k['gap'], k['startFS']) for k in v['kids']])
+        v = page.evaluate(V29_JS)
+        check(v['docH'] == 678 and v['docW'] == 1024, '%s v29 1024×678: docH=678 · docW=1024 (스크롤 0)' % tag, (v['docH'], v['docW']))
+        okslim = all(44 <= k['rowH'] <= 48 and k['rowSingleLine'] and k['phaseDisp'] == 'none' and 12.5 <= k['timeFS'] <= 13.5 and 15 <= k['titleFS'] <= 16.5
+                     and all(w == 66 or (66 <= w <= 74) for w in [k['startW'], k['doneW']]) and 34 <= k['startH'] <= 36 and 34 <= k['doneH'] <= 36
+                     and k['startFS'] == 13 and k['doneFS'] == 13 and 6 <= k['gap'] <= 8 for k in v['kids'])
+        check(okslim, '%s v29: 미션 한 줄 슬림 — 행 46px · 제목 15.5px · 시간 13px · [▶ 시작]·[완료] 68×34 · 간격 7px · 글자 13px (기존 2줄 71px·143×42 에서 슬림)' % tag,
+              [(k['rowH'], k['titleFS'], k['timeFS'], k['startW'], k['startH'], k['doneW'], k['doneH'], k['gap'], k['startFS']) for k in v['kids']])
+        okt = all(not any(k['trunc']) and k['titles'] == V29_TITLES[i] for i, k in enumerate(v['kids']))
+        check(okt, '%s v29: 미션 제목 4개 모두 잘림·줄바꿈 없음 (기상 및 세수 · 책 읽어주기 · 그림책 보기 …)' % tag, [k['titles'] for k in v['kids']])
         okd = all(k['startBg'] != k['doneBg'] and k['startBd'] != k['doneBd'] for k in v['kids'])
-        check(okd, '%s v28: 시작(흰 바탕+딥그린 테두리) ↔ 완료(아이 색 꽉 찬 버튼) 색·테두리 대비로 구분' % tag,
-              [(k['startBg'], k['startBd'], k['doneBg'], k['doneBd']) for k in v['kids']])
-        okrow = all(k['rowH'] >= 64 and k['titleFS'] >= 16.5 and k['timeFS'] >= 15 and k['h3FS'] >= 18 and k['schFS'] >= 14 and k['schNFS'] >= 14 for k in v['kids'])
-        check(okrow, '%s v28: 미션 행 높이 64px+ · 제목 18px · 시간 16px · 섹션 제목 19px · 일정 시간표 15px (1.3~1.5×)' % tag,
-              [(k['rowH'], k['titleFS'], k['timeFS'], k['h3FS'], k['schFS']) for k in v['kids']])
-        oksc = all(k['rlScroll'] > k['rlClient'] and k['rlOverflow'] == 'auto' for k in v['kids'])
-        check(oksc, '%s v28: 오늘의 미션 목록은 카드 안에서 세로 스크롤 (overflow-y:auto + CSS -webkit-overflow-scrolling:touch)' % tag,
-              [(k['rlClient'], k['rlScroll'], k['rlOverflow']) for k in v['kids']])
-        okvis = all(k['rlH'] >= 3 * 64 and k['actB'] <= k['cardB'] and k['actB'] == v['kids'][0]['actB'] for k in v['kids'])
-        check(okvis, '%s v28: 목록 높이로 미션 3줄 이상 보이고 하단 3×2 버튼은 카드 아래 끝에 고정 (잘림·겹침 0)' % tag,
-              [(k['rlTop'], k['rlH'], k['actB'], k['cardB']) for k in v['kids']])
-        oktitle = abs(v['titles']['supFS'] - v['titles']['knFS']) < 0.1 and abs(v['titles']['dtFS'] - v['titles']['knFS']) < 0.1 and abs(v['titles']['mtFS'] - v['titles']['knFS']) < 0.1 and v['titles']['knFS'] >= 20
-        check(oktitle and v['titles']['supTxt'] == '복장&준비물' and v['titles']['dtTxt'] == '아빠' and v['titles']['mtTxt'] == '엄마',
-              '%s v28: 5개 섹션 제목 통일 — %s · %s · %s · %s(%s) 같은 21px' % (tag, v['titles']['supTxt'], v['titles']['dtTxt'], v['titles']['mtTxt'], v['titles']['knTxt'], v['titles']['knFS']),
-              [v['titles']['supFS'], v['titles']['dtFS'], v['titles']['mtFS'], v['titles']['knFS']])
-        check(v['titles']['supW'] <= v['titles']['supHeadW'] - 40, '%s v28: 복장&준비물 제목 한 줄로 꽉 안 넘침 (제목 %.0fpx ≤ 헤더 %.0fpx)' % (tag, v['titles']['supW'], v['titles']['supHeadW']), v['titles']['supHeadW'])
-        check(all(u == 'none' for u in v['usel']), '%s v28: 미션 행·버튼·액션 버튼 user-select:none (길게 눌러도 복사/정의 안 뜸)' % tag, v['usel'])
-        check(v['cb']['labelTxt'] == '' and v['cb']['mail'] == 1 and '오늘도 우리 가족 화이팅' in v['cb']['txt'], '%s v28: 배너 라벨은 편지 아이콘만 (글자 제거) · 응원 문구 유지' % tag, v['cb'])
-        okh = v['hd']['mcMonth'] >= 15 and v['hd']['mcD'] >= 13 and v['hd']['wTemp'] >= 23 and v['hd']['wDesc'] >= 12.5 and v['hd']['hm'] >= 38 and v['hd']['sec'] >= 13.5 and abs(v['hd']['mcMonth'] - v['hd']['ampm']) < 0.6
-        check(okh, '%s v28: 헤더 날짜·날씨·시계 확대 (12월 %.0f · 날짜 %.1f · 기온 %.0f · 시계 %.0f · 오전/오후 %.0f)' % (tag, v['hd']['mcMonth'], v['hd']['mcD'], v['hd']['wTemp'], v['hd']['hm'], v['hd']['ampm']), v['hd'])
-        # 미션 제목 글씨를 눌러도 시작/완료가 실행되지 않음 (명시적 버튼만 동작)
+        check(okd, '%s v29: 시작(흰 바탕+딥그린 테두리) ↔ 완료(아이 색 꽉 찬 버튼) 대비 유지' % tag, [(k['startBg'], k['startBd'], k['doneBg'], k['doneBd']) for k in v['kids']])
+        okvis = all(k['rlScroll'] <= k['rlClient'] + 1 and k['rowH'] * 4 <= k['rlH'] and k['actB'] <= k['cardB'] for k in v['kids'])
+        check(okvis, '%s v29: 슬림해진 4줄 미션이 스크롤 없이 다 보이고 하단 3×2 버튼은 카드 아래 고정 (잘림 0)' % tag,
+              [(k['rlH'], k['rlScroll'], k['rlClient'], k['actB'], k['cardB']) for k in v['kids']])
+        okscroll = all(k['rlOverflow'] == 'auto' for k in v['kids'])
+        check(okscroll, '%s v29: 미션이 4개 넘으면 카드 안 세로 스크롤 (overflow-y:auto + -webkit-overflow-scrolling:touch)' % tag, [(k['rlOverflow'], k['rlTouch']) for k in v['kids']])
+        okkh = all(k['knameFS'] == 21 and k['kpointsFS'] == 21 and k['kmodeFS'] == 21 and k['kdone'] == 0 and '완료' not in k['ktxt'] and k['kavatarW'] == 36
+                   and k['kLastR'] <= k['cardR'] + 1 and k['kpointsX'] >= k['knameR'] and k['khead']['h'] <= 36 for k in v['kids'])
+        check(okkh, '%s v29: 아이 카드 헤더 21px 통일 — 이름 · ⭐ P · [평일] 모두 21px · 3/4 완료 배지 제거 · 한 줄 안 넘침' % tag,
+              [(k['ktxt'], k['knameFS'], k['kpointsFS'], k['kmodeFS'], k['khead']['h'], round(k['kLastR'] - k['cardR'], 1)) for k in v['kids']])
+        # 활동 버튼 4개 알약 · 부제 · 넘침 없음 · 높이 통일
+        okacts = all(all(a['headOverflow'] <= 0 and a['subOverflow'] <= 0 and a['txtOverflow'] <= 0 and a['subLines'] <= 1 for a in k['acts']) for k in v['kids'])
+        check(okacts, '%s v29: 활동 버튼 6개 모두 줄바꿈·넘침 0 (제목줄 + 부제 1줄)' % tag, [[(a['cls'].split()[-1], a['headOverflow'], a['subOverflow']) for a in k['acts']] for k in v['kids'][:1]])
+        eqh = [round(a['h'], 1) for a in v['kids'][0]['acts']]; eqh2 = [round(a['h'], 1) for a in v['kids'][1]['acts']]
+        check(max(eqh) - min(eqh) <= 1 and max(eqh2) - min(eqh2) <= 1 and abs(eqh[0] - eqh2[0]) <= 1, '%s v29: 둘째 포함 활동 버튼 6개 높이 동일 (3×2 그리드 반듯)' % tag, (eqh, eqh2))
+        p1 = v['kids'][0]['acts']; p2 = v['kids'][1]['acts']
+        check(p1[0]['title'] == '한글책' and p1[1]['title'] == '영어책' and p1[2]['title'] == 'AR' and p1[3]['title'] == '1프로연산' and p1[0]['sub'] == '오늘 0권 (권당 +1P)' and p1[1]['sub'] == '오늘 0권 (권당 +1P)' and p1[2]['sub'] == '오늘 0개 (권당 +1P)' and p1[3]['sub'] == '오늘 0개 (클리어 +5P)',
+              '%s v29: 첫째 점수 버튼 4개 부제 통일 — 오늘 0권 (권당 +1P) · 오늘 0개 (권당 +1P) · 오늘 0개 (클리어 +5P)' % tag, [(a['title'], a['sub']) for a in p1[:4]])
+        check(all(p1[i]['pts'] == '+0P' and (not p1[i]['ptsOn']) for i in range(4)) and p2[2]['title'] == '영어영상' and p2[3]['title'] == '토도원' and p2[2]['sub'] == '오늘 총 0분' and p2[3]['sub'] == '오늘 총 0분' and p2[2]['pts'] == 'X' and p2[3]['pts'] == 'X' and not p2[2]['ptsOn'] and not p2[3]['ptsOn'],
+              '%s v29: 점수 0이면 +0P 회색 알약 · 둘째 영어영상/토도원 X 알약 + 오늘 총 0분 (2줄 리듬 통일)' % tag, [(a['title'], a['pts'], a['sub']) for a in p1[:4] + p2[2:4]])
+        # 아빠 헤더 밴드 = 엄마 밴드 미러 (달력 알약 + 전체 보기)
+        dm = v['bands']['mom']; dd = v['bands']['dad']
+        mc = [c['cls'].split()[0] for c in dm['kids'] if c['disp'] != 'none']; dc = [c['cls'].split()[0] for c in dd['kids'] if c['disp'] != 'none']
+        check(dc == ['dt-title', 'dt-cal', 'dt-sum', 'dt-all'] and mc[0] == 'mt-title' and mc[1] == 'mt-cal' and mc[-1] == 'mt-all',
+              '%s v29: 아빠 헤더 밴드 구성 = 엄마 밴드 미러 [아빠][달력][2개] … [전체 보기] (아이 모드에서 편집 숨김)' % tag, (mc, dc))
+        check(v['dadCalVis'] and v['dadAllVis'] and v['dadAddDisp'] == 'none', '%s v29: 아이 모드에서도 아빠 달력 아이콘(#openDadCalBtn)·전체 보기 보이고 편집은 숨김' % tag, (v['dadCalVis'], v['dadAllVis'], v['dadAddDisp']))
+        cm = dm['kids']; cd = dd['kids']
+        mt = cm[0]; dc_t = cd[0]; mcal = [c for c in cm if 'mt-cal' in c['cls']][0]; dcal = [c for c in cd if 'dt-cal' in c['cls']][0]
+        msum = [c for c in cm if 'mt-sum' in c['cls']][0]; dsum = [c for c in cd if 'dt-sum' in c['cls']][0]
+        mall = [c for c in cm if 'mt-all' in c['cls']][0]; dall = [c for c in cd if 'dt-all' in c['cls']][0]
+        same = (abs(dm['head']['h'] - dd['head']['h']) <= 0.5 and abs(dm['head']['w'] - dd['head']['w']) <= 0.5 and abs(mt['fs'] - dc_t['fs']) <= 0.1 and mt['fs'] == 21
+                and abs(mcal['w'] - dcal['w']) <= 0.5 and abs(mcal['h'] - dcal['h']) <= 0.5 and abs(mcal['x'] - dcal['x']) <= 8 and abs(mcal['w'] - dcal['w']) <= 1
+                and abs(mcal['h'] - dcal['h']) <= 1 and abs((mcal['x'] - mt['r']) - (dcal['x'] - dc_t['r'])) <= 1
+                and abs(msum['fs'] - dsum['fs']) <= 0.1 and abs(mall['fs'] - dall['fs']) <= 0.1 and abs(mall['w'] - dall['w']) <= 2 and abs(mall['h'] - dall['h']) <= 0.5
+                and abs(mall['r'] - dall['r']) <= 1 and abs(mall['x'] - dall['x']) <= 2 and dd['bg'] != dm['bg'])
+        check(same, '%s v29: 아빠 밴드 = 엄마 밴드와 같은 배치·크기 (헤더 36px · 제목 21px · 달력 22×22 · 합계 11px · 전체 보기 11px 같은 자리) — 색만 블루' % tag,
+              dict(mh=round(dm['head']['h'], 1), dh=round(dd['head']['h'], 1), mtfs=mt['fs'], dtfs=dc_t['fs'], mcal=(round(mcal['x'], 1), mcal['w'], mcal['h']), dcal=(round(dcal['x'], 1), dcal['w'], dcal['h']), mallx=round(mall['x'], 1), dallx=round(dall['x'], 1), dbg=dd['bg'], mbg=dm['bg']))
+        okc = all(c.get('dx') is not None and abs(c['dx']) <= 0.5 and abs(c['dy']) <= 0.5 and c['svgDisp'] == 'block' and c['pad'] == '0px' for c in v['cals'])
+        check(okc, '%s v29: 캘린더 아이콘 3곳(상단 가족 · 엄마 · 아빠) SVG가 버튼 정중앙에 (dx·dy ≤ 0.5px · display block · padding 0)' % tag, v['cals'])
+        check(all(u == 'none' for u in v['usel']), '%s v29: 미션 행·버튼·액션 버튼 user-select:none (길게 눌러도 복사/정의 안 뜸)' % tag, v['usel'])
+        # >4 미션일 때 카드 안 스크롤 동작 (DOM 에 5번째 줄 임시 추가)
+        sc5 = page.evaluate("() => { const rl = document.querySelector('.kidcol[data-kid=\"k1\"] .rlist'); const first = rl.querySelector('.rt'); const c = first.cloneNode(true); c.setAttribute('data-rid', 'tmp5'); rl.appendChild(c); rl.scrollTop = 999; const r = { scrollH: rl.scrollHeight, clientH: rl.clientHeight, top: rl.scrollTop }; c.parentNode.removeChild(c); rl.scrollTop = 0; return r; }")
+        check(sc5['scrollH'] > sc5['clientH'] and sc5['top'] > 0, '%s v29: 미션이 5개 이상이면 카드 안에서 부드럽게 스크롤 (scrollTop > 0)' % tag, sc5)
+        # 아빠 달력 → [아빠]만 체크
+        page.locator('#openDadCalBtn').click(); page.wait_for_timeout(350)
+        fcal = page.evaluate("() => { const m = document.querySelector('#familyCalendarModal'); const on = Array.from(document.querySelectorAll('#fcalChips .fcal-chip.on')).map(b => b.dataset.fcalCat); const off = Array.from(document.querySelectorAll('#fcalChips .fcal-chip:not(.on)')).map(b => b.dataset.fcalCat); const rows = Array.from(document.querySelectorAll('#fcalDetail .fcal-row')).map(r => r.dataset.fcalRowcat); const txt = document.querySelector('#fcalDetail').innerText; return { open: m && !m.hidden, on: on, off: off, rows: rows, txt: txt.replace(/\\s+/g, ' ').slice(0, 160) }; }")
+        check(fcal['open'] and fcal['on'] == ['dad'] and len(fcal['off']) == 4 and all(r == 'dad' for r in fcal['rows']) and len(fcal['rows']) == 2 and '출근' in fcal['txt'] and '귀가' in fcal['txt'],
+              '%s v29: 아빠 달력 아이콘(#openDadCalBtn) → 월간 캘린더가 [아빠]만 체크된 상태로 열림 (다른 4개 해제 · 점·일정 모두 아빠만)' % tag, fcal)
+        page.keyboard.press('Escape'); page.wait_for_timeout(200)
+        # 아빠 전체 보기 모달
+        page.locator('#dadPanel [data-dt-all]').click(); page.wait_for_timeout(350)
+        dallm = page.evaluate("() => { const m = document.querySelector('#dadChecklistModal'); if (!m) return null; const rows = Array.from(m.querySelectorAll('.ml-row')).map(r => r.innerText.replace(/\\s+/g, ' ').trim()); const head = m.querySelector('.dadlist-head'); return { open: !m.hidden, rows: rows, txt: m.innerText.replace(/\\s+/g, ' ').trim(), bg: head ? getComputedStyle(head).backgroundColor : '', kids: m.className.indexOf('kids-mode') >= 0, addDisp: getComputedStyle(m.querySelector('.ml-add')).display, sum: (document.querySelector('#dadListSum') || {}).innerText }; }")
+        check(dallm and dallm['open'] and len(dallm['rows']) == 2 and any('출근' in r and '07:40' in r for r in dallm['rows']) and any('귀가' in r and '18:30' in r for r in dallm['rows'])
+              and '아빠 일정' in dallm['txt'] and '등원 준비' not in dallm['txt'] and '첫째' not in dallm['txt'] and '엄마' not in dallm['txt'].replace('아빠 일정', '') and dallm['kids'] and dallm['addDisp'] == 'none' and dallm['bg'] == 'rgb(223, 236, 255)',
+              '%s v29: 아빠 [전체 보기] → 아빠 일정 전용 모달 (아빠 항목만 2개 · 파란 헤더 #DFECFF · 아이 모드에서 편집 숨김)' % tag, dallm)
+        if file == 'ipad.html':
+            page.screenshot(path=os.path.join(OUT, 'v29_ipad_dad_all_modal.png'))
+        page.locator('#dadListClose').click(); page.wait_for_timeout(200)
+        check(not visible(page, '#dadChecklistModal'), '%s v29: 아빠 일정 전체 보기 모달 닫기' % tag)
+        # 제목·시간 글씨 클릭은 무동작 (버튼만 동작)
         before = page.evaluate("() => JSON.stringify({ r: JSON.parse(localStorage.getItem('fd_state_v1') || '{}').running || {}, p: (JSON.parse(localStorage.getItem('fd_state_v1') || '{}').kids || [{}])[0].points })")
         page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-title').click(); page.wait_for_timeout(200)
         page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-time').click(); page.wait_for_timeout(200)
         after = page.evaluate("() => JSON.stringify({ r: JSON.parse(localStorage.getItem('fd_state_v1') || '{}').running || {}, p: (JSON.parse(localStorage.getItem('fd_state_v1') || '{}').kids || [{}])[0].points })")
-        check(before == after, '%s v28: 제목·시간 글씨를 눌러도 시작/완료가 실행되지 않음 (버튼만 동작)' % tag, (before, after))
+        check(before == after, '%s v29: 제목·시간 글씨를 눌러도 시작/완료가 실행되지 않음 (버튼만 동작)' % tag, (before, after))
         if file == 'ipad.html':
-            page.evaluate("() => { const rl = document.querySelector('.kidcol[data-kid=\"k1\"] .rlist'); rl.scrollTop = 0; }")
-            page.wait_for_timeout(120)
-            page.screenshot(path=os.path.join(OUT, 'v28_ipad_kid_mode_678.png'))
-            check(True, '스크린샷 v28_ipad_kid_mode_678.png 저장 (1024×678 · 아이 모드 · 큰 버튼/글씨)')
-        # 엄마 모드에서 메모 모달 → 입력칸은 선택 가능 (복사/붙여넣기 가능)
+            page.screenshot(path=os.path.join(OUT, 'v29_ipad_kid_mode_678.png'))
+            check(True, '스크린샷 v29_ipad_kid_mode_678.png 저장 (1024×678 · 아이 모드 · 슬림 미션 · 21px 헤더 · 포인트 알약)')
+        # 아이 모드: 활동 버튼 이름 편집 UI 없음 (부모 설정 숨김)
+        check(not visible(page, '#btnSettings') and page.locator('#settingsBody [data-act-label]').count() == 0, '%s v29: 아이 모드 — 활동 버튼 이름 편집 UI 숨김 (부모 설정 열 수 없음)' % tag)
+        # 입력칸은 선택 가능 (복사/붙여넣기)
         page.click('#btnMomMode'); page.wait_for_timeout(300)
         page.click('#calloutBar'); page.wait_for_timeout(250)
         insel = page.evaluate("() => { const i = document.querySelector('#cheerInput'); const c = getComputedStyle(i); return { tag: i ? i.tagName : null, us: c.userSelect || c.webkitUserSelect, modal: !document.querySelector('#cheerModal').hidden }; }")
-        check(insel['tag'] == 'TEXTAREA' and insel['us'] == 'text' and insel['modal'], '%s v28: 입력칸(textarea)은 user-select:text 유지 (입력·선택 가능)' % tag, insel)
+        check(insel['tag'] == 'TEXTAREA' and insel['us'] == 'text' and insel['modal'], '%s v29: 입력칸(textarea)은 user-select:text 유지 (입력·선택 가능)' % tag, insel)
         page.keyboard.press('Escape'); page.wait_for_timeout(150)
-        # 스크롤 → 4번째 미션 확인 가능
-        scr = page.evaluate("() => { const rl = document.querySelector('.kidcol[data-kid=\"k1\"] .rlist'); rl.scrollTop = 0; const top0 = rl.scrollTop; rl.scrollTop = 999; const r = rl.getBoundingClientRect(); const last = rl.querySelectorAll('.rt'); const lb = last[last.length - 1].getBoundingClientRect(); return { top0: top0, top: rl.scrollTop, lastB: lb.bottom, rlB: r.bottom, vis: lb.bottom <= r.bottom + 1 }; }")
-        check(scr['top'] > 0 and scr['vis'], '%s v28: 미션 목록 스크롤하면 마지막(4번째) 미션까지 보임' % tag, scr)
+        # 엄마 모드: 아빠 밴드에 편집까지 (엄마 밴드와 같은 순서)
+        momBand = page.evaluate("() => { const h = document.querySelector('#dadPanel .dt-head'); const vis = Array.from(h.children).filter(c => getComputedStyle(c).display !== 'none').map(c => ({ cls: c.className.split(' ')[0], txt: (c.innerText || '').trim(), w: Math.round(c.getBoundingClientRect().width), h: Math.round(c.getBoundingClientRect().height), x: Math.round(c.getBoundingClientRect().x) })); const mh = document.querySelector('#momTodayPanel .mt-head'); const mv = Array.from(mh.children).filter(c => getComputedStyle(c).display !== 'none').map(c => ({ cls: c.className.split(' ')[0], w: Math.round(c.getBoundingClientRect().width), h: Math.round(c.getBoundingClientRect().height), x: Math.round(c.getBoundingClientRect().x) })); return { dad: vis, mom: mv }; }")
+        dcl = [c['cls'] for c in momBand['dad']]; mcl = [c['cls'] for c in momBand['mom']]
+        check(dcl == ['dt-title', 'dt-cal', 'dt-sum', 'dt-add', 'dt-all'] and mcl == ['mt-title', 'mt-cal', 'mt-sum', 'mt-add', 'mt-all'] and abs(momBand['dad'][3]['h'] - momBand['mom'][3]['h']) <= 0.5 and abs(momBand['dad'][4]['x'] - momBand['mom'][4]['x']) <= 1 and abs(momBand['dad'][3]['h'] - 21) <= 1,
+              '%s v29: 엄마 모드 아빠 밴드 = [아빠][달력][2개][편집][전체 보기] — 엄마 밴드와 같은 순서·버튼 높이·전체 보기 자리' % tag, momBand)
+        # 엄마 모드: 활동 버튼 이름 변경 (부모 설정 > 아이 탭)
+        page.click('#btnSettings'); page.wait_for_timeout(450)
+        lab0 = page.evaluate("() => ({ open: !document.querySelector('#settingsModal').hidden, n: document.querySelectorAll('#settingsBody [data-act-label]').length, vals: Array.from(document.querySelectorAll('#settingsBody [data-act-label]')).map(i => i.dataset.actLabel + '=' + i.value) })")
+        check(lab0['open'] and lab0['n'] == 6 and lab0['vals'] == ['ko=한글책', 'en=영어책', 'ar=AR', 'calc=1프로연산', 'video=영어영상', 'todo=토도원'], '%s v29: 부모 설정 > 아이 탭에 활동 버튼 이름 6개 입력칸 (기본값 한글책·영어책·AR·1프로연산·영어영상·토도원)' % tag, lab0)
+        page.locator('#settingsBody [data-act-label="ar"]').fill('영어낭독'); page.wait_for_timeout(300)
+        lab1 = page.evaluate("() => ({ title: document.querySelector('.kidcol[data-kid=\"k1\"] .act-ar .act-title').innerText.trim(), st: JSON.parse(localStorage.getItem('fd_state_v1')).kids[0].actLabels })")
+        check(lab1['title'] == '영어낭독' and lab1['st'] and lab1['st'].get('ar') == '영어낭독', '%s v29: 활동 버튼 이름 변경(AR → 영어낭독) → 보드 버튼·kid.actLabels 저장' % tag, lab1)
+        if file == 'ipad.html':
+            page.screenshot(path=os.path.join(OUT, 'v29_ipad_act_labels_settings.png'))
+        page.locator('#settingsBody [data-act-label-reset]').click(); page.wait_for_timeout(300)
+        lab2 = page.evaluate("() => ({ title: document.querySelector('.kidcol[data-kid=\"k1\"] .act-ar .act-title').innerText.trim(), st: JSON.parse(localStorage.getItem('fd_state_v1')).kids[0].actLabels })")
+        check(lab2['title'] == 'AR' and (not lab2['st'] or len(lab2['st']) == 0), '%s v29: [기본 이름으로] → AR 복원 · actLabels 비움' % tag, lab2)
+        page.keyboard.press('Escape'); page.wait_for_timeout(150)
+        # 엄마 모드: 완료 미션 [↩ 취소] 68×34 · 완료 버튼 딥그린 ✓ 완료
+        r0 = page.locator('.kidcol[data-kid="k1"] .rt').nth(0)
+        r0.locator('.rt-start').click(); page.wait_for_timeout(150)
+        r0.locator('.rt-done').click(); page.wait_for_timeout(300)
+        dninfo = page.evaluate("() => { const li = document.querySelector('.kidcol[data-kid=\"k1\"] .rt.done'); const u = li.querySelector('.rt-undo'); const d = li.querySelector('.rt-done'); const s = li.querySelector('.rt-start'); const rb = u.getBoundingClientRect(), db = d.getBoundingClientRect(), sb = s.getBoundingClientRect(); const uc = getComputedStyle(u), dc = getComputedStyle(d), sc = getComputedStyle(s); return { undoDisp: uc.display, undoW: Math.round(rb.width), undoH: Math.round(rb.height), undoFS: parseFloat(uc.fontSize), doneTxt: d.innerText.trim(), doneBg: dc.backgroundColor, startDisp: sc.display, gap: Math.round(db.left - rb.right) }; }")
+        check(dninfo['undoDisp'] != 'none' and 66 <= dninfo['undoW'] <= 74 and 34 <= dninfo['undoH'] <= 36 and dninfo['undoFS'] == 13 and '✓ 완료' in dninfo['doneTxt'] and dninfo['doneBg'] == 'rgb(30, 61, 46)' and dninfo['startDisp'] == 'none' and 6 <= dninfo['gap'] <= 8,
+              '%s v29: 엄마 모드 완료 미션 → [↩ 취소] 68×34 · [✓ 완료] 딥그린 · 간격 7px (시작 숨김)' % tag, dninfo)
+        if file == 'ipad.html':
+            page.wait_for_timeout(3200)   # 완료 토스트가 사라진 뒤 ↩ 취소·✓ 완료 가 잘 보이게
+            page.screenshot(path=os.path.join(OUT, 'v29_ipad_done_undo_mom.png'))
+            check(True, '스크린샷 v29_ipad_done_undo_mom.png 저장 (1024×678 · 엄마 모드 · ↩ 취소 · ✓ 완료)')
         ctx.close()
-    # 엄마 모드(3컬럼) + 폰 390 스크린샷
+    # 엄마 모드 3컬럼 스크린샷
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'ipad.html', mode='mom', device_scale_factor=2)
-    page.screenshot(path=os.path.join(OUT, 'v28_ipad_3col_678.png'))
-    check(True, '스크린샷 v28_ipad_3col_678.png 저장 (1024×678 · 엄마 모드 3컬럼)')
+    page.screenshot(path=os.path.join(OUT, 'v29_ipad_3col_678.png'))
+    check(True, '스크린샷 v29_ipad_3col_678.png 저장 (1024×678 · 엄마 모드 3컬럼)')
     ctx.close()
+    # 폰 390
     ctx, page = new_page(browser, 390, 844, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids', device_scale_factor=2, is_mobile=True, has_touch=True)
-    ph = page.evaluate("() => { const d = document.documentElement; const st = document.querySelector('.kidcol[data-kid=\"k1\"] .rt-start').getBoundingClientRect(); const dn = document.querySelector('.kidcol[data-kid=\"k1\"] .rt-done').getBoundingClientRect(); const rl = document.querySelector('.kidcol[data-kid=\"k1\"] .rlist'); return { docW: d.scrollWidth, sh: Math.round(st.height), sw: Math.round(st.width), dh: Math.round(dn.height), gap: Math.round(dn.left - st.right), rlOverflow: getComputedStyle(rl).overflowY }; }")
-    check(ph['docW'] == 390 and ph['sh'] >= 40 and ph['sw'] >= 90 and ph['dh'] >= 40 and ph['gap'] >= 8, '폰 390 v28: 가로 넘침 0 · 시작/완료 버튼 40px+ · 간격 8px+ · 목록은 페이지 스크롤', ph)
-    page.screenshot(path=os.path.join(OUT, 'v28_phone_390.png'))
-    check(True, '스크린샷 v28_phone_390.png 저장')
+    ph = page.evaluate("() => { const d = document.documentElement; const st = document.querySelector('.kidcol[data-kid=\"k1\"] .rt-start').getBoundingClientRect(); const dn = document.querySelector('.kidcol[data-kid=\"k1\"] .rt-done').getBoundingClientRect(); const rl = document.querySelector('.kidcol[data-kid=\"k1\"] .rlist'); const kp = document.querySelector('.kidcol[data-kid=\"k1\"] .kpoints'); const kn = document.querySelector('.kidcol[data-kid=\"k1\"] .kmode'); return { docW: d.scrollWidth, sh: Math.round(st.height), sw: Math.round(st.width), dh: Math.round(dn.height), gap: Math.round(dn.left - st.right), rlOverflow: getComputedStyle(rl).overflowY, kpFS: parseFloat(getComputedStyle(kp).fontSize), kmFS: parseFloat(getComputedStyle(kn).fontSize), lastR: Math.round(Math.max(kp.getBoundingClientRect().right, kn.getBoundingClientRect().right)), cardR: Math.round(document.querySelector('.kidcol[data-kid=\"k1\"]').getBoundingClientRect().right) }; }")
+    check(ph['docW'] == 390 and 34 <= ph['sh'] <= 36 and 66 <= ph['sw'] <= 74 and ph['dh'] == ph['sh'] and 6 <= ph['gap'] <= 8 and ph['kpFS'] == 21 and ph['kmFS'] == 21 and ph['lastR'] <= ph['cardR'] + 1, '폰 390 v29: 가로 넘침 0 · 시작/완료 68×34 · 간격 7px · 헤더 21px 한 줄', ph)
+    page.screenshot(path=os.path.join(OUT, 'v29_phone_390.png'))
+    check(True, '스크린샷 v29_phone_390.png 저장')
     ctx.close()
 
     browser.close()
@@ -1775,7 +1896,7 @@ for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
 with open(os.path.join(OUT, 'v25_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 V1.5.7 (sw v28) · 큰 미션 버튼(42px·간격 8px) · 글씨 확대(헤더·일정·미션·버튼) · 5섹션 제목 21px 통일 · 복사/정의 팝업 차단 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+    f.write('우리집 가족 대시보드 V1.5.8 (sw v29) · 미션 한 줄 슬림(68×34·간격 7px) · 아빠 밴드(달력·전체 보기) · 아이 헤더 21px 통일 · 점수 알약 · 영어영상/토도원 O/X+오늘 총 N분 · 활동 버튼 이름 변경 · 달력 아이콘 가운데 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))
