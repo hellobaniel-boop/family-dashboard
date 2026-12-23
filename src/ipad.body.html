@@ -5,7 +5,11 @@
       <!-- V1.5.4 (sw v25) · 가족 전체 월간 캘린더 열기 (날짜 3칸 바로 앞) -->
       <button type="button" class="hd-cal" id="openFamilyCalBtn" aria-label="가족 전체 월간 캘린더" title="가족 전체 월간 캘린더"><span class="hd-cal-ico" data-ico="calendar" data-isize="22"></span></button>
       <div class="hd-date" id="dateStrip" aria-label="날짜">
-        <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
+        <!-- V1.5.9 (sw v30) · 오늘의 일정 모드 배지(평일/주말/휴일/방학) 1곳 — 2026년 12월 옆에 (아이 카드 헤더 중복 제거) -->
+        <div class="mc-monthrow">
+          <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
+          <span class="mode-badge hd-mode" id="headerModeBadge" data-header-mode></span>
+        </div>
         <div class="mc-cells" role="group" aria-label="어제 오늘 내일">
           <div class="mc-cell yest" data-mc="-1"><span class="mc-k">어제</span><span class="mc-d" id="clockYest">--</span></div>
           <div class="mc-cell today on" data-mc="0"><span class="mc-k">오늘</span><span class="mc-d" id="clockToday">--</span></div>

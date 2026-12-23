@@ -540,7 +540,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .dl-cat { display: inline-block; margin: 0 3px; white-space: nowrap; }
 .dl-cat i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 2px; }
 
-.kmode { margin-left: auto; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: #E3EFE9; color: #1E3D2E; white-space: nowrap; }
 .know-next { font-size: 11px; font-weight: 800; color: #4C5C52; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .know-mode { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 99px; background: #DCEBE3; color: #1E3D2E; margin-left: 3px; }
 .ksec-count { margin-left: auto; font-size: 10px; font-weight: 800; color: #8A958C; }
@@ -775,7 +774,6 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
  #app .board[data-nk="2"] .kname{font-size:17px}
  #app .board[data-nk="2"] .kage{display:none}
  #app .board[data-nk="2"] .kstats{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;font-size:11px}
- #app .board[data-nk="2"] .kmode{display:none}
  #app .board[data-nk="2"] .kdone{padding:1px 4px;font-size:10px}
  #app .board[data-nk="2"] .kedit{width:23px;height:25px;margin-left:0}
  #app .board[data-nk="2"] .know{-webkit-flex-direction:column;flex-direction:column;padding:5px;min-height:0}
@@ -1947,7 +1945,6 @@ body.mode-mom .ksec-reset { display: inline-block; }
 #board.board.v15 .kpoints { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; font-size: 12px; font-weight: 800; color: #8A6A1F; white-space: nowrap; margin-right: 7px; }
 #board.board.v15 .kpoints .ti { width: 15px; height: 15px; }
 #board.board.v15 .kdone { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; margin-right: 6px; }
-#board.board.v15 .kmode { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; margin-left: 0; margin-right: 6px; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #E3EFE9; color: #1E3D2E; white-space: nowrap; }
 #board.board.v15 .kedit { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 28px; height: 28px; margin-left: 0; }
 
 /* ④ 가족 월간 캘린더 모달 */
@@ -2224,7 +2221,6 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .kpoints { font-size: 13px; }
 #board.board.v15 .kpoints .ti { width: 16px; height: 16px; }
 #board.board.v15 .kdone { font-size: 12px; }
-#board.board.v15 .kmode { font-size: 11px; }
 
 /* ============================================================
    V1.5.8 (sw v29) · 오늘의 미션 한 줄 슬림 · 아빠 헤더 밴드(달력·전체 보기) ·
@@ -2272,7 +2268,6 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .kname { font-size: 21px; line-height: 1.1; margin-right: auto; }
 #board.board.v15 .kpoints { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; font-size: 21px; font-weight: 800; line-height: 1.1; margin-right: 7px; }
 #board.board.v15 .kpoints .ti { width: 21px; height: 21px; margin-right: 3px; vertical-align: middle; }
-#board.board.v15 .kmode { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; font-size: 21px; font-weight: 800; line-height: 1.1; padding: 1px 7px; margin-right: 6px; }
 #board.board.v15 .kdone { display: none; }
 #board.board.v15 .kedit { width: 28px; height: 28px; margin-left: 0; }
 
@@ -2326,3 +2321,16 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .rt-start { border-color: #1E3D2E; }
 #board.board.v15 .rt-start.running { border-color: #1E3D2E; }
 #board.board.v15 .rt-undo { border-color: #E7A58F; }
+
+/* ============================================================
+   V1.5.9 (sw v30) · 평일/주말/휴일/방학 모드 배지 — 아이 카드 헤더 2곳에서
+   상단 헤더 '2026년 12월' 오른쪽 1곳으로 이동 (중복 제거)
+   (iPad 3 · iOS 9.3.2: gap 없이 margin)
+   ============================================================ */
+.mc-monthrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+.topbar.v15 .mc-monthrow .mc-month { margin-bottom: 0; }
+.hd-mode { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 6px; margin-right: 0; padding: 1px 7px; font-size: 11.5px; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.hd-mode:empty { display: none; }
+@media (max-width: 899px), (orientation: portrait) {
+  .hd-mode { font-size: 11px; padding: 1px 6px; margin-left: 5px; }
+}

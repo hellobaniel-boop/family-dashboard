@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.8 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.9 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -1543,7 +1543,6 @@
     var st = routineState(kid, new Date());
     var pct = st.total ? Math.round(st.doneCount / st.total * 100) : 0;
     var cls = 'kidcol kc-' + (KID_COLORS[kid.color] ? kid.color : 'butter') + (state.ui.activeTab === kid.id ? ' active' : '');
-    var modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode, state.family);
     var rows = '';
     for (var i = 0; i < st.sorted.length; i++) rows += routRowHTML(st.sorted[i]);
     var sch = (kid.schedule || []).slice(0);
@@ -1559,13 +1558,12 @@
       schHtml = '<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + trT + '</tr><tr class="sch-row-n">' + trN + '</tr></tbody></table>';
     }
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '">' +
-      /* V1.5.4 (sw v25): 헤더 1줄 — [얼굴] 이름 ⭐0P 0/4 완료 [평일] (연필) · 나이(age)는 데이터만 보존하고 화면에서 숨김 */
+      /* V1.5.9 (sw v30): 헤더 1줄 — [얼굴] 이름 … ⭐0P (연필) · 평일/주말/휴일/방학 배지는 상단 2026년 12월 옆 1곳으로 이동(아이마다 중복 제거) · 나이(age)는 데이터만 보존하고 화면에서 숨김 */
       '<header class="khead">' +
         '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
         '<h2 class="kname" title="' + esc(kid.name) + '">' + esc(kid.name) + '</h2>' +
         '<span class="kpoints">' + FD.icon('star', 14) + ' <b>' + (kid.points || 0) + '</b> P</span>' +
         /* V1.5.8 (sw v29): 3/4 완료 배지 제거 — 미션 개수는 [오늘의 미션] 박스 헤더에만 표시 */
-        '<span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span>' +
         '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">' + FD.icon('pencil', 14) + '</button>' +
       '</header>' +
       /* V1.6 (sw v23): 헤더 아래 핑크/회색 진행줄(kprog) 제거 — 헤더에서 바로 일정 박스로 */
@@ -1593,6 +1591,7 @@
     for (var i = 0; i < state.kids.length; i++) h += kidCardHTML(state.kids[i], i);
     board.innerHTML = h;
     applyViewMode();
+    paintHeaderMode(todayKey());
   }
 
   function renderFamilyBar() {
@@ -2155,9 +2154,6 @@
       for (hi = 0; hi < hrEls.length; hi++) toggleClass(hrEls[hi], 'cur', parseInt(attr(hrEls[hi], 'data-hr'), 10) === hhNow % 12);
       var dotEls = qsa('.dial-dot', col);
       for (hi = 0; hi < dotEls.length; hi++) toggleClass(dotEls[hi], 'curmin', parseInt(attr(dotEls[hi], 'data-min'), 10) === mmNow);
-      var modeNow = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
-      var kmEls = qsa('[data-kmode]', col);
-      for (hi = 0; hi < kmEls.length; hi++) { if (kmEls[hi].textContent !== modeNow.label) kmEls[hi].textContent = modeNow.label; }
 
       var title = '자유 시간', sub = '', nextTxt = '';
       if (runRt) {
@@ -5215,6 +5211,17 @@
     }
   }
 
+  /* V1.5.9 (sw v30): 상단 헤더 '2026년 12월' 옆 모드 배지 1곳 — 오늘의 실제 모드(평일/주말/휴일/방학 · 공휴일·방학 자동 규칙 반영) */
+  function paintHeaderMode(tk) {
+    var hmb = id('headerModeBadge'); if (!hmb) return;
+    var mi = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
+    if (hmb.textContent !== mi.label) hmb.textContent = mi.label;
+    var cls = 'mode-badge hd-mode' + (mi.autoWhy === 'holiday' ? ' b-hol' : (mi.autoWhy === 'vacation' ? ' b-vac' : ''));
+    if (hmb.className !== cls) hmb.className = cls;
+    var tip = '오늘의 일정 모드' + (mi.autoWhy === 'holiday' ? ' · ' + (mi.holidayLabel || '공휴일') : (mi.autoWhy === 'vacation' ? ' · ' + (mi.vacationLabel || '방학') + ' 기간' : ''));
+    if (hmb.title !== tip) hmb.title = tip;
+  }
+
   /* ---------------- tick ---------------- */
   function tick(force) {
     var now = new Date();
@@ -5270,6 +5277,7 @@
     if (strip && strip.getAttribute('aria-label') !== dstr) strip.setAttribute('aria-label', dstr);
     var mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
+    paintHeaderMode(tk);
     var WD = ['일', '월', '화', '수', '목', '금', '토'];
     var mcLab = function (off) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return d.getDate() + '일(' + WD[d.getDay()] + ')'; };
     var eyd = id('clockYest'), etd = id('clockToday'), etm = id('clockTom');

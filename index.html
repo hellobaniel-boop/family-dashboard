@@ -856,7 +856,6 @@ h1,h2,h3,p,ul{margin:0}
 .dl-cat{display:inline-flex; align-items:center; gap:2px; white-space:nowrap}
 .dl-cat i{display:inline-block; width:6px; height:6px; border-radius:50%}
 
-.kmode{margin-left:auto; font-size:10px; font-weight:800; padding:1px 7px; border-radius:999px; background:rgba(30,61,46,.08); color:var(--ink2); white-space:nowrap}
 .know-next{font-size:12.5px; font-weight:800; color:var(--ink2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .know-next:empty{display:none}
 .know-mode{font-size:9.5px; font-weight:800; letter-spacing:.02em; padding:1px 6px; border-radius:999px; background:#DCEBE3; color:#1E3D2E; margin-left:3px}
@@ -1169,7 +1168,6 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
  #app .board[data-nk="2"] .kname{font-size:17px}
  #app .board[data-nk="2"] .kage{display:none}
  #app .board[data-nk="2"] .kstats{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:3px;font-size:11px}
- #app .board[data-nk="2"] .kmode{display:none}
  #app .board[data-nk="2"] .kdone{padding:1px 4px;font-size:10px}
  #app .board[data-nk="2"] .kedit{width:23px;height:25px;margin-left:0}
  #app .board[data-nk="2"] .know{-webkit-flex-direction:column;flex-direction:column;padding:5px;gap:4px;min-height:0}
@@ -2496,7 +2494,6 @@ body.mode-mom .ksec-reset{ display:inline-block; }
 #board.board.v15 .kpoints{flex:0 0 auto; display:inline-flex; align-items:center; gap:2px; font-size:12.5px; font-weight:800; color:#8A6A1F; white-space:nowrap; font-variant-numeric:tabular-nums}
 #board.board.v15 .kpoints .ti{width:16px; height:16px}
 #board.board.v15 .kdone{flex:0 0 auto; display:inline-flex; align-items:center; font-size:11.5px; font-weight:800; padding:2px 8px; line-height:1.35}
-#board.board.v15 .kmode{flex:0 0 auto; margin-left:0; font-size:10.5px; font-weight:800; padding:2px 8px; line-height:1.35}
 #board.board.v15 .kedit{flex:0 0 auto; margin-left:0; width:28px; height:28px}
 
 /* ③-b 액션 버튼(한글책·영어책·AR·1프로연산·영어영상·토도원) — 아이콘+글자 묶음을 가로·세로 정중앙에 */
@@ -2780,7 +2777,6 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .kpoints { font-size: 13px; }
 #board.board.v15 .kpoints .ti { width: 16px; height: 16px; }
 #board.board.v15 .kdone { font-size: 12px; }
-#board.board.v15 .kmode { font-size: 11px; }
 
 /* ============================================================
    V1.5.8 (sw v29) · 오늘의 미션 한 줄 슬림 · 아빠 헤더 밴드(달력·전체 보기) ·
@@ -2822,7 +2818,6 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .kname { font-size: 21px; line-height: 1.1; margin-right: auto; }
 #board.board.v15 .kpoints { font-size: 21px; font-weight: 800; line-height: 1.1; gap: 3px; }
 #board.board.v15 .kpoints .ti { width: 21px; height: 21px; }
-#board.board.v15 .kmode { flex: 0 0 auto; font-size: 21px; font-weight: 800; line-height: 1.1; padding: 1px 7px; }
 #board.board.v15 .kdone { display: none; }
 #board.board.v15 .kedit { width: 28px; height: 28px; }
 
@@ -2880,6 +2875,19 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .rt-start { border-color: #1E3D2E; }
 #board.board.v15 .rt-start.running { border-color: #1E3D2E; }
 #board.board.v15 .rt-undo { border-color: #E7A58F; }
+
+/* ============================================================
+   V1.5.9 (sw v30) · 평일/주말/휴일/방학 모드 배지 — 아이 카드 헤더 2곳에서
+   상단 헤더 '2026년 12월' 오른쪽 1곳으로 이동 (중복 제거)
+   ============================================================ */
+.mc-monthrow { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.topbar.v15 .mc-monthrow .mc-month { margin-bottom: 0; }
+.hd-mode { flex: 0 0 auto; margin-left: 0; padding: 1px 7px; font-size: 11.5px; font-weight: 800; line-height: 1.5; letter-spacing: .01em; white-space: nowrap; }
+.hd-mode:empty { display: none; }
+@media (max-width: 899px), (orientation: portrait) {
+  .mc-monthrow { gap: 5px; }
+  .hd-mode { font-size: 11px; padding: 1px 6px; }
+}
 </style>
 </head>
 <body>
@@ -2890,7 +2898,11 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       <!-- V1.5.4 (sw v25) · 가족 전체 월간 캘린더 열기 (날짜 3칸 바로 앞) -->
       <button type="button" class="hd-cal" id="openFamilyCalBtn" aria-label="가족 전체 월간 캘린더" title="가족 전체 월간 캘린더"><span class="hd-cal-ico" data-ico="calendar" data-isize="22"></span></button>
       <div class="hd-date" id="dateStrip" aria-label="날짜">
-        <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
+        <!-- V1.5.9 (sw v30) · 오늘의 일정 모드 배지(평일/주말/휴일/방학) 1곳 — 2026년 12월 옆에 (아이 카드 헤더 중복 제거) -->
+        <div class="mc-monthrow">
+          <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
+          <span class="mode-badge hd-mode" id="headerModeBadge" data-header-mode></span>
+        </div>
         <div class="mc-cells" role="group" aria-label="어제 오늘 내일">
           <div class="mc-cell yest" data-mc="-1"><span class="mc-k">어제</span><span class="mc-d" id="clockYest">--</span></div>
           <div class="mc-cell today on" data-mc="0"><span class="mc-k">오늘</span><span class="mc-d" id="clockToday">--</span></div>
@@ -4491,7 +4503,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.8';
+  const APP_VERSION = '1.5.9';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -5740,17 +5752,15 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     const st = routineState(kid, new Date());
     const pct = st.total ? Math.round(st.doneCount / st.total * 100) : 0;
     const cls = 'kidcol' + (state.ui.activeTab === kid.id ? ' active' : '');
-    const modeInfo = FD.resolveMode(todayKey(), state.settings.scheduleMode, state.family);
     const sch = (kid.schedule || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
     const schHtml = sch.length ? ('<table class="schtbl" data-slist><tbody><tr class="sch-row-t">' + sch.map(x => '<td class="sch-c sch-t" data-sid="' + esc(x.id) + '">' + esc(x.time) + '</td>').join('') + '</tr><tr class="sch-row-n">' + sch.map(x => '<td class="sch-c sch-n sl" data-sid="' + esc(x.id) + '">' + esc(x.text) + '</td>').join('') + '</tr></tbody></table>') : '';
     return '<section class="' + cls + '" data-kid="' + esc(kid.id) + '" style="--kc:' + c.main + ';--kc-deep:' + c.deep + ';--kc-soft1:' + hexToRgba(c.main, 0.13) + ';--kc-soft2:' + hexToRgba(c.main, 0.34) + ';--kc-line:' + hexToRgba(c.main, 0.7) + '">' +
-      /* V1.5.4 (sw v25): 헤더 1줄 — [얼굴] 이름 ⭐0P 0/4 완료 [평일] (연필) · 나이(age)는 데이터만 보존하고 화면에서 숨김 */
+      /* V1.5.9 (sw v30): 헤더 1줄 — [얼굴] 이름 … ⭐0P (연필) · 평일/주말/휴일/방학 배지는 상단 2026년 12월 옆 1곳으로 이동(아이마다 중복 제거) · 나이(age)는 데이터만 보존하고 화면에서 숨김 */
       '<header class="khead">' +
         '<div class="kavatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</div>' +
         '<h2 class="kname" title="' + esc(kid.name) + '">' + esc(kid.name) + '</h2>' +
         '<span class="kpoints">' + FD.icon('star', 14) + ' <b>' + (kid.points || 0) + '</b> P</span>' +
         /* V1.5.8 (sw v29): 3/4 완료 배지 제거 — 미션 개수는 [오늘의 미션] 박스 헤더에만 표시 */
-        '<span class="kmode" data-kmode>' + esc(modeInfo.label) + '</span>' +
         '<button class="kedit" type="button" data-edit-kid="' + esc(kid.id) + '" aria-label="' + esc(kid.name) + ' 편집" title="이 아이 편집">' + FD.icon('pencil', 14) + '</button>' +
       '</header>' +
       /* V1.6 (sw v23): 헤더 아래 핑크/회색 진행줄(kprog) 제거 — 헤더에서 바로 일정 박스로 */
@@ -5776,6 +5786,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     board.style.setProperty('--nk', String(nk));
     board.innerHTML = state.kids.map(kidCardHTML).join('');
     applyViewMode();
+    paintHeaderMode(todayKey());
   }
 
   function renderFamilyBar() {
@@ -6232,8 +6243,6 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       const hhNow = now.getHours(), mmNow = now.getMinutes();
       col.querySelectorAll('[data-hr]').forEach(t => t.classList.toggle('cur', +t.getAttribute('data-hr') === hhNow % 12));
       col.querySelectorAll('.dial-dot').forEach(t => t.classList.toggle('curmin', +t.getAttribute('data-min') === mmNow));
-      const modeNow = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
-      col.querySelectorAll('[data-kmode]').forEach(el => { if (el.textContent !== modeNow.label) el.textContent = modeNow.label; });
 
       const fmtNext = (nx) => {
         const diff = rStart(nx) - m;
@@ -9181,6 +9190,17 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     } catch (e) {}
   }
 
+  /* V1.5.9 (sw v30): 상단 헤더 '2026년 12월' 옆 모드 배지 1곳 — 오늘의 실제 모드(평일/주말/휴일/방학 · 공휴일·방학 자동 규칙 반영) */
+  function paintHeaderMode(tk) {
+    const hmb = $('#headerModeBadge'); if (!hmb) return;
+    const mi = FD.resolveMode(tk, state.settings.scheduleMode, state.family);
+    if (hmb.textContent !== mi.label) hmb.textContent = mi.label;
+    const cls = 'mode-badge hd-mode' + (mi.autoWhy === 'holiday' ? ' b-hol' : (mi.autoWhy === 'vacation' ? ' b-vac' : ''));
+    if (hmb.className !== cls) hmb.className = cls;
+    const tip = '오늘의 일정 모드' + (mi.autoWhy === 'holiday' ? ' · ' + (mi.holidayLabel || '공휴일') : (mi.autoWhy === 'vacation' ? ' · ' + (mi.vacationLabel || '방학') + ' 기간' : ''));
+    if (hmb.title !== tip) hmb.title = tip;
+  }
+
   /* ---------------- tick ---------------- */
   function tick(force) {
     const now = new Date();
@@ -9232,6 +9252,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     if (strip && strip.getAttribute('aria-label') !== dstr) strip.setAttribute('aria-label', dstr);
     const mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
+    paintHeaderMode(tk);
     const WD = ['일', '월', '화', '수', '목', '금', '토'];
     const mcLab = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return d.getDate() + '일(' + WD[d.getDay()] + ')'; };
     const eyd = $('#clockYest'), etd = $('#clockToday'), etm = $('#clockTom');
