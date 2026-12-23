@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.9';
+  const APP_VERSION = '1.5.10';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -1195,13 +1195,14 @@
 
   function routRowHTML(r) {
     const cat = r.category || FD.inferCategory(r.title);
-    const ccol = FD.CAT_COLORS[cat] || FD.CAT_COLORS['생활'];
+    /* V1.5.10 (sw v31): 시간 옆 작은 카테고리 점(rt-cat) 삭제 — [시간] [제목]만 */
     /* V1.5.8 (sw v29): 한 줄 슬림 — 왼쪽 [시간 · 제목], 오른쪽 [타이머 · ▶ 시작 | 완료] 68×34 버튼 */
     return '<li class="rt" data-rid="' + esc(r.id) + '" data-cat="' + esc(cat) + '" data-source="' + esc(r.source || '') + '">' +
-      '<div class="rt-head">' +
+      /* V1.5.10 (sw v31): 시간·제목 영역(.rt-head)을 누르면 미션 상세 팝업 — 시작/완료 버튼은 별도 처리 */
+      '<div class="rt-head" data-mission-open="1" role="button" tabindex="0" aria-label="' + esc(r.title) + ' 전체 내용 보기">' +
         '<span class="rt-time">' + esc(r.time) + '</span>' +
         '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
-        '<span class="rt-title"><i class="rt-cat" style="background:' + ccol + '" title="' + esc(cat) + '"></i>' + esc(r.title) +
+        '<span class="rt-title">' + esc(r.title) +
           (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">' + FD.icon('backpack', 12) + '</span>' : '') +
           (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">' + FD.icon('pencil', 11) + '</span>' : '') +
           (r.source === 'temp' ? '<span class="rt-temp" title="임시 일정">' + FD.icon('pin', 11) + '</span>' : '') +
@@ -3415,6 +3416,53 @@
     dialPopCtx = null;
   }
 
+  /* ---------------- V1.5.10 (sw v31): 미션 상세 팝업 ----------------
+     아이들 '오늘의 미션'의 시간·제목 영역을 누르면 긴 미션 제목·메모·상태를 말줄임 없이 전체로 보여 준다. */
+  let missionModalCtx = null;
+  function missionStatusInfo(kid, r, tk) {
+    const done = isDone(r, tk);
+    const running = !!(state.running[kid.id] && state.running[kid.id].rid === r.id);
+    return { done: done, running: running, cls: done ? 'done' : (running ? 'running' : 'todo'), label: done ? '완료' : (running ? '진행 중' : '미완료') };
+  }
+  function renderMissionModal() {
+    const ctx = missionModalCtx; if (!ctx) return;
+    const kid = kidById(ctx.kidId); if (!kid) return;
+    const r = (kid.routines || []).find(x => x.id === ctx.rid); if (!r) return;
+    const body = $('#missionModalBody'); if (!body) return;
+    const tk = todayKey();
+    const st = missionStatusInfo(kid, r, tk);
+    const cat = r.category || FD.inferCategory(r.title);
+    const mins = parseInt(r.min, 10) || 0;
+    body.innerHTML =
+      '<div class="mission-who">' +
+        '<span class="mission-avatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</span>' +
+        '<span class="mission-kid">' + esc(kid.name) + '</span>' +
+        (r.time ? '<span class="mission-time">' + esc(r.time) + '</span>' : '') +
+        '<span class="mission-status ' + st.cls + '">' + st.label + '</span>' +
+      '</div>' +
+      '<p class="mission-full" id="missionFullTitle">' + esc(r.title) + '</p>' +
+      (r.note ? '<div class="mission-note"><span class="mission-note-lb">' + FD.icon('note', 14) + ' 메모</span><p id="missionNote">' + esc(r.note) + '</p></div>' : '') +
+      '<p class="mission-sub">' + (mins ? mins + '분 · ' : '') + esc(cat) + ' · ' + esc(r.sourceLabel || '오늘의 루틴') + (r.adjusted ? ' · 오늘 예외 적용' : '') + '</p>' +
+      '<div class="mission-btns">' +
+        (st.done
+          ? (isMomMode() ? '<button type="button" class="btn btn-soft mission-btn" data-mission-undo>' + FD.icon('reload', 14) + ' 완료 취소</button>' : '')
+          : '<button type="button" class="btn btn-soft mission-btn' + (st.running ? ' running' : '') + '" data-mission-start>' + FD.icon(st.running ? 'stop' : 'play', 14) + ' ' + (st.running ? '그만하기' : '시작') + '</button>' +
+            '<button type="button" class="btn btn-primary mission-btn" data-mission-done>' + FD.icon('check', 14) + ' 완료</button>') +
+        '<button type="button" class="btn mission-btn mission-close-btn" data-mission-close>닫기</button>' +
+      '</div>';
+  }
+  function openMissionModal(kidId, rid) {
+    const kid = kidById(kidId); if (!kid) return;
+    const r = (kid.routines || []).find(x => x.id === rid); if (!r) return;
+    missionModalCtx = { kidId: kidId, rid: rid };
+    renderMissionModal();
+    const m = $('#missionModal'); if (m) m.hidden = false;
+  }
+  function closeMissionModal() {
+    const m = $('#missionModal'); if (m) m.hidden = true;
+    missionModalCtx = null;
+  }
+
   /* ---------------- settings ---------------- */
   const settingsUI = { open: false, tab: 'kids', kidId: null, dayKey: FD.dayKeyOfDate(new Date()), tempDate: FD.todayKey(new Date()) };
   const pinUI = { unlocked: false, entry: '', help: false, newPin: false };
@@ -4959,6 +5007,21 @@
       learnM.addEventListener('input', (e) => { if (e.target && e.target.id === 'learnNum') refreshLearnPreview(); if (e.target && e.target.id === 'toggleMin') refreshToggleMin(); });
       learnM.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && (e.target.id === 'learnNum' || e.target.id === 'toggleMin')) { e.preventDefault(); saveLearnModal(); } });
     }
+    // V1.5.10 (sw v31) · 미션 상세 팝업 (아이들 오늘의 미션 시간·제목 영역 탭 → 전체 제목·메모·상태 + 시작/완료/닫기)
+    const missionM = $('#missionModal');
+    if (missionM) {
+      missionM.addEventListener('click', (e) => {
+        if (e.target === missionM || (e.target && e.target.id === 'missionModalClose')) { closeMissionModal(); return; }
+        const b = e.target.closest ? e.target.closest('button') : null;
+        if (!b) return;
+        if (b.dataset.missionClose !== undefined) { closeMissionModal(); return; }
+        const ctx = missionModalCtx; if (!ctx) return;
+        /* v31: 시작/완료/되돌리기는 기존 로직 실행 후 팝업을 닫아 보드에 결과를 보여 준다 (토스트가 팝업을 가리지 않게) */
+        if (b.dataset.missionStart !== undefined) { closeMissionModal(); toggleStart(ctx.kidId, ctx.rid); return; }
+        if (b.dataset.missionDone !== undefined) { closeMissionModal(); toggleDone(ctx.kidId, ctx.rid, null); return; }
+        if (b.dataset.missionUndo !== undefined) { closeMissionModal(); undoMissionByRid(ctx.kidId, ctx.rid); return; }
+      });
+    }
     $('#btnSound').addEventListener('click', () => {
       state.settings.sound = !state.settings.sound;
       saveLocal();
@@ -5164,12 +5227,31 @@
       const resetBtn = e.target.closest('[data-reset-missions]');
       if (resetBtn) { resetKidMissions(resetBtn.dataset.resetMissions); return; }
       const btn = e.target.closest('button[data-act]');
-      if (!btn) return;
-      const col = btn.closest('.kidcol'), li = btn.closest('.rt');
-      if (!col || !li) return;
-      if (btn.dataset.act === 'done') toggleDone(col.dataset.kid, li.dataset.rid, btn);
-      else if (btn.dataset.act === 'start') toggleStart(col.dataset.kid, li.dataset.rid);
-      else if (btn.dataset.act === 'undo') undoMissionByRid(col.dataset.kid, li.dataset.rid);
+      if (btn) {
+        /* V1.5.10 (sw v31): 시작/완료 버튼은 기존 동작만 — 미션 상세 팝업으로 번지지 않게 분리 */
+        e.stopPropagation();
+        const col = btn.closest('.kidcol'), li = btn.closest('.rt');
+        if (!col || !li) return;
+        if (btn.dataset.act === 'done') toggleDone(col.dataset.kid, li.dataset.rid, btn);
+        else if (btn.dataset.act === 'start') toggleStart(col.dataset.kid, li.dataset.rid);
+        else if (btn.dataset.act === 'undo') undoMissionByRid(col.dataset.kid, li.dataset.rid);
+        return;
+      }
+      /* V1.5.10 (sw v31): 시간·제목 영역(.rt-head) 탭 → 미션 상세 팝업 */
+      const rtHead = e.target.closest('.rt-head');
+      if (rtHead) {
+        e.stopPropagation();
+        const colH = rtHead.closest('.kidcol'), liH = rtHead.closest('.rt');
+        if (colH && liH) openMissionModal(colH.dataset.kid, liH.dataset.rid);
+      }
+    });
+    $('#board').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const rtHead = e.target.closest ? e.target.closest('.rt-head') : null;
+      if (!rtHead) return;
+      e.preventDefault();
+      const colH = rtHead.closest('.kidcol'), liH = rtHead.closest('.rt');
+      if (colH && liH) openMissionModal(colH.dataset.kid, liH.dataset.rid);
     });
 
     // family panel → settings
@@ -5277,6 +5359,7 @@
         const cm = $('#cheerModal'); if (cm && !cm.hidden) { closeCheerModal(); return; }
         const lpop = $('#layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         const dpe = $('#dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
+        const mmEsc = $('#missionModal'); if (mmEsc && !mmEsc.hidden) { closeMissionModal(); return; }
         if (!$('#momEditModal').hidden) { closeMomEdit(); return; }
         const dlmEsc = $('#dadChecklistModal'); if (dlmEsc && !dlmEsc.hidden) { closeDadChecklistModal(); return; }
         const fcmEsc = $('#familyCalendarModal'); if (fcmEsc && !fcmEsc.hidden) { closeFamilyCalendar(); return; }

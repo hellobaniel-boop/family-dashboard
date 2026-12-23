@@ -12,6 +12,8 @@
   7) ipad.html(iOS 9.3.2 ES5) 동일 기능 + 스크린샷 (downloads/family_dashboard/v21_*.png)
   8) v29(sw v29): 미션 한 줄 슬림(68×34·간격 7px) · 아빠 헤더 밴드(달력·전체 보기) · 아이 헤더 21px 통일(3/4 완료 제거) · 포인트 알약 · 영어영상/토도원 O/X+분 · 활동 버튼 이름 변경 · 캘린더 아이콘 가운데
   9) v30(sw v30): 평일/주말/휴일/방학 모드 배지 — 아이 카드 헤더 2곳 제거 → 상단 헤더 '2026년 12월' 바로 옆 1곳 (자동 방학·휴일·주말 반영 · 1024×678·390 폰 · user-select none · v30_ipad_kid_mode_678.png)
+  10) v31(sw v31): 아이들 '오늘의 미션' 시간 옆 작은 카테고리 동그라미(rt-cat) 삭제 — [시간] [제목]만 · 간격 7px · 엄마·아빠 일정 점(mt-cat) 유지 (v31_ipad_kid_mode_678.png)
+  11) v31(sw v31): 미션 시간·제목 영역 탭 → 미션 상세 팝업(긴 제목 줄바꿈 전체·메모·상태·시작/완료/닫기·백드롭/ESC 닫기·시작/완료 버튼은 팝업 안 열림) (v31_ipad_mission_modal.png)
 """
 import datetime
 import functools
@@ -184,7 +186,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v30'" in sw_txt, 'sw.js 캐시 VERSION v30')
+check("const VERSION = 'v31'" in sw_txt, 'sw.js 캐시 VERSION v31')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -777,7 +779,7 @@ with sync_playwright() as p:
         check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
     except Exception as ex:
         check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
-    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v30'" in sw_txt, 'sw.js v30: weather.json CORE 포함 + network-first 처리', '')
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v31'" in sw_txt, 'sw.js v30: weather.json CORE 포함 + network-first 처리', '')
     check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
     wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
     check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
@@ -1243,8 +1245,8 @@ with sync_playwright() as p:
     check(index_html.index('id="openFamilyCalBtn"') < index_html.index('id="dateStrip"') and ipad_html.index('id="openFamilyCalBtn"') < ipad_html.index('id="dateStrip"'),
           '달력 아이콘 버튼 #openFamilyCalBtn 이 날짜 3칸(#dateStrip) 바로 앞 (index·ipad)')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.9" in src,
-              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.9' % fname)
+        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.10" in src,
+              '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.10' % fname)
         check(all(c in src for c in ["'mom', label: '엄마', color: '#E06B92'", "'dad', label: '아빠', color: '#4A80C4'", "'k1', label: '첫째', color: '#E59882'", "'k2', label: '둘째', color: '#62B094'", "'vac', label: '방학·휴일', color: '#D8B44B'"]),
               '%s: 필터 5종 라벨·컬러 (엄마 핑크 #E06B92 · 아빠 블루 #4A80C4 · 첫째 코랄 #E59882 · 둘째 민트 #62B094 · 방학·휴일 골드 #D8B44B)' % fname)
         kid_fn = src[src.index('function kidCardHTML'):src.index('function renderBoard')]
@@ -1262,7 +1264,7 @@ with sync_playwright() as p:
           '하율(🐰): 엄마·아빠와 같은 둥근 앞머리 헤어캡 + 아래로 처지는 물방울 양갈래·노란 리본(#F8CFC2) / 찬율(🐻): 바가지머리(#C9E8DC) 앞머리선 위로')
     check("'🐰': 'kid1'" in src_core and "'🐻': 'kid2'" in src_core and "avatar: '🐰'" in src_app and "avatar: '🐻'" in src_app,
           '저장 아바타 🐰/🐻 데이터는 그대로, 렌더링 매핑만 kid1/kid2 사람 얼굴로 연결')
-    check("const VERSION = 'v30'" in sw_txt, 'sw.js VERSION v30')
+    check("const VERSION = 'v31'" in sw_txt, 'sw.js VERSION v31')
 
     # 10-2) index 1024×678 (아이 모드) — 정렬 · 헤더 1줄 · 아빠 얼굴 아이콘 · 캘린더
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids')
@@ -1437,9 +1439,9 @@ with sync_playwright() as p:
 
     # ================================================================ 11) V1.5.5 (sw v26) — 주간일정 통합 카드(응원배너 정렬) · 시계 숫자만 · 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 통일
     print('\n=== 11) V1.5.5 (sw v26): 주간일정 통합 둥근 카드(응원 배너와 한 쌍) · 시계 숫자만 · 평소 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 ===')
-    check("const VERSION = 'v30'" in sw_txt, 'sw.js VERSION v30')
+    check("const VERSION = 'v31'" in sw_txt, 'sw.js VERSION v31')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check("APP_VERSION = '1.5.9" in src, '%s: APP_VERSION 1.5.9' % fname)
+        check("APP_VERSION = '1.5.10" in src, '%s: APP_VERSION 1.5.10' % fname)
         check("sync.status === 'offline' || sync.status === 'error'" in src and "FD.icon('warn', 13)" in src,
               '%s: 동기화 배지 — 오프라인·오류일 때만 표시 (평소 정상 숨김) · 경고 아이콘' % fname)
     for tag, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
@@ -1543,7 +1545,7 @@ with sync_playwright() as p:
 
     # ================================================================ 12) V1.5.6 (sw v27) — 하율·찬율 얼굴 수정 · 달력 아이콘 정렬 · 아이콘-글자 세로 중심 줄맞춤
     print('\n=== 12) V1.5.6 (sw v27): 하율 앞머리+물방울 양갈래 · 찬율 바가지머리 위로 · 달력 아이콘 정렬 · 아이콘-글자 세로 중심 ===')
-    check("const VERSION = 'v30'" in sw_txt, 'sw.js VERSION v30')
+    check("const VERSION = 'v31'" in sw_txt, 'sw.js VERSION v31')
     v27_k1 = re.search(r"\n    kid1: '(.*?)',\n", src_core).group(1)
     v27_k2 = re.search(r"\n    kid2: '(.*?)',\n", src_core).group(1)
     check('M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z' in v27_k1 and 'cx="4.0" cy="17.8" rx="1.9" ry="2.9"' in v27_k1 and 'rotate(24 4.0 17.8)' in v27_k1 and 'rotate(-24 20.0 17.8)' in v27_k1 and 'cx="3.9"' not in v27_k1,
@@ -1685,7 +1687,7 @@ with sync_playwright() as p:
 
     # ================================================================ 13) V1.5.8 (sw v29) — 미션 한 줄 슬림 · 아빠 밴드(달력·전체 보기) · 아이 헤더 21px 통일 · 포인트 알약 · 영어영상/토도원 O/X·분 · 활동 버튼 이름
     print('\n=== 13) V1.5.8 (sw v29): 미션 한 줄 슬림(68×34·간격 7px) · 아빠 헤더 밴드 · 아이 헤더 21px 통일 · 포인트 알약 · O/X+분 · 이름 변경 · 달력 아이콘 가운데 ===')
-    check("const VERSION = 'v30'" in sw_txt, 'sw.js VERSION v30')
+    check("const VERSION = 'v31'" in sw_txt, 'sw.js VERSION v31')
     for tag2, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
         check('V1.5.8 (sw v29)' in css_txt and '-webkit-user-select: none' in css_txt and '-webkit-touch-callout: none' in css_txt and '-webkit-overflow-scrolling: touch' in css_txt,
               '%s CSS: v29 복사/정의 차단(user-select/touch-callout) + 미션 목록 터치 스크롤' % tag2)
@@ -1826,12 +1828,16 @@ with sync_playwright() as p:
             page.screenshot(path=os.path.join(OUT, 'v29_ipad_dad_all_modal.png'))
         page.locator('#dadListClose').click(); page.wait_for_timeout(200)
         check(not visible(page, '#dadChecklistModal'), '%s v29: 아빠 일정 전체 보기 모달 닫기' % tag)
-        # 제목·시간 글씨 클릭은 무동작 (버튼만 동작)
+        # 제목·시간 글씨 클릭 → v31: 시작/완료는 실행되지 않고 미션 상세 팝업만 열림 (버튼만 동작)
         before = page.evaluate("() => JSON.stringify({ r: JSON.parse(localStorage.getItem('fd_state_v1') || '{}').running || {}, p: (JSON.parse(localStorage.getItem('fd_state_v1') || '{}').kids || [{}])[0].points })")
-        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-title').click(); page.wait_for_timeout(200)
-        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-time').click(); page.wait_for_timeout(200)
+        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-title').click(); page.wait_for_timeout(250)
+        mmOpen1 = page.evaluate("() => !document.querySelector('#missionModal').hidden")
+        page.keyboard.press('Escape'); page.wait_for_timeout(150)
+        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-time').click(); page.wait_for_timeout(250)
+        mmOpen2 = page.evaluate("() => !document.querySelector('#missionModal').hidden")
+        page.keyboard.press('Escape'); page.wait_for_timeout(150)
         after = page.evaluate("() => JSON.stringify({ r: JSON.parse(localStorage.getItem('fd_state_v1') || '{}').running || {}, p: (JSON.parse(localStorage.getItem('fd_state_v1') || '{}').kids || [{}])[0].points })")
-        check(before == after, '%s v29: 제목·시간 글씨를 눌러도 시작/완료가 실행되지 않음 (버튼만 동작)' % tag, (before, after))
+        check(before == after and mmOpen1 and mmOpen2 and page.evaluate("() => document.querySelector('#missionModal').hidden"), '%s v29·v31: 제목·시간 글씨는 시작/완료를 실행하지 않고 미션 상세 팝업만 연다 (점·상태 변화 0)' % tag, (before, after, mmOpen1, mmOpen2))
         if file == 'ipad.html':
             page.screenshot(path=os.path.join(OUT, 'v29_ipad_kid_mode_678.png'))
             check(True, '스크린샷 v29_ipad_kid_mode_678.png 저장 (1024×678 · 아이 모드 · 슬림 미션 · 21px 헤더 · 포인트 알약)')
@@ -1888,14 +1894,14 @@ with sync_playwright() as p:
 
     # ================================================================ 14) V1.5.9 (sw v30) — 모드 배지(평일/주말/휴일/방학) 상단 날짜 옆 1곳으로 이동
     print('\n=== 14) V1.5.9 (sw v30): 평일/주말/휴일/방학 배지 — 아이 카드 헤더에서 제거 · 2026년 12월 옆 1곳 ===')
-    check("const VERSION = 'v30'" in sw_txt, 'sw.js VERSION v30')
+    check("const VERSION = 'v31'" in sw_txt, 'sw.js VERSION v31')
     for fname2, src2, body2 in (('app.js', src_app, src_body), ('ipad.app.js', src_ipad, src_ibody)):
         kid_fn2 = src2[src2.index('function kidCardHTML'):src2.index('function renderBoard')]
         check('kmode' not in kid_fn2 and 'data-kmode' not in kid_fn2 and 'resolveMode' not in kid_fn2,
               '%s v30: kidCardHTML 헤더에서 모드 배지(kmode)·resolveMode 제거' % fname2)
         check('id="headerModeBadge"' in body2 and 'id="clockDate"' in body2 and body2.index('id="clockDate"') < body2.index('id="headerModeBadge"') < body2.index('class="mc-cells"'),
               '%s v30: body — 상단 날짜(#clockDate) 바로 옆 모드 배지(#headerModeBadge) 1곳 (날짜 3칸 위)' % fname2)
-        check('paintHeaderMode' in src2 and "APP_VERSION = '1.5.9" in src2, '%s v30: paintHeaderMode + APP_VERSION 1.5.9' % fname2)
+        check('paintHeaderMode' in src2 and "APP_VERSION = '1.5.10" in src2, '%s v30: paintHeaderMode + APP_VERSION 1.5.10' % fname2)
     V30_JS = r"""() => {
       const q = (s, r) => (r || document).querySelector(s);
       const qa = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -1951,6 +1957,155 @@ with sync_playwright() as p:
               (round(vp['gap'], 2), vp['badge'], vp['strip'], vp['docW']))
         ctx.close()
 
+    # ================================================================ 15) V1.5.10 (sw v31) — 미션 시간 옆 작은 동그라미(카테고리 점) 삭제
+    print('\n=== 15) V1.5.10 (sw v31): 오늘의 미션 시간 옆 작은 동그라미 삭제 — [시간] [제목]만 · 엄마·아빠 점 유지 ===')
+    check("const VERSION = 'v31'" in sw_txt, 'sw.js VERSION v31')
+    for fname3, html3 in (('index.html', index_html), ('ipad.html', ipad_html)):
+        check('<i class="rt-cat"' not in html3 and '.rt-cat {' not in html3 and '.rt-cat{' not in html3,
+              '%s v31: 미션 행 카테고리 점(rt-cat) 마크업·CSS 규칙 삭제' % fname3)
+    for fname3, src3 in (('app.js', src_app), ('ipad.app.js', src_ipad)):
+        check('class="rt-cat"' not in src3 and "APP_VERSION = '1.5.10" in src3,
+              '%s v31: routRowHTML 에서 rt-cat 제거 · APP_VERSION 1.5.10' % fname3)
+    for tag3, css3 in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
+        check('.rt-cat' not in css3 and 'padding-left: 7px' in css3 and 'V1.5.10 (sw v31)' in css3,
+              '%s CSS v31: .rt-cat 규칙 삭제 · rt-title padding-left 7px 로 시간↔제목 간격 유지' % tag3)
+    V31_INJECT = """([title, note]) => {
+      const st = JSON.parse(localStorage.getItem('fd_state_v1'));
+      const k = st.kids[0];
+      let found = 0;
+      ['mon','tue','wed','thu','fri','sat','sun'].forEach(d => {
+        (k.plan.days[d] || []).forEach(it => { if (it.id === 'k1r1') { it.title = title; it.note = note; found++; } });
+      });
+      ['morning','evening','vacation'].forEach(sec => {
+        (k.plan[sec] || []).forEach(it => { if (it.id === 'k1r1') { it.title = title; it.note = note; found++; } });
+      });
+      localStorage.setItem('fd_state_v1', JSON.stringify(st));
+      return found;
+    }"""
+    LONG31 = '스쿨버스타러 아파트 정문 앞 횡단보도까지 안전하게 걸어가기'
+    NOTE31 = '물병 챙기고 엘리베이터에서 내려 정문 쪽으로 천천히 걸어요'
+    V31_JS = r"""() => {
+      const qa = (s, r) => Array.from((r || document).querySelectorAll(s));
+      const R = e => e.getBoundingClientRect();
+      const rows = qa('.kidcol .krout-sec .rt').map(r => {
+        const tm = r.querySelector('.rt-time'), ti = r.querySelector('.rt-title');
+        const tb = R(tm), ib = R(ti);
+        return { time: tm.textContent, title: ti.innerText.trim(), catN: qa('i', ti).length,
+          gap: +(ib.left - tb.right).toFixed(2), padL: parseFloat(getComputedStyle(ti).paddingLeft) || 0,
+          trunc: ti.scrollWidth > ti.clientWidth + 1, sameRow: Math.abs((ib.top + ib.bottom) / 2 - (tb.top + tb.bottom) / 2) <= 2,
+          leadText: ti.firstChild ? ti.firstChild.nodeType : -1 };
+      });
+      return { docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth, anyCat: qa('.rt-cat').length, rows,
+        momCats: qa('#momTodayPanel .mt-cat').length, dadCats: qa('#dadPanel .mt-cat').length };
+    }"""
+    for file3 in ['index.html', 'ipad.html']:
+        tag3 = 'index' if file3 == 'index.html' else 'ipad'
+        ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), file3, mode='kids', device_scale_factor=2)
+        v4 = page.evaluate(V31_JS)
+        check(v4['docH'] == 678 and v4['docW'] == 1024, '%s v31 1024×678: docH=678 · docW=1024 (레이아웃 그대로)' % tag3, (v4['docH'], v4['docW']))
+        check(v4['anyCat'] == 0 and len(v4['rows']) == 8 and all(r['catN'] == 0 and not r['trunc'] and r['sameRow'] and r['leadText'] == 3 and r['padL'] >= 6 and r['gap'] >= 0 for r in v4['rows']),
+              '%s v31: 아이들 오늘의 미션 8행 — 시간 옆 동그라미 0 · 제목 텍스트가 바로 시작 · 간격 %.0fpx · 말줄임 0 · 한 줄' % (tag3, min(r['padL'] for r in v4['rows'])),
+              [(r['time'], r['title'], r['catN'], r['padL'], r['trunc']) for r in v4['rows'][:4]])
+        check(v4['momCats'] > 0 and v4['dadCats'] > 0, '%s v31: 엄마·아빠 일정 점(mt-cat)은 그대로 유지 (요청 범위 밖 미변경)' % tag3, (v4['momCats'], v4['dadCats']))
+        if file3 == 'ipad.html':
+            page.screenshot(path=os.path.join(OUT, 'v31_ipad_kid_mode_678.png'))
+            check(True, '스크린샷 v31_ipad_kid_mode_678.png 저장 (1024×678 · ipad · 아이 모드 · 미션 시간 옆 동그라미 없음)')
+        # ---- v31: 긴 미션 제목 탭 → 미션 상세 팝업 ----
+        found31 = page.evaluate(V31_INJECT, [LONG31, NOTE31])
+        page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
+        rowS = '.kidcol[data-kid="k1"] .rt[data-rid="k1r1"]'
+        row31 = page.evaluate("(s) => { const r = document.querySelector(s), t = r.querySelector('.rt-title'), h = r.querySelector('.rt-head'); return { title: t.innerText.trim(), trunc: t.scrollWidth > t.clientWidth + 1, role: h.getAttribute('role'), tab: h.getAttribute('tabindex'), aria: h.getAttribute('aria-label'), cursor: getComputedStyle(h).cursor, mh: Math.round(h.getBoundingClientRect().height) }; }", rowS)
+        check(found31 >= 1 and row31['title'] == LONG31 and row31['trunc'] and row31['role'] == 'button' and row31['tab'] == '0' and '전체 내용 보기' in row31['aria'] and row31['cursor'] == 'pointer' and row31['mh'] >= 36,
+              '%s v31: 긴 미션 제목은 기본 화면에서 말줄임 · 시간·제목 영역은 넉넉한 높이(%.0fpx)의 탭 가능한 버튼(cursor pointer)' % (tag3, row31['mh']), row31)
+        # 완료 버튼 탭 → 팝업 안 열리고 기존 완료 처리만 실행
+        page.locator(rowS + ' .rt-done').click(); page.wait_for_timeout(350)
+        afterDone31 = page.evaluate("() => ({ hidden: document.querySelector('#missionModal').hidden, done: document.querySelector('.kidcol[data-kid=\"k1\"] .rt[data-rid=\"k1r1\"]').classList.contains('done') })")
+        check(afterDone31['hidden'] is True and afterDone31['done'] is True,
+              '%s v31: 완료 버튼 탭 → 기존처럼 완료 처리만 실행 · 미션 팝업 안 열림 (이벤트 분리)' % tag3, afterDone31)
+        page.locator(rowS + ' .rt-done').click(); page.wait_for_timeout(350)   # 완료 취소(원상 복구)
+        # 시작 버튼 탭 → 팝업 안 열리고 타이머만 시작
+        page.locator(rowS + ' .rt-start').click(); page.wait_for_timeout(350)
+        afterStart31 = page.evaluate("() => ({ hidden: document.querySelector('#missionModal').hidden, run: !!JSON.parse(localStorage.getItem('fd_state_v1')).running.k1 })")
+        check(afterStart31['hidden'] is True and afterStart31['run'], '%s v31: 시작 버튼 탭 → 팝업 안 열림 · 기존 타이머만 시작' % tag3, afterStart31)
+        page.locator(rowS + ' .rt-start').click(); page.wait_for_timeout(2800)   # 그만(중지) + 토스트 사라질 때까지
+        # 시간 영역 탭 → 팝업
+        page.locator(rowS + ' .rt-time').click(); page.wait_for_timeout(400)
+        m31 = page.evaluate("""() => {
+          const q = (s, r) => (r || document).querySelector(s);
+          const m = q('#missionModal'), f = q('#missionFullTitle'), note = q('#missionNote');
+          const cs = getComputedStyle(f);
+          return { open: !m.hidden, who: q('.mission-who', m).innerText.replace(/\\s+/g, ' ').trim(), full: f.innerText, note: note ? note.innerText : null,
+            trunc: f.scrollWidth > f.clientWidth + 1 || f.scrollHeight > f.clientHeight + 1, fs: parseFloat(cs.fontSize),
+            us: cs.userSelect || cs.webkitUserSelect, wb: cs.wordBreak, ow: cs.overflowWrap, ws: cs.whiteSpace, to: cs.textOverflow,
+            btns: Array.from(m.querySelectorAll('.mission-btns button')).map(x => x.innerText.replace(/\\s+/g, ' ').trim()),
+            cardW: Math.round(m.querySelector('.mission-card').getBoundingClientRect().width), docW: document.documentElement.scrollWidth,
+            titleTxt: q('#missionModalTitle').innerText.replace(/\\s+/g, ' ').trim(), status: q('.mission-status', m).innerText.trim() };
+        }""")
+        check(m31['open'] and '첫째' in m31['who'] and '07:30' in m31['who'] and m31['status'] == '미완료' and m31['full'] == LONG31 and not m31['trunc'] and m31['note'] == NOTE31 and m31['btns'] == ['시작', '완료', '닫기'] and m31['fs'] >= 22 and m31['us'] == 'none' and m31['wb'] == 'break-word' and m31['ow'] == 'break-word' and m31['ws'] == 'normal' and m31['to'] == 'clip' and m31['docW'] == 1024 and m31['cardW'] <= 520,
+              '%s v31: 미션 시간·제목 탭 → 상세 팝업 — 아이 이름·07:30·미완료 · 33자 제목 말줄임 없이 전체(%.0fpx · 줄바꿈) · 메모 · 시작/완료/닫기 · user-select none' % (tag3, m31['fs']), m31)
+        if file3 == 'ipad.html':
+            page.screenshot(path=os.path.join(OUT, 'v31_ipad_mission_modal.png'))
+            check(True, '스크린샷 v31_ipad_mission_modal.png 저장 (1024×678 · ipad · 긴 미션 제목 전체 팝업)')
+        # 팝업에서 시작 → 팝업 닫힘 · 보드 타이머 시작 · 다시 열면 진행 중
+        page.locator('#missionModal [data-mission-start]').click(); page.wait_for_timeout(450)
+        st31a = page.evaluate("() => ({ hidden: document.querySelector('#missionModal').hidden, run: !!JSON.parse(localStorage.getItem('fd_state_v1')).running.k1 })")
+        check(st31a['hidden'] and st31a['run'], '%s v31: 팝업 [시작] → 팝업 닫힘 · 기존 타이머 시작' % tag3, st31a)
+        page.locator(rowS + ' .rt-head').click(); page.wait_for_timeout(350)
+        st31 = page.evaluate("() => ({ s: document.querySelector('#missionModal .mission-status').innerText.trim(), b: Array.from(document.querySelectorAll('#missionModal .mission-btns button')).map(x => x.innerText.replace(/\\s+/g, ' ').trim()) })")
+        check(st31['s'] == '진행 중' and st31['b'] == ['그만하기', '완료', '닫기'], '%s v31: 진행 중인 미션 팝업 — 상태 진행 중 · 버튼 그만하기/완료/닫기' % tag3, st31)
+        # 팝업에서 완료 → 팝업 닫힘 · 보드 완료 · 다시 열면 완료 상태
+        page.locator('#missionModal [data-mission-done]').click(); page.wait_for_timeout(450)
+        st32a = page.evaluate("() => ({ hidden: document.querySelector('#missionModal').hidden, done: document.querySelector('.kidcol[data-kid=\"k1\"] .rt[data-rid=\"k1r1\"]').classList.contains('done'), run: !!JSON.parse(localStorage.getItem('fd_state_v1')).running.k1 })")
+        check(st32a['hidden'] and st32a['done'] and not st32a['run'], '%s v31: 팝업 [완료] → 팝업 닫힘 · 기존 완료 처리(보드 행 완료·타이머 종료)' % tag3, st32a)
+        page.wait_for_timeout(2600)
+        page.locator(rowS + ' .rt-head').click(); page.wait_for_timeout(350)
+        st32 = page.evaluate("() => ({ s: document.querySelector('#missionModal .mission-status').innerText.trim(), b: Array.from(document.querySelectorAll('#missionModal .mission-btns button')).map(x => x.innerText.replace(/\\s+/g, ' ').trim()) })")
+        check(st32['s'] == '완료' and st32['b'] == ['닫기'], '%s v31: 완료된 미션 팝업 — 상태 완료 · 아이 모드 버튼은 닫기만' % tag3, st32)
+        page.locator('#missionModal [data-mission-close]').click(); page.wait_for_timeout(250)
+        check(page.evaluate("() => document.querySelector('#missionModal').hidden"), '%s v31: 팝업 [닫기] 버튼으로 닫힘' % tag3)
+        if file3 == 'index.html':
+            # 엄마 모드: 완료 행 → 팝업에 [완료 취소] · 누르면 미완료 복귀
+            page.click('#btnMomMode'); page.wait_for_timeout(350)
+            page.locator(rowS + ' .rt-head').click(); page.wait_for_timeout(350)
+            um = page.evaluate("() => ({ open: !document.querySelector('#missionModal').hidden, btns: Array.from(document.querySelectorAll('#missionModal .mission-btns button')).map(x => x.innerText.replace(/\\s+/g, ' ').trim()), s: document.querySelector('#missionModal .mission-status').innerText.trim() })")
+            check(um['open'] and um['s'] == '완료' and len(um['btns']) == 2 and '완료 취소' in um['btns'][0] and um['btns'][1] == '닫기',
+                  'index v31: 엄마 모드 완료 행 → 팝업 [완료 취소] + [닫기] (기존 완료 취소 로직 연결)', um)
+            page.locator('#missionModal [data-mission-undo]').click(); page.wait_for_timeout(400)
+            um2 = page.evaluate("() => ({ hidden: document.querySelector('#missionModal').hidden, done: document.querySelector('.kidcol[data-kid=\"k1\"] .rt[data-rid=\"k1r1\"]').classList.contains('done') })")
+            check(um2['hidden'] and not um2['done'], 'index v31: 팝업 [완료 취소] → 팝업 닫힘 · 기존 되돌리기 로직으로 미완료 복귀', um2)
+            # 백드롭(바깥) 탭으로 닫기
+            page.locator(rowS + ' .rt-head').click(); page.wait_for_timeout(350)
+            page.mouse.click(6, 6); page.wait_for_timeout(300)
+            check(page.evaluate("() => document.querySelector('#missionModal').hidden"), 'index v31: 백드롭(바깥) 탭으로 팝업 닫힘')
+            # 헤더 ✕ 버튼
+            page.locator(rowS + ' .rt-time').click(); page.wait_for_timeout(350)
+            page.locator('#missionModalClose').click(); page.wait_for_timeout(250)
+            check(page.evaluate("() => document.querySelector('#missionModal').hidden"), 'index v31: 헤더 ✕ 버튼으로 팝업 닫힘')
+            # 키보드 Enter 로 열고 ESC 로 닫기
+            page.locator(rowS + ' .rt-head').focus(); page.keyboard.press('Enter'); page.wait_for_timeout(300)
+            kEnter = page.evaluate("() => !document.querySelector('#missionModal').hidden")
+            page.keyboard.press('Escape'); page.wait_for_timeout(200)
+            check(kEnter and page.evaluate("() => document.querySelector('#missionModal').hidden"), 'index v31: 키보드 Enter/ESC 로 팝업 열기·닫기')
+            page.click('#btnKidsMode'); page.wait_for_timeout(250)
+        ctx.close()
+    # 폰 390 — 동그라미 없음 · 말줄임 0 · 가로 넘침 0
+    for file3 in ['index.html', 'ipad.html']:
+        tag3 = 'index' if file3 == 'index.html' else 'ipad'
+        ctx, page = new_page(browser, 390, 844, datetime.datetime(2026, 12, 22, 15, 29, 0), file3, mode='kids', device_scale_factor=2, is_mobile=True, has_touch=True)
+        v4p = page.evaluate(V31_JS)
+        check(v4p['docW'] == 390 and v4p['anyCat'] == 0 and len(v4p['rows']) == 8 and all(r['catN'] == 0 and not r['trunc'] and r['padL'] >= 6 for r in v4p['rows']),
+              '%s 폰 390 v31: 미션 8행 동그라미 0 · 말줄임 0 · 가로 넘침 0' % tag3, (v4p['docW'], [(r['title'], r['trunc']) for r in v4p['rows'][:4]]))
+        # 폰 390 — 긴 미션 제목 탭 → 상세 팝업 (전체 제목 · 가로 넘침 0 · 큰 버튼)
+        page.evaluate(V31_INJECT, [LONG31, NOTE31])
+        page.reload(wait_until='networkidle'); page.wait_for_timeout(600)
+        page.locator('.kidcol[data-kid="k1"] .rt[data-rid="k1r1"] .rt-title').click(); page.wait_for_timeout(400)
+        v4m = page.evaluate("""() => { const m = document.querySelector('#missionModal'), f = document.querySelector('#missionFullTitle'); const cb = m.querySelector('.mission-card').getBoundingClientRect(); const btn = m.querySelector('.mission-btns button'); return { open: !m.hidden, full: f.innerText, trunc: f.scrollWidth > f.clientWidth + 1 || f.scrollHeight > f.clientHeight + 1, docW: document.documentElement.scrollWidth, docH: document.documentElement.scrollHeight, cardL: Math.round(cb.left), cardR: Math.round(cb.right), cardW: Math.round(cb.width), btnH: btn ? Math.round(btn.getBoundingClientRect().height) : 0, btns: Array.from(m.querySelectorAll('.mission-btns button')).map(x => x.innerText.replace(/\\s+/g, ' ').trim()) }; }""")
+        check(v4m['open'] and v4m['full'] == LONG31 and not v4m['trunc'] and v4m['docW'] == 390 and v4m['cardL'] >= 0 and v4m['cardR'] <= 390 and v4m['btnH'] >= 46 and v4m['btns'] == ['시작', '완료', '닫기'],
+              '%s 폰 390 v31: 미션 탭 → 팝업 전체 제목 말줄임 0 · 가로 넘침 0 · 버튼 높이 %dpx' % (tag3, v4m['btnH']), v4m)
+        page.locator('#missionModal [data-mission-close]').click(); page.wait_for_timeout(250)
+        check(page.evaluate("() => document.querySelector('#missionModal').hidden"), '%s 폰 390 v31: 팝업 닫기' % tag3)
+        ctx.close()
+
     browser.close()
 
 app_server.shutdown()
@@ -1966,7 +2121,7 @@ for ok, label, extra in failed:
     print('  FAIL:', label, '→', extra)
 
 with open(os.path.join(OUT, 'v25_features_report.txt'), 'w', encoding='utf-8') as f:
-    f.write('우리집 가족 대시보드 V1.5.9 (sw v30) · 평일/주말/휴일/방학 모드 배지를 아이 카드 헤더에서 상단 2026년 12월 옆 1곳으로 이동 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
+    f.write('우리집 가족 대시보드 V1.5.10 (sw v31) · 아이들 오늘의 미션 시간 옆 작은 동그라미(rt-cat) 삭제 (Playwright)\n통과 %d / %d\n\n' % (passed, len(RESULTS)))
     for ok, label, extra in RESULTS:
         f.write(('PASS  ' if ok else 'FAIL  ') + label + (('  → ' + str(extra)) if extra else '') + '\n')
     f.write('\nconsole errors: %d\npage errors: %d\n' % (len(console_errors), len(page_errors)))

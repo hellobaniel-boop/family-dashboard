@@ -604,7 +604,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .know-next { font-size: 11px; font-weight: 800; color: #4C5C52; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .know-mode { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 99px; background: #DCEBE3; color: #1E3D2E; margin-left: 3px; }
 .ksec-count { margin-left: auto; font-size: 10px; font-weight: 800; color: #8A958C; }
-.rt-cat { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .rt-link, .rt-ex, .rt-temp { margin-left: 3px; font-size: 10px; }
 .rt.next { background: rgba(30,61,46,0.04); border-radius: 8px; border-bottom-color: transparent; }
 .rt.next .rt-title { font-weight: 800; }
@@ -1120,7 +1119,6 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .rt-time { font-size: 11px; -webkit-flex-basis: 40px; flex-basis: 40px; width: 40px; }
   .rt-phase { -webkit-flex: 0 0 28px; flex: 0 0 28px; font-size: 9px; margin-right: 4px; padding: 2px 0; }
   .rt-title { font-size: 12.5px; }
-  .rt-cat { width: 6px; height: 6px; margin-right: 3px; }
   .rt-meta { -webkit-flex-basis: 32px; flex-basis: 32px; width: 32px; margin-right: 4px; }
   .rt-min { font-size: 9.5px; }
   .rt-start { width: 42px; -webkit-flex-basis: 42px; flex-basis: 42px; height: 24px; font-size: 9.5px; margin-right: 3px; }
@@ -2194,7 +2192,6 @@ input, textarea, select, [contenteditable="true"], [contenteditable=""] { -webki
 #board.board.v15 .rt-time { font-size: 16px; -webkit-flex: 0 0 50px; flex: 0 0 50px; width: 50px; line-height: 1.1; }
 #board.board.v15 .rt-phase { -webkit-flex: 0 0 36px; flex: 0 0 36px; width: 36px; font-size: 12px; margin-right: 4px; padding: 1px 0; line-height: 1.1; }
 #board.board.v15 .rt-title { font-size: 18px; line-height: 1.15; margin-right: 4px; }
-#board.board.v15 .rt-cat { width: 10px; height: 10px; margin-right: 5px; vertical-align: middle; position: relative; top: -1px; }
 #board.board.v15 .rt-meta { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: auto; margin-right: 0; overflow: visible; }
 #board.board.v15 .rt.running .rt-meta { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: auto; min-width: 46px; margin-right: 6px; text-align: right; }
 #board.board.v15 .rt-timer { font-size: 16px; }
@@ -2303,8 +2300,8 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .rt-foot { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-top: 0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 #board.board.v15 .rt-time { -webkit-flex: 0 0 36px; flex: 0 0 36px; width: 36px; font-size: 13px; line-height: 1.1; }
 #board.board.v15 .rt-phase { display: none; }
-#board.board.v15 .rt-title { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 15.5px; line-height: 1.15; margin-right: 2px; }
-#board.board.v15 .rt-cat { width: 9px; height: 9px; margin-right: 4px; vertical-align: middle; position: relative; top: -1px; }
+/* V1.5.10 (sw v31): 미션 시간 옆 동그라미(rt-cat) 삭제 · 시간과 제목 사이 간격은 padding-left 7px */
+#board.board.v15 .rt-title { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 15.5px; line-height: 1.15; margin-right: 2px; padding-left: 7px; }
 #board.board.v15 .rt-meta { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: auto; margin-right: 0; }
 #board.board.v15 .rt-min { display: none; }
 #board.board.v15 .rt.running .rt-meta { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: auto; min-width: 0; margin-right: 5px; text-align: right; }
@@ -2395,6 +2392,35 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 @media (max-width: 899px), (orientation: portrait) {
   .hd-mode { font-size: 11px; padding: 1px 6px; margin-left: 5px; }
 }
+
+/* ============================================================
+   V1.5.10 (sw v31) · 아이들 '오늘의 미션' 시간 옆 동그라미(rt-cat) 삭제 ·
+   시간·제목 영역(.rt-head) 탭 → 미션 상세 팝업(긴 제목·메모·상태 + 시작/완료/닫기)
+   (iPad 3 · iOS 9.3.2: gap 없이 margin · ES5)
+   ============================================================ */
+#board.board.v15 .rt-head { cursor: pointer; border-radius: 9px; min-height: 38px; padding: 5px 2px 5px 0; -webkit-tap-highlight-color: rgba(30,61,46,0.10); }
+#board.board.v15 .rt-head:active { background: rgba(30,61,46,0.08); }
+
+.mission-card { width: 520px; max-width: 100%; }
+.mission-head { background: #FFFDF7; }
+.mission-body { padding: 12px 16px 16px; }
+.mission-who { line-height: 1.2; }
+.mission-avatar { display: inline-block; width: 36px; height: 36px; margin-right: 6px; text-align: center; line-height: 36px; background: #FBF4DF; border-radius: 50%; vertical-align: middle; }
+.mission-kid { display: inline-block; margin-right: 6px; font-size: 20px; font-weight: 800; color: #1E3D2E; vertical-align: middle; }
+.mission-time { display: inline-block; padding: 3px 9px; margin-right: 5px; border-radius: 99px; background: #FFF6DA; border: 1px solid #EAD9A6; font-size: 15px; font-weight: 800; color: #1E3D2E; vertical-align: middle; }
+.mission-status { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 13px; font-weight: 800; line-height: 1.4; vertical-align: middle; }
+.mission-status.todo { background: #EFEAE0; color: #6B5A47; }
+.mission-status.running { background: #F6DA7F; color: #3B2D1F; }
+.mission-status.done { background: #AED5C4; color: #1E3D2E; }
+.mission-full { margin: 10px 0 0 0; font-size: 26px; font-weight: 800; line-height: 1.42; color: #1E3D2E; white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; overflow-wrap: break-word; word-wrap: break-word; }
+.mission-note { margin-top: 10px; background: #FFF8E6; border: 1px solid #EAD9A6; border-radius: 14px; padding: 9px 12px; }
+.mission-note-lb { display: inline-block; font-size: 12.5px; font-weight: 800; color: #8A7A63; }
+.mission-note p { margin: 4px 0 0 0; font-size: 16px; font-weight: 700; line-height: 1.5; color: #1E3D2E; white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word; word-wrap: break-word; }
+.mission-sub { margin: 8px 0 0 0; font-size: 13px; font-weight: 700; color: #8A958C; line-height: 1.5; }
+.mission-btns { margin-top: 14px; text-align: right; }
+.mission-btns .btn.mission-btn { min-height: 46px; padding: 0 16px; margin-left: 6px; border-radius: 13px; font-size: 15px; font-weight: 800; display: inline-block; vertical-align: middle; cursor: pointer; }
+.mission-btns .btn.mission-btn .ti { vertical-align: middle; margin-right: 4px; }
+.mission-btns .mission-close-btn { background: #FFFDF7; border: 1px solid rgba(59,45,31,0.14); color: #1E3D2E; }
 </style>
 </head>
 <body>
@@ -2605,6 +2631,18 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   </div>
 </div>
 
+
+<!-- V1.5.10 (sw v31) · 미션 상세 팝업 (아이들 오늘의 미션의 시간·제목 영역을 누르면 전체 내용 보기) -->
+<div class="modal" id="missionModal" hidden>
+  <div class="modal-card mission-card" role="dialog" aria-modal="true" aria-labelledby="missionModalTitle">
+    <header class="modal-head mission-head">
+      <h2 id="missionModalTitle"><span data-ico="star" data-isize="20"></span> <span id="missionModalHeadTxt">오늘의 미션</span></h2>
+      <button class="modal-close" id="missionModalClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body mission-body" id="missionModalBody"></div>
+  </div>
+</div>
+
 <!-- mom schedule add/edit -->
 <div class="modal" id="momEditModal" hidden>
   <div class="modal-card mom-edit-card" role="dialog" aria-modal="true" aria-labelledby="momEditTitle">
@@ -2786,6 +2824,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       min: clampNum(over.min == null ? 10 : over.min, 1, 600),
       category: normCategory(over.category, title),
       linkedSupplyId: String(over.linkedSupplyId || ''),
+      note: String(over.note || '').slice(0, 300),
       u: +over.u || Date.now()
     };
   }
@@ -2849,6 +2888,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       min: clampNum(x.min == null ? 10 : x.min, 1, 600),
       category: normCategory(x.category, title),
       linkedSupplyId: String(x.linkedSupplyId || ''),
+      note: String(x.note || '').slice(0, 300),
       u: +x.u || Date.now()
     };
   }
@@ -3029,7 +3069,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       items.push({
         id: src.id, sourceId: src.id, time: normTime(time), title: String(title).slice(0, 40),
         min: clampNum(min, 1, 600), category: normCategory(src.category, title),
-        linkedSupplyId: String(src.linkedSupplyId || ''),
+        linkedSupplyId: String(src.linkedSupplyId || ''), note: String(src.note || '').slice(0, 300),
         source: source, sourceLabel: source === 'day' ? (SOURCE_KO.day + ' · ' + DAY_KO[dayKey]) : SOURCE_KO[source],
         dayKey: dayKey, dateKey: dateKey, done: done, doneOn: done ? dateKey : null,
         adjusted: !!ex
@@ -4004,7 +4044,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.9 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.10 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -5460,13 +5500,14 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 
   function routRowHTML(r) {
     var cat = r.category || FD.inferCategory(r.title);
-    var ccol = FD.CAT_COLORS[cat] || FD.CAT_COLORS['생활'];
+    /* V1.5.10 (sw v31): 시간 옆 작은 카테고리 점(rt-cat) 삭제 — [시간] [제목]만 */
     /* V1.5.8 (sw v29): 한 줄 슬림 — 왼쪽 [시간 · 제목], 오른쪽 [타이머 · ▶ 시작 | 완료] 68×34 버튼 */
     return '<li class="rt" data-rid="' + esc(r.id) + '" data-cat="' + esc(cat) + '" data-source="' + esc(r.source || '') + '">' +
-      '<div class="rt-head">' +
+      /* V1.5.10 (sw v31): 시간·제목 영역(.rt-head)을 누르면 미션 상세 팝업 — 시작/완료 버튼은 별도 처리 */
+      '<div class="rt-head" data-mission-open="1" role="button" tabindex="0" aria-label="' + esc(r.title) + ' 전체 내용 보기">' +
         '<span class="rt-time">' + esc(r.time) + '</span>' +
         '<span class="rt-phase" data-phase="' + esc(r.source || 'day') + '" title="' + esc(r.sourceLabel || '요일 루틴') + '">' + esc(({morning:'아침',day:'요일',evening:'저녁',vacation:'방학',temp:'임시'})[r.source] || '요일') + '</span>' +
-        '<span class="rt-title"><i class="rt-cat" style="background-color:' + ccol + '" title="' + esc(cat) + '"></i>' + esc(r.title) +
+        '<span class="rt-title">' + esc(r.title) +
           (r.linkedSupplyId ? '<span class="rt-link" title="준비물과 연결됨">' + FD.icon('backpack', 12) + '</span>' : '') +
           (r.adjusted ? '<span class="rt-ex" title="이 요일 예외 적용됨">' + FD.icon('pencil', 11) + '</span>' : '') +
           (r.source === 'temp' ? '<span class="rt-temp" title="임시 일정">' + FD.icon('pin', 11) + '</span>' : '') +
@@ -7825,6 +7866,56 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     dialPopCtx = null;
   }
 
+  /* ---------------- V1.5.10 (sw v31): 미션 상세 팝업 (ES5) ----------------
+     아이들 '오늘의 미션'의 시간·제목 영역을 누르면 긴 미션 제목·메모·상태를 말줄임 없이 전체로 보여 준다. */
+  var missionModalCtx = null;
+  function missionStatusInfo(kid, r, tk) {
+    var done = isDone(r, tk);
+    var running = !!(state.running[kid.id] && state.running[kid.id].rid === r.id);
+    return { done: done, running: running, cls: done ? 'done' : (running ? 'running' : 'todo'), label: done ? '완료' : (running ? '진행 중' : '미완료') };
+  }
+  function renderMissionModal() {
+    var ctx = missionModalCtx; if (!ctx) return;
+    var kid = kidById(ctx.kidId); if (!kid) return;
+    var r = findById(kid.routines || [], ctx.rid); if (!r) return;
+    var body = id('missionModalBody'); if (!body) return;
+    var tk = todayKey();
+    var st = missionStatusInfo(kid, r, tk);
+    var cat = r.category || FD.inferCategory(r.title);
+    var mins = parseInt(r.min, 10) || 0;
+    var noteHtml = r.note ? '<div class="mission-note"><span class="mission-note-lb">' + FD.icon('note', 14) + ' 메모</span><p id="missionNote">' + esc(r.note) + '</p></div>' : '';
+    var btns = '';
+    if (st.done) {
+      if (isMomMode()) btns += '<button type="button" class="btn btn-soft mission-btn" data-mission-undo>' + FD.icon('reload', 14) + ' 완료 취소</button>';
+    } else {
+      btns += '<button type="button" class="btn btn-soft mission-btn' + (st.running ? ' running' : '') + '" data-mission-start>' + FD.icon(st.running ? 'stop' : 'play', 14) + ' ' + (st.running ? '그만하기' : '시작') + '</button>';
+      btns += '<button type="button" class="btn btn-primary mission-btn" data-mission-done>' + FD.icon('check', 14) + ' 완료</button>';
+    }
+    btns += '<button type="button" class="btn mission-btn mission-close-btn" data-mission-close>닫기</button>';
+    body.innerHTML =
+      '<div class="mission-who">' +
+        '<span class="mission-avatar" aria-hidden="true">' + FD.iconFromEmoji(kid.avatar || '🐰', 30) + '</span>' +
+        '<span class="mission-kid">' + esc(kid.name) + '</span>' +
+        (r.time ? '<span class="mission-time">' + esc(r.time) + '</span>' : '') +
+        '<span class="mission-status ' + st.cls + '">' + st.label + '</span>' +
+      '</div>' +
+      '<p class="mission-full" id="missionFullTitle">' + esc(r.title) + '</p>' +
+      noteHtml +
+      '<p class="mission-sub">' + (mins ? mins + '분 · ' : '') + esc(cat) + ' · ' + esc(r.sourceLabel || '오늘의 루틴') + (r.adjusted ? ' · 오늘 예외 적용' : '') + '</p>' +
+      '<div class="mission-btns">' + btns + '</div>';
+  }
+  function openMissionModal(kidId, rid) {
+    var kid = kidById(kidId); if (!kid) return;
+    var r = findById(kid.routines || [], rid); if (!r) return;
+    missionModalCtx = { kidId: kidId, rid: rid };
+    renderMissionModal();
+    var m = id('missionModal'); if (m) m.hidden = false;
+  }
+  function closeMissionModal() {
+    var m = id('missionModal'); if (m) m.hidden = true;
+    missionModalCtx = null;
+  }
+
   /* ---------------- settings ---------------- */
   var settingsUI = { open: false, tab: 'kids', kidId: null, dayKey: FD.dayKeyOfDate(new Date()), tempDate: FD.todayKey(new Date()) };
   var pinUI = { unlocked: false, entry: '', help: false, newPin: false };
@@ -9489,6 +9580,21 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       learnM.addEventListener('input', function (e) { if (e.target && e.target.id === 'learnNum') refreshLearnPreview(); if (e.target && e.target.id === 'toggleMin') refreshToggleMin(); });
       learnM.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.keyCode === 13) && e.target && (e.target.id === 'learnNum' || e.target.id === 'toggleMin')) { if (e.preventDefault) e.preventDefault(); saveLearnModal(); } });
     }
+    /* V1.5.10 (sw v31) · 미션 상세 팝업 (시간·제목 영역 탭 → 전체 제목·메모·상태 + 시작/완료/닫기) */
+    var missionM = id('missionModal');
+    if (missionM) {
+      missionM.addEventListener('click', function (e) {
+        if (e.target === missionM || (e.target && e.target.id === 'missionModalClose')) { closeMissionModal(); return; }
+        var bM = closestEl(e.target, 'button');
+        if (!bM) return;
+        if (hasAttr(bM, 'data-mission-close')) { closeMissionModal(); return; }
+        var ctxM = missionModalCtx; if (!ctxM) return;
+        /* v31: 시작/완료/되돌리기는 기존 로직 실행 후 팝업을 닫아 보드에 결과를 보여 준다 (토스트가 팝업을 가리지 않게) */
+        if (hasAttr(bM, 'data-mission-start')) { closeMissionModal(); toggleStart(ctxM.kidId, ctxM.rid); return; }
+        if (hasAttr(bM, 'data-mission-done')) { closeMissionModal(); toggleDone(ctxM.kidId, ctxM.rid, null); return; }
+        if (hasAttr(bM, 'data-mission-undo')) { closeMissionModal(); undoMissionByRid(ctxM.kidId, ctxM.rid); return; }
+      });
+    }
     id('btnSound').addEventListener('click', function () {
       state.settings.sound = !state.settings.sound;
       saveLocal();
@@ -9700,12 +9806,31 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       var resetBtn = closestEl(e.target, '[data-reset-missions]');
       if (resetBtn) { resetKidMissions(attr(resetBtn, 'data-reset-missions')); return; }
       var btn = closestEl(e.target, 'button[data-act]');
-      if (!btn) return;
-      var col = closestEl(btn, '.kidcol'), li = closestEl(btn, '.rt');
-      if (!col || !li) return;
-      if (attr(btn, 'data-act') === 'done') toggleDone(attr(col, 'data-kid'), attr(li, 'data-rid'), btn);
-      else if (attr(btn, 'data-act') === 'start') toggleStart(attr(col, 'data-kid'), attr(li, 'data-rid'));
-      else if (attr(btn, 'data-act') === 'undo') undoMissionByRid(attr(col, 'data-kid'), attr(li, 'data-rid'));
+      if (btn) {
+        /* V1.5.10 (sw v31): 시작/완료 버튼은 기존 동작만 — 미션 상세 팝업으로 번지지 않게 분리 */
+        if (e.stopPropagation) e.stopPropagation();
+        var col = closestEl(btn, '.kidcol'), li = closestEl(btn, '.rt');
+        if (!col || !li) return;
+        if (attr(btn, 'data-act') === 'done') toggleDone(attr(col, 'data-kid'), attr(li, 'data-rid'), btn);
+        else if (attr(btn, 'data-act') === 'start') toggleStart(attr(col, 'data-kid'), attr(li, 'data-rid'));
+        else if (attr(btn, 'data-act') === 'undo') undoMissionByRid(attr(col, 'data-kid'), attr(li, 'data-rid'));
+        return;
+      }
+      /* V1.5.10 (sw v31): 시간·제목 영역(.rt-head) 탭 → 미션 상세 팝업 */
+      var rtHead = closestEl(e.target, '.rt-head');
+      if (rtHead) {
+        if (e.stopPropagation) e.stopPropagation();
+        var colH = closestEl(rtHead, '.kidcol'), liH = closestEl(rtHead, '.rt');
+        if (colH && liH) openMissionModal(attr(colH, 'data-kid'), attr(liH, 'data-rid'));
+      }
+    });
+    id('board').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.keyCode !== 13 && e.keyCode !== 32) return;
+      var rtHeadK = closestEl(e.target, '.rt-head');
+      if (!rtHeadK) return;
+      if (e.preventDefault) e.preventDefault();
+      var colK = closestEl(rtHeadK, '.kidcol'), liK = closestEl(rtHeadK, '.rt');
+      if (colK && liK) openMissionModal(attr(colK, 'data-kid'), attr(liK, 'data-rid'));
     });
 
     var dialPopEl = id('dialPop');
@@ -9822,6 +9947,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
         var cm2 = id('cheerModal'); if (cm2 && !cm2.hidden) { closeCheerModal(); return; }
         var lpop = id('layoutPop'); if (lpop && !lpop.hidden) { setLayoutPop(false); return; }
         var dpe = id('dialPop'); if (dpe && !dpe.hidden) { closeDialDetail(); return; }
+        var mmEsc = id('missionModal'); if (mmEsc && !mmEsc.hidden) { closeMissionModal(); return; }
         if (!id('momEditModal').hidden) { closeMomEdit(); return; }
         var dlmEsc = id('dadChecklistModal'); if (dlmEsc && !dlmEsc.hidden) { closeDadChecklistModal(); return; }
         var fcmEsc = id('familyCalendarModal'); if (fcmEsc && !fcmEsc.hidden) { closeFamilyCalendar(); return; }

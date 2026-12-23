@@ -134,6 +134,7 @@
       min: clampNum(over.min == null ? 10 : over.min, 1, 600),
       category: normCategory(over.category, title),
       linkedSupplyId: String(over.linkedSupplyId || ''),
+      note: String(over.note || '').slice(0, 300),
       u: +over.u || Date.now()
     };
   }
@@ -197,6 +198,7 @@
       min: clampNum(x.min == null ? 10 : x.min, 1, 600),
       category: normCategory(x.category, title),
       linkedSupplyId: String(x.linkedSupplyId || ''),
+      note: String(x.note || '').slice(0, 300),
       u: +x.u || Date.now()
     };
   }
@@ -377,7 +379,7 @@
       items.push({
         id: src.id, sourceId: src.id, time: normTime(time), title: String(title).slice(0, 40),
         min: clampNum(min, 1, 600), category: normCategory(src.category, title),
-        linkedSupplyId: String(src.linkedSupplyId || ''),
+        linkedSupplyId: String(src.linkedSupplyId || ''), note: String(src.note || '').slice(0, 300),
         source: source, sourceLabel: source === 'day' ? (SOURCE_KO.day + ' · ' + DAY_KO[dayKey]) : SOURCE_KO[source],
         dayKey: dayKey, dateKey: dateKey, done: done, doneOn: done ? dateKey : null,
         adjusted: !!ex

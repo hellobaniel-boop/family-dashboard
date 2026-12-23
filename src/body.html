@@ -205,6 +205,18 @@
   </div>
 </div>
 
+
+<!-- V1.5.10 (sw v31) · 미션 상세 팝업 (아이들 오늘의 미션의 시간·제목 영역을 누르면 전체 내용 보기) -->
+<div class="modal" id="missionModal" hidden>
+  <div class="modal-card mission-card" role="dialog" aria-modal="true" aria-labelledby="missionModalTitle">
+    <header class="modal-head mission-head">
+      <h2 id="missionModalTitle"><span data-ico="star" data-isize="20"></span> <span id="missionModalHeadTxt">오늘의 미션</span></h2>
+      <button class="modal-close" id="missionModalClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body mission-body" id="missionModalBody"></div>
+  </div>
+</div>
+
 <!-- mom schedule add/edit -->
 <div class="modal" id="momEditModal" hidden>
   <div class="modal-card mom-edit-card" role="dialog" aria-modal="true" aria-labelledby="momEditTitle">

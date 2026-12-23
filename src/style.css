@@ -825,7 +825,6 @@ h1,h2,h3,p,ul{margin:0}
 .know-next:empty{display:none}
 .know-mode{font-size:9.5px; font-weight:800; letter-spacing:.02em; padding:1px 6px; border-radius:999px; background:#DCEBE3; color:#1E3D2E; margin-left:3px}
 .ksec-count{margin-left:auto; font-size:11px; font-weight:800; color:var(--ink3)}
-.rt-cat{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:1px}
 .rt-link,.rt-ex,.rt-temp{margin-left:4px; font-size:11px; vertical-align:0}
 .rt.next{box-shadow:inset 3px 0 0 rgba(30,61,46,.22); background:rgba(30,61,46,.035); border-radius:9px; border-bottom-color:transparent}
 .rt.next .rt-title{font-weight:800}
@@ -1434,7 +1433,6 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
   .rt-time{font-size:12.5px; flex:0 0 44px; width:44px}
   .rt-phase{flex:0 0 30px; font-size:9.5px; margin-right:4px; padding:3px 0}
   .rt-title{font-size:13.5px; margin-right:5px}
-  .rt-cat{width:7px; height:7px; margin-right:3px}
   .rt-meta{flex:0 0 36px; width:36px; margin-right:5px}
   .rt-min{font-size:10px}
   .rt-start{width:46px; flex-basis:46px; height:26px; font-size:10.5px; border-radius:8px; margin-right:4px}
@@ -2665,7 +2663,6 @@ input, textarea, select, [contenteditable="true"], [contenteditable=""] { -webki
 #board.board.v15 .rt-time { font-size: 16px; flex: 0 0 50px; width: 50px; line-height: 1.1; }
 #board.board.v15 .rt-phase { flex: 0 0 36px; width: 36px; font-size: 12px; margin-right: 4px; padding: 1px 0; line-height: 1.1; }
 #board.board.v15 .rt-title { font-size: 18px; line-height: 1.15; margin-right: 4px; }
-#board.board.v15 .rt-cat { width: 10px; height: 10px; margin-right: 5px; vertical-align: middle; position: relative; top: -1px; }
 #board.board.v15 .rt-meta { flex: 0 0 auto; width: auto; margin-right: 0; overflow: visible; }
 #board.board.v15 .rt.running .rt-meta { flex: 0 0 auto; width: auto; min-width: 46px; margin-right: 6px; text-align: right; }
 #board.board.v15 .rt-timer { font-size: 16px; }
@@ -2759,8 +2756,8 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 #board.board.v15 .rt-foot { flex: 0 0 auto; margin-top: 0; display: flex; align-items: center; }
 #board.board.v15 .rt-time { flex: 0 0 36px; width: 36px; font-size: 13px; line-height: 1.1; }
 #board.board.v15 .rt-phase { display: none; }
-#board.board.v15 .rt-title { flex: 1 1 auto; min-width: 0; font-size: 15.5px; line-height: 1.15; margin-right: 2px; }
-#board.board.v15 .rt-cat { width: 9px; height: 9px; margin-right: 4px; vertical-align: middle; position: relative; top: -1px; }
+/* V1.5.10 (sw v31): 미션 시간 옆 동그라미(rt-cat) 삭제 · 시간과 제목 사이 간격은 padding-left 7px */
+#board.board.v15 .rt-title { flex: 1 1 auto; min-width: 0; font-size: 15.5px; line-height: 1.15; margin-right: 2px; padding-left: 7px; }
 #board.board.v15 .rt-meta { flex: 0 0 auto; width: auto; margin-right: 0; }
 #board.board.v15 .rt-min { display: none; }
 #board.board.v15 .rt.running .rt-meta { flex: 0 0 auto; width: auto; min-width: 0; margin-right: 5px; text-align: right; }
@@ -2852,4 +2849,38 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 @media (max-width: 899px), (orientation: portrait) {
   .mc-monthrow { gap: 5px; }
   .hd-mode { font-size: 11px; padding: 1px 6px; }
+}
+
+/* ============================================================
+   V1.5.10 (sw v31) · 아이들 '오늘의 미션' 시간 옆 동그라미(rt-cat) 삭제 ·
+   시간·제목 영역(.rt-head) 탭 → 미션 상세 팝업(긴 제목·메모·상태 + 시작/완료/닫기)
+   ============================================================ */
+#board.board.v15 .rt-head { cursor: pointer; border-radius: 9px; min-height: 38px; padding: 5px 2px 5px 0; -webkit-tap-highlight-color: rgba(30,61,46,.10); }
+#board.board.v15 .rt-head:active { background: rgba(30,61,46,.08); }
+
+.mission-card { width: min(520px, 100%); }
+.mission-head { background: #FFFDF7; }
+.mission-who { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.mission-avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #FBF4DF; flex: 0 0 auto; }
+.mission-kid { font-size: 20px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.mission-time { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: #FFF6DA; border: 1px solid #EAD9A6; font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mission-status { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 800; line-height: 1.4; }
+.mission-status.todo { background: #EFEAE0; color: #6B5A47; }
+.mission-status.running { background: #F6DA7F; color: #3B2D1F; }
+.mission-status.done { background: #AED5C4; color: #1E3D2E; }
+.mission-full { margin: 2px 0 0; font-size: 27px; font-weight: 800; line-height: 1.42; letter-spacing: -.01em; color: var(--ink); white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; overflow-wrap: break-word; word-wrap: break-word; }
+.mission-note { background: #FFF8E6; border: 1px solid #EAD9A6; border-radius: 14px; padding: 10px 12px; }
+.mission-note-lb { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 800; color: #8A7A63; }
+.mission-note p { margin: 4px 0 0; font-size: 16.5px; font-weight: 700; line-height: 1.5; color: var(--ink); white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word; word-wrap: break-word; }
+.mission-sub { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink3); line-height: 1.5; }
+.mission-btns { display: flex; justify-content: flex-end; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 6px; }
+.mission-btns .btn.mission-btn { min-height: 46px; padding: 0 18px; border-radius: 13px; font-size: 15.5px; font-weight: 800; cursor: pointer; }
+.mission-btns .btn.mission-btn:active { transform: scale(.97); }
+.mission-btns .mission-close-btn { background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+@media (max-width: 899px), (orientation: portrait) {
+  #missionModal { padding: 14px; }
+  .modal-card.mission-card { width: 100%; height: auto; max-height: 88dvh; border-radius: 22px; }
+  .mission-full { font-size: 24px; }
+  .mission-btns .btn.mission-btn { flex: 1 1 auto; min-height: 50px; }
+  .mission-btns .mission-close-btn { flex: 0 1 auto; }
 }
