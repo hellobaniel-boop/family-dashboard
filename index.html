@@ -1346,7 +1346,11 @@ html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
 .supmodal-head h2{font-family:var(--display); font-weight:400; font-size:22px; color:var(--ink)}
 .supmodal-close{width:34px; height:34px; border-radius:50%; background:var(--card); border:1px solid var(--line); font-size:15px; font-weight:700}
 .supmodal-body{padding:10px 14px 4px; overflow-y:auto; display:flex; flex-direction:column}
-.supmodal-body .sup-scroll{max-height:none; overflow:visible}
+/* V1.5.12 (sw v33): 폰 세로에서 7일 표가 모달 밖으로 잘려 보이지 않게 — 표 영역(.sup-scroll) 안에서 가로 스크롤(아이·구분 열 sticky 유지) */
+.supmodal-body .sup-scroll{max-height:none; overflow-x:auto; overflow-y:visible; -webkit-overflow-scrolling:touch}
+/* V1.5.12 (sw v33): 폰 좁은 칸에서도 입력 중인 글씨를 다 보고 칠 수 있게 입력칸을 넓혀 띄운다 */
+.supmodal-body .sup-cell.editing{ overflow:visible; position:relative; z-index:6; }
+.supmodal-body .sup-cell.editing .sup-input{ width:132px; }
 .supmodal-body .sup-table tbody th,.supmodal-body .sup-table tbody td{height:30px}
 .supmodal-body .sup-cell{font-size:13.5px}
 .supmodal-body .sup-badge{width:64px; font-size:11px}
@@ -2971,6 +2975,89 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 .mission-btns .mission-clear-badge .ti g { stroke: #FFF4D6; }
 .mission-btns .btn.mission-btn.mission-start-btn,
 .mission-btns .btn.mission-btn.mission-clear-btn { letter-spacing: .02em; }
+
+/* ============================================================
+   V1.5.12 (sw v33) · 상단 헤더 개편 (손그림 와이어프레임)
+   [📅] | 2026년 12월 24일 [목 | 평일] · 어제 (23일) | 오늘 | 내일 (25일) | 날씨 | 시계(가운데) | 우측 2줄 버튼
+   - 높이 기준 = 우측 2줄 버튼 합친 높이 (900~1180: 63px · 1200+: 65px)
+   ============================================================ */
+.hd-wkbadge{ display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border:1.5px solid rgba(30,61,46,.22); border-radius:999px; background:rgba(255,253,247,.86); white-space:nowrap; line-height:1.1; }
+.hd-wkbadge .hd-wd{ font-weight:800; color:var(--ink); font-size:11px; line-height:1.1; }
+.hd-wkbadge .hd-wksep{ display:inline-block; width:1.5px; height:1em; background:rgba(30,61,46,.25); border-radius:1px; }
+.hd-wkbadge .mode-badge{ margin-left:0; padding:0; background:transparent; color:var(--ink); font-size:11px; line-height:1.1; }
+.hd-wkbadge .mode-badge.b-hol{ color:#23496E; }
+.hd-wkbadge .mode-badge.b-vac{ color:#1E5B43; }
+.mc-cell.today .mc-d:empty{ display:none; }
+
+@media (orientation: landscape) and (min-width: 900px){
+  .topbar.v15{ align-items:center; padding:4px 0; gap:10px; }
+  .topbar.v15 .hd-left{ align-items:center; gap:10px; height:63px; min-height:63px; }
+  .topbar.v15 .hd-cal{ width:63px; height:63px; border-radius:18px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti{ width:32px; height:32px; }
+  .topbar.v15 .hd-date{ justify-content:center; gap:4px; height:63px; }
+  .topbar.v15 .mc-monthrow{ justify-content:flex-start; gap:8px; }
+  .topbar.v15 .mc-monthrow .mc-month{ font-size:22px; font-weight:800; text-align:left; letter-spacing:-.01em; line-height:1.05; margin-bottom:0; }
+  .topbar.v15 .hd-wkbadge{ padding:2px 10px; gap:6px; }
+  .topbar.v15 .hd-wkbadge .hd-wd{ font-size:15px; }
+  .topbar.v15 .hd-wkbadge .mode-badge{ font-size:15px; }
+  .topbar.v15 .mc-cells{ border-radius:999px; height:25px; }
+  .topbar.v15 .mc-cell{ flex-direction:row; align-items:center; gap:4px; min-width:0; height:23px; padding:1px 11px; line-height:1; opacity:1; }
+  .topbar.v15 .mc-cell.yest, .topbar.v15 .mc-cell.tom{ opacity:.9; }
+  .topbar.v15 .mc-k{ font-size:12px; font-weight:800; color:var(--ink2); }
+  .topbar.v15 .mc-d{ font-size:12px; font-weight:800; color:var(--ink2); }
+  .topbar.v15 .mc-cell.today{ border-radius:999px; }
+  .topbar.v15 .mc-cell.today .mc-k{ font-size:12.5px; color:var(--ink); }
+  .topbar.v15 .hd-sep{ width:1.5px; height:63px; }
+  .topbar.v15 .weather{ align-self:center; padding:5px 12px; gap:9px; border-radius:15px; }
+  .topbar.v15 .weather .w-ico .ti{ width:34px; height:34px; }
+  .topbar.v15 .weather .w-temp{ font-size:29px; }
+  .topbar.v15 .weather .w-desc{ font-size:13px; max-width:120px; }
+  .topbar.v15 .hd-clock{ flex:1 1 auto; min-width:0; height:63px; align-items:center; justify-content:center; padding-right:11.5px; }
+  .topbar.v15 .hd-time{ justify-content:center; align-items:center; gap:6px; }
+  .topbar.v15 .hd-time .clock-hm{ font-size:50px; line-height:.95; }
+  .topbar.v15 .hd-time .clock-sec{ font-size:20px; margin-bottom:4px; }
+  .topbar.v15 .hd-time .hd-period .ampm{ font-size:14px; padding:2px 9px; }
+  .topbar.v15 .hd-grid{ gap:5px; }
+  .topbar.v15 .hd-grid .hbtn{ height:29px; }
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  .topbar.v15 .hd-left{ height:65px; min-height:65px; }
+  .topbar.v15 .hd-cal{ width:65px; height:65px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti{ width:34px; height:34px; }
+  .topbar.v15 .hd-date{ height:65px; }
+  .topbar.v15 .hd-sep{ height:65px; }
+  .topbar.v15 .mc-monthrow .mc-month{ font-size:24px; }
+  .topbar.v15 .hd-wkbadge .hd-wd, .topbar.v15 .hd-wkbadge .mode-badge{ font-size:16px; }
+  .topbar.v15 .mc-cell{ height:25px; padding:1px 13px; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d{ font-size:13px; }
+  .topbar.v15 .hd-clock{ height:65px; }
+  .topbar.v15 .hd-time .clock-hm{ font-size:58px; }
+  .topbar.v15 .hd-time .clock-sec{ font-size:22px; }
+  .topbar.v15 .hd-grid .hbtn{ height:30px; }
+}
+
+/* ============================================================
+   V1.5.12 (sw v33) · 첫째·둘째 카드 비율 통일 (가로 태블릿 900px+)
+   - 일정(고정 높이) · 오늘의 미션(남는 높이를 정확히 나눠 가짐 · 안에서만 스크롤) · 하단 버튼(항상 바닥)
+   - 어느 아이 데이터가 길어도 두 카드의 미션 박스·활동 버튼·보상상점/성장기록 y 좌표가 같아진다
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px){
+  #board.board.v15 .kidcol{ min-height:0; }
+  #board.board.v15 .khead{ flex:0 0 auto; }
+  #board.board.v15 .kdays{ flex:1 1 0; min-height:0; }
+  #board.board.v15 .kday-sec.sched-sec{ flex:0 0 auto; }
+  #board.board.v15 .kday-sec.krout-sec{ flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+  #board.board.v15 .krout-sec .rlist{ flex:1 1 0; min-height:0; overflow-y:auto; }
+  #board.board.v15 .krout-sec .rlist .rt{ flex:0 0 auto; }
+  #board.board.v15 .actgrid{ flex:0 0 auto; }
+  #board.board.v15 .schtbl{ height:45px; }
+  #board.board.v15 .schtbl .sch-row-t td{ height:22px; padding-top:2px; }
+  #board.board.v15 .schtbl .sch-row-t td.now{ padding-top:2px; }
+  #board.board.v15 .schtbl .sch-row-n td{ height:23px; }
+  #board.board.v15 .sched-sec .sch-empty{ height:45px; display:flex; align-items:center; justify-content:center; margin:0; }
+  #board.board.view-single .kdays{ flex:1 1 auto; }
+  #board.board.view-single .krout-sec .rlist .rt{ flex:0 0 auto; }
+}
 </style>
 </head>
 <body>
@@ -2981,10 +3068,10 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       <!-- V1.5.4 (sw v25) · 가족 전체 월간 캘린더 열기 (날짜 3칸 바로 앞) -->
       <button type="button" class="hd-cal" id="openFamilyCalBtn" aria-label="가족 전체 월간 캘린더" title="가족 전체 월간 캘린더"><span class="hd-cal-ico" data-ico="calendar" data-isize="22"></span></button>
       <div class="hd-date" id="dateStrip" aria-label="날짜">
-        <!-- V1.5.9 (sw v30) · 오늘의 일정 모드 배지(평일/주말/휴일/방학) 1곳 — 2026년 12월 옆에 (아이 카드 헤더 중복 제거) -->
+        <!-- V1.5.12 (sw v33) · 손그림 헤더: 윗줄 [2026년 12월 24일] + 둥근 [목 | 평일] 배지 · 아랫줄 [어제 (23일) | 오늘(노랑) | 내일 (25일)] -->
         <div class="mc-monthrow">
           <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
-          <span class="mode-badge hd-mode" id="headerModeBadge" data-header-mode></span>
+          <span class="hd-wkbadge" id="headerWkBadge" title="요일 · 오늘의 일정 모드"><b class="hd-wd" id="headerWeekday"></b><i class="hd-wksep" aria-hidden="true"></i><span class="mode-badge hd-mode" id="headerModeBadge" data-header-mode></span></span>
         </div>
         <div class="mc-cells" role="group" aria-label="어제 오늘 내일">
           <div class="mc-cell yest" data-mc="-1"><span class="mc-k">어제</span><span class="mc-d" id="clockYest">--</span></div>
@@ -4600,7 +4687,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.11';
+  const APP_VERSION = '1.5.12';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -5991,7 +6078,12 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     el.classList.toggle('linked', !!stt.linked);
     el.setAttribute('aria-label', supAria(kid, row, day, val) + (stt.checked ? ' · 완료됨' : ''));
     el.setAttribute('aria-checked', stt.checked ? 'true' : 'false');
-    el.innerHTML = '<span class="sup-txt">' + esc(val) + '</span>';
+    /* V1.5.12 (sw v33): 7일 표 모달 칸은 수정 저장 뒤에도 ◯ 완료 체크 버튼을 다시 그려 둔다 */
+    const inModal = !!(el.closest && el.closest('#supModal'));
+    const chkHTML = (inModal && (val || stt.linked))
+      ? '<button type="button" class="sup-chk' + (stt.checked ? ' on' : '') + '" data-sup-chk="1" aria-pressed="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(row.label + ' ' + SUPPLY_DAY_KO[day] + ' 완료 체크') + '">' + (stt.checked ? '✓' : '') + '</button>'
+      : '';
+    el.innerHTML = chkHTML + '<span class="sup-txt">' + esc(val) + '</span>';
   }
   function paintSupLabel(el, kidId, row) {
     el.classList.remove('editing');
@@ -6116,7 +6208,8 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 
   function renderSupplies() {
     const p = $('#suppliesPanel'); if (!p) return;
-    supEdit = null;
+    /* V1.5.12 (sw v33): 다시 그리기 전에 편집 중인 칸이 있으면 버리지 않고 먼저 저장 */
+    if (supEdit) { const pending = supEdit; supEdit = null; commitSupEdit(pending); }
     const now = new Date();
     const tk = todayKey(now);
     const week = supWeek();
@@ -6130,7 +6223,10 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     p.dataset.modeLabel = modeInfo.label;
     p.dataset.autoday = t.dateKey;
     p.dataset.autotom = t.tom ? '1' : '0';
-    supWideLast = true;
+    /* V1.5.12 (sw v33): 실제 3컬럼(가로 900px+) 여부를 기록 — 예전엔 항상 true라서
+       폰(세로)에서 키보드가 올라와 resize 가 나면 onOrient 가 renderSupplies 를 불러
+       인라인 입력칸을 통째로 지웠다(수정 즉시 사라짐 버그) */
+    supWideLast = supLandscape();
     p.classList.remove('collapsed');
     p.classList.add('sup-wide');
     /* V1.6 (sw v23): 헤더 한 줄 — [복장 & 준비물] + [오늘/내일 수 12/23 배지] + [7일 표]
@@ -9446,15 +9542,18 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     const dstr = fmtDate(now);
     const strip = $('#dateStrip');
     if (strip && strip.getAttribute('aria-label') !== dstr) strip.setAttribute('aria-label', dstr);
-    const mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월';
+    const mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
-    paintHeaderMode(tk);
     const WD = ['일', '월', '화', '수', '목', '금', '토'];
-    const mcLab = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return d.getDate() + '일(' + WD[d.getDay()] + ')'; };
+    /* V1.5.12 (sw v33): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제 (23일) | 오늘 | 내일 (25일) */
+    const ewd = $('#headerWeekday');
+    if (ewd && ewd.textContent !== WD[now.getDay()]) ewd.textContent = WD[now.getDay()];
+    paintHeaderMode(tk);
+    const mcLab = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return '(' + d.getDate() + '일)'; };
     const eyd = $('#clockYest'), etd = $('#clockToday'), etm = $('#clockTom');
-    const yLab = mcLab(-1), tdLab = mcLab(0), tmlab = mcLab(1);
+    const yLab = mcLab(-1), tmlab = mcLab(1);
     if (eyd && eyd.textContent !== yLab) eyd.textContent = yLab;
-    if (etd && etd.textContent !== tdLab) etd.textContent = tdLab;
+    if (etd && etd.textContent !== '') etd.textContent = '';
     if (etm && etm.textContent !== tmlab) etm.textContent = tmlab;
     // 야간 수면 시계는 기존처럼 24시간제
     const nh24 = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -9985,7 +10084,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       supModalEl.addEventListener('keydown', supKey);
     }
     // 가로↔세로 전환 시 3컬럼/요약 구조 다시 그리기
-    const onOrient = () => { const wide = supLandscape(); if (wide !== supWideLast) { renderSupplies(); renderMomPanel(); } };
+    const onOrient = () => { const wide = supLandscape(); if (wide !== supWideLast) { supWideLast = wide; renderSupplies(); renderMomPanel(); } };
     window.addEventListener('resize', onOrient);
     window.addEventListener('orientationchange', () => setTimeout(onOrient, 120));
 

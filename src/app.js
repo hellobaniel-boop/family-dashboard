@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.11';
+  const APP_VERSION = '1.5.12';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -1410,7 +1410,12 @@
     el.classList.toggle('linked', !!stt.linked);
     el.setAttribute('aria-label', supAria(kid, row, day, val) + (stt.checked ? ' · 완료됨' : ''));
     el.setAttribute('aria-checked', stt.checked ? 'true' : 'false');
-    el.innerHTML = '<span class="sup-txt">' + esc(val) + '</span>';
+    /* V1.5.12 (sw v33): 7일 표 모달 칸은 수정 저장 뒤에도 ◯ 완료 체크 버튼을 다시 그려 둔다 */
+    const inModal = !!(el.closest && el.closest('#supModal'));
+    const chkHTML = (inModal && (val || stt.linked))
+      ? '<button type="button" class="sup-chk' + (stt.checked ? ' on' : '') + '" data-sup-chk="1" aria-pressed="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(row.label + ' ' + SUPPLY_DAY_KO[day] + ' 완료 체크') + '">' + (stt.checked ? '✓' : '') + '</button>'
+      : '';
+    el.innerHTML = chkHTML + '<span class="sup-txt">' + esc(val) + '</span>';
   }
   function paintSupLabel(el, kidId, row) {
     el.classList.remove('editing');
@@ -1535,7 +1540,8 @@
 
   function renderSupplies() {
     const p = $('#suppliesPanel'); if (!p) return;
-    supEdit = null;
+    /* V1.5.12 (sw v33): 다시 그리기 전에 편집 중인 칸이 있으면 버리지 않고 먼저 저장 */
+    if (supEdit) { const pending = supEdit; supEdit = null; commitSupEdit(pending); }
     const now = new Date();
     const tk = todayKey(now);
     const week = supWeek();
@@ -1549,7 +1555,10 @@
     p.dataset.modeLabel = modeInfo.label;
     p.dataset.autoday = t.dateKey;
     p.dataset.autotom = t.tom ? '1' : '0';
-    supWideLast = true;
+    /* V1.5.12 (sw v33): 실제 3컬럼(가로 900px+) 여부를 기록 — 예전엔 항상 true라서
+       폰(세로)에서 키보드가 올라와 resize 가 나면 onOrient 가 renderSupplies 를 불러
+       인라인 입력칸을 통째로 지웠다(수정 즉시 사라짐 버그) */
+    supWideLast = supLandscape();
     p.classList.remove('collapsed');
     p.classList.add('sup-wide');
     /* V1.6 (sw v23): 헤더 한 줄 — [복장 & 준비물] + [오늘/내일 수 12/23 배지] + [7일 표]
@@ -4865,15 +4874,18 @@
     const dstr = fmtDate(now);
     const strip = $('#dateStrip');
     if (strip && strip.getAttribute('aria-label') !== dstr) strip.setAttribute('aria-label', dstr);
-    const mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월';
+    const mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
-    paintHeaderMode(tk);
     const WD = ['일', '월', '화', '수', '목', '금', '토'];
-    const mcLab = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return d.getDate() + '일(' + WD[d.getDay()] + ')'; };
+    /* V1.5.12 (sw v33): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제 (23일) | 오늘 | 내일 (25일) */
+    const ewd = $('#headerWeekday');
+    if (ewd && ewd.textContent !== WD[now.getDay()]) ewd.textContent = WD[now.getDay()];
+    paintHeaderMode(tk);
+    const mcLab = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return '(' + d.getDate() + '일)'; };
     const eyd = $('#clockYest'), etd = $('#clockToday'), etm = $('#clockTom');
-    const yLab = mcLab(-1), tdLab = mcLab(0), tmlab = mcLab(1);
+    const yLab = mcLab(-1), tmlab = mcLab(1);
     if (eyd && eyd.textContent !== yLab) eyd.textContent = yLab;
-    if (etd && etd.textContent !== tdLab) etd.textContent = tdLab;
+    if (etd && etd.textContent !== '') etd.textContent = '';
     if (etm && etm.textContent !== tmlab) etm.textContent = tmlab;
     // 야간 수면 시계는 기존처럼 24시간제
     const nh24 = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -5404,7 +5416,7 @@
       supModalEl.addEventListener('keydown', supKey);
     }
     // 가로↔세로 전환 시 3컬럼/요약 구조 다시 그리기
-    const onOrient = () => { const wide = supLandscape(); if (wide !== supWideLast) { renderSupplies(); renderMomPanel(); } };
+    const onOrient = () => { const wide = supLandscape(); if (wide !== supWideLast) { supWideLast = wide; renderSupplies(); renderMomPanel(); } };
     window.addEventListener('resize', onOrient);
     window.addEventListener('orientationchange', () => setTimeout(onOrient, 120));
 

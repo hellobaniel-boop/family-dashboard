@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.11 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.12 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -1714,7 +1714,12 @@
     toggleClass(el, 'linked', !!stt.linked);
     el.setAttribute('aria-label', supAria(kid, row, day, val) + (stt.checked ? ' · 완료됨' : ''));
     el.setAttribute('aria-checked', stt.checked ? 'true' : 'false');
-    el.innerHTML = '<span class="sup-txt">' + esc(val) + '</span>';
+    /* V1.5.12 (sw v33): 7일 표 모달 칸은 수정 저장 뒤에도 ◯ 완료 체크 버튼을 다시 그려 둔다 */
+    var inModalSup = !!(el && el.parentNode && closestEl(el, '#supModal'));
+    var chkSup = (inModalSup && (val || stt.linked))
+      ? '<button type="button" class="sup-chk' + (stt.checked ? ' on' : '') + '" data-sup-chk="1" aria-pressed="' + (stt.checked ? 'true' : 'false') + '" aria-label="' + esc(row.label + ' ' + SUPPLY_DAY_KO[day] + ' 완료 체크') + '">' + (stt.checked ? '✓' : '') + '</button>'
+      : '';
+    el.innerHTML = chkSup + '<span class="sup-txt">' + esc(val) + '</span>';
   }
   function paintSupLabel(el, kidId, row) {
     removeClass(el, 'editing');
@@ -1851,7 +1856,8 @@
   function renderSupplies() {
     var p = id('suppliesPanel');
     if (!p) return;
-    supEdit = null;
+    /* V1.5.12 (sw v33): 다시 그리기 전에 편집 중인 칸이 있으면 버리지 않고 먼저 저장 */
+    if (supEdit) { var pendingSup = supEdit; supEdit = null; commitSupEdit(pendingSup); }
     var now = new Date();
     var tk = todayKey(now);
     var week = supWeek();
@@ -1865,7 +1871,10 @@
     p.setAttribute('data-mode-label', modeInfo.label);
     p.setAttribute('data-autoday', t.dateKey);
     p.setAttribute('data-autotom', t.tom ? '1' : '0');
-    supWideLast = true;
+    /* V1.5.12 (sw v33): 실제 3컬럼(가로 900px+) 여부를 기록 — 예전엔 항상 true라서
+       폰(세로)에서 키보드가 올라와 resize 가 나면 onOrient 가 renderSupplies 를 불러
+       인라인 입력칸을 통째로 지웠다(수정 즉시 사라짐 버그) */
+    supWideLast = supLandscape();
     removeClass(p, 'collapsed');
     addClass(p, 'sup-wide');
     var cards = '';
@@ -5368,15 +5377,18 @@
     var dstr = fmtDate(now);
     var strip = id('dateStrip');
     if (strip && strip.getAttribute('aria-label') !== dstr) strip.setAttribute('aria-label', dstr);
-    var mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월';
+    var mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
-    paintHeaderMode(tk);
     var WD = ['일', '월', '화', '수', '목', '금', '토'];
-    var mcLab = function (off) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return d.getDate() + '일(' + WD[d.getDay()] + ')'; };
+    /* V1.5.12 (sw v33): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제 (23일) | 오늘 | 내일 (25일) */
+    var ewd = id('headerWeekday');
+    if (ewd && ewd.textContent !== WD[now.getDay()]) ewd.textContent = WD[now.getDay()];
+    paintHeaderMode(tk);
+    var mcLab = function (off) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return '(' + d.getDate() + '일)'; };
     var eyd = id('clockYest'), etd = id('clockToday'), etm = id('clockTom');
-    var yLab = mcLab(-1), tdLab = mcLab(0), tmlab = mcLab(1);
+    var yLab = mcLab(-1), tmlab = mcLab(1);
     if (eyd && eyd.textContent !== yLab) eyd.textContent = yLab;
-    if (etd && etd.textContent !== tdLab) etd.textContent = tdLab;
+    if (etd && etd.textContent !== '') etd.textContent = '';
     if (etm && etm.textContent !== tmlab) etm.textContent = tmlab;
     /* 야간 수면 시계는 기존처럼 24시간제 */
     var nh24 = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -5954,7 +5966,7 @@
       supModalEl.addEventListener('keydown', supKey);
     }
     /* 가로↔세로 전환 시 3컬럼/요약 구조 다시 그리기 */
-    var onOrient = function () { var wide = supLandscape(); if (wide !== supWideLast) { renderSupplies(); renderMomPanel(); } };
+    var onOrient = function () { var wide = supLandscape(); if (wide !== supWideLast) { supWideLast = wide; renderSupplies(); renderMomPanel(); } };
     window.addEventListener('resize', onOrient);
     window.addEventListener('orientationchange', function () { setTimeout(onOrient, 120); });
 
