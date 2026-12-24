@@ -1,23 +1,23 @@
 {
   "location": "남양주 다산동",
   "source": "open-meteo",
-  "generatedAt": "2026-12-25T08:09:03+09:00",
-  "generatedAtKst": "2026-12-25 08:09 KST",
+  "generatedAt": "2026-12-25T08:59:16+09:00",
+  "generatedAtKst": "2026-12-25 08:59 KST",
   "date": "2026-12-25",
-  "time": "08:00",
-  "temp": -2.8,
-  "feels": -6.8,
-  "code": 1,
-  "hum": 57,
+  "time": "08:45",
+  "temp": -2.4,
+  "feels": -6.7,
+  "code": 0,
+  "hum": 55,
   "max": 1.1,
-  "min": -11.3,
+  "min": -11.5,
   "pop": 2,
   "current": {
-    "time": "2026-12-25T08:00",
-    "temperature_2m": -2.8,
-    "apparent_temperature": -6.8,
-    "weather_code": 1,
-    "relative_humidity_2m": 57
+    "time": "2026-12-25T08:45",
+    "temperature_2m": -2.4,
+    "apparent_temperature": -6.7,
+    "weather_code": 0,
+    "relative_humidity_2m": 55
   },
   "daily": {
     "time": [
@@ -27,7 +27,7 @@
       1.1
     ],
     "temperature_2m_min": [
-      -11.3
+      -11.5
     ],
     "weather_code": [
       2
