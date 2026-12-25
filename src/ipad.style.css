@@ -2579,3 +2579,19 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 @media (max-width: 899px), (orientation: portrait) {
   .mc-cell .mc-k, .mc-cell .mc-d { letter-spacing: -0.02em; }
 }
+
+/* ============================================================
+   V1.5.14 (sw v35) · 달력 아이콘을 배경 상자에 꽉 차게 확대 + 상단 시계 초 콜론 제거 (iPad 3)
+   - 왼쪽 헤더 캘린더(.hd-cal): 58px 상자 → SVG 56px / 64px 상자 → SVG 62px
+   - 엄마·아빠 미니 캘린더(.mt-cal/.dt-cal): 22px 상자에 SVG 24px
+   - 시계 초: ':09' → '09' (분↔초 간격 6~7px — iPad flex gap 미지원이라 margin-left 로 보정)
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px) {
+  .topbar.v15 .hd-cal .hd-cal-ico .ti { width: 56px; height: 56px; }
+  .topbar.v15 .hd-time .clock-sec { margin-left: 6px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  .topbar.v15 .hd-cal .hd-cal-ico .ti { width: 62px; height: 62px; }
+  .topbar.v15 .hd-time .clock-sec { margin-left: 7px; }
+}
+.mt-cal .ti, .dt-cal .ti { width: 24px; height: 24px; }

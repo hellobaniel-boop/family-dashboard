@@ -3087,3 +3087,20 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
 @media (max-width: 899px), (orientation: portrait){
   .topbar.v15 .mc-cell{ gap:0; }
 }
+
+/* ============================================================
+   V1.5.14 (sw v35) · 달력 아이콘을 배경 상자에 꽉 차게 확대 + 상단 시계 초 콜론 제거
+   - 왼쪽 헤더 캘린더(.hd-cal): 58px 상자 → SVG 56px (보이는 달력 약 38×40px · 사방 여백 9~10px)
+     64px 상자 → SVG 62px (보이는 달력 약 42×44px · 사방 여백 9~10px)
+   - 엄마·아빠 미니 캘린더(.mt-cal/.dt-cal): 22px 상자에 SVG 24px (보이는 달력 약 17×18px · 여백 2~3px)
+   - 시계 초: ':09' → '09' (분↔초 간격 6px · 초는 기존과 같은 베이스라인)
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px){
+  .topbar.v15 .hd-cal .hd-cal-ico .ti{ width:56px; height:56px; }
+  .topbar.v15 .hd-time .clock-sec{ margin-left:1px; }
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  .topbar.v15 .hd-cal .hd-cal-ico .ti{ width:62px; height:62px; }
+  .topbar.v15 .hd-time .clock-sec{ margin-left:2px; }
+}
+.mt-cal .ti, .dt-cal .ti{ width:24px; height:24px; }

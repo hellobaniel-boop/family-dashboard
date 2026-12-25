@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.13';
+  const APP_VERSION = '1.5.14';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -2330,7 +2330,7 @@
       '<div class="mt-head">' +
         '<h3 class="mt-title">' + FD.icon('mom', 15) + ' 엄마</h3>' +
         '<button type="button" class="mt-cal" id="openMomCalBtn" data-mom-cal aria-label="엄마 일정만 월간 캘린더로 보기" title="엄마 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
-        '<span class="mt-sum" id="momTodaySum">오늘 ' + doneCount + '/' + todays.length + '</span>' +
+        '<span class="mt-sum" id="momTodaySum">' + doneCount + '/' + todays.length + '</span>' +
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
@@ -2633,7 +2633,7 @@
     let h = '<div class="dt-head">' +
       '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠</h3>' +
       '<button type="button" class="dt-cal" id="openDadCalBtn" data-dad-cal aria-label="아빠 일정만 월간 캘린더로 보기" title="아빠 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
-      '<span class="dt-sum" id="dadPanelSum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
+      '<span class="dt-sum" id="dadPanelSum">' + list.length + '개</span>' +
       '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
       '<button type="button" class="dt-all" data-dt-all aria-label="아빠 일정 전체 보기">전체 보기</button>' +
       '</div>';
@@ -4914,13 +4914,15 @@
     }
 
     // clocks (V1.6 sw v23: 헤더 왼쪽 = 날짜 3칸(어제·오늘·내일) | 날씨 | 오전/오후 + 박스형 시계)
-    const sc = ':' + pad2(now.getSeconds());
+    /* V1.5.14 (sw v35): 상단 헤더 시계 초는 콜론 없이 두 자리(10:52 09) · 야간 수면 시계는 기존 ':SS' 유지 */
+    const secTxt = pad2(now.getSeconds());
+    const sc = ':' + secTxt;
     const h12 = (now.getHours() % 12) || 12;
     const mmTxt = pad2(now.getMinutes());
     const eh = $('#clockH'), em = $('#clockM'), esc2 = $('#clockSec'), edt = $('#clockDate'), eper = $('#clockPeriod');
     if (eh && eh.textContent !== String(h12)) eh.textContent = String(h12);
     if (em && em.textContent !== mmTxt) em.textContent = mmTxt;
-    if (esc2 && esc2.textContent !== sc) esc2.textContent = sc;
+    if (esc2 && esc2.textContent !== secTxt) esc2.textContent = secTxt;
     /* 오전(위)·오후(아래) 세로 스택 — 지금 해당하는 쪽만 알약 강조 */
     const isPm = now.getHours() >= 12;
     const eam = $('#clockAm'), epm = $('#clockPm');

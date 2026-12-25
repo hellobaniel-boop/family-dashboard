@@ -193,11 +193,11 @@ with sync_playwright() as p:
     except Exception as e:
         check(False, 'audio/pre_mission.mp3 HTTP 200', str(e))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check("const VERSION = 'v34'" in sw_txt and "'./audio/pre_mission.mp3'" in sw_txt, 'sw.js 캐시 v34 · CORE 에 ./audio/pre_mission.mp3 포함', '')
+    check("const VERSION = 'v35'" in sw_txt and "'./audio/pre_mission.mp3'" in sw_txt, 'sw.js 캐시 v34 · CORE 에 ./audio/pre_mission.mp3 포함', '')
     for fname in ['app.js', 'ipad.app.js']:
         src = open(os.path.join(ROOT, 'src', fname), encoding='utf-8').read()
         check("pre_mission: " in src and "audio/pre_mission.mp3" in src, '%s: VOICE_CLIPS 에 pre_mission 등록' % fname, '')
-    check("APP_VERSION = '1.5.13'" in open(os.path.join(ROOT, 'src', 'app.js'), encoding='utf-8').read() and "1.5.13 (iPad" in open(os.path.join(ROOT, 'src', 'ipad.app.js'), encoding='utf-8').read(), '앱 버전 1.5.13 (index · ipad)', '')
+    check("APP_VERSION = '1.5.14'" in open(os.path.join(ROOT, 'src', 'app.js'), encoding='utf-8').read() and "1.5.14 (iPad" in open(os.path.join(ROOT, 'src', 'ipad.app.js'), encoding='utf-8').read(), '앱 버전 1.5.13 (index · ipad)', '')
 
     # ---------------- 1) index 기본 트리거 ----------------
     print('\n=== 1) index: 10:40 미션 → 10:35 에 차임 + pre_mission.mp3 ===')

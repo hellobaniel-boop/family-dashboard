@@ -198,7 +198,7 @@ with sync_playwright() as p:
     check(page.title().startswith('우리집 가족 대시보드'), '페이지 제목', page.title())
     hm = page.inner_text('#clockHM')
     sec = page.inner_text('#clockSec')
-    check(hm == '10:35' and sec.startswith(':') and len(sec) == 3, '상단 실시간 시계 HH:MM + :SS', hm + sec)
+    check(hm == '10:35' and len(sec) == 2 and sec.isdigit(), '상단 실시간 시계 HH:MM + SS (v35 콜론 없음)', hm + ' ' + sec)
     check(page.inner_text('#clockDate') == '2026년 12월 22일 화요일', '날짜·요일', page.inner_text('#clockDate'))
     check(len(wx) >= 1 and wx[-1][0] == 200, 'Open-Meteo 실수신 200', wx[:1])
     wbox = page.inner_text('#weatherBox').replace('\n', ' ')

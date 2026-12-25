@@ -71,7 +71,7 @@ with sync_playwright() as p:
     pg.goto(URL, wait_until='networkidle')
     pg.wait_for_timeout(2000)
     check(pg.title().startswith('우리집 가족 대시보드'), '라이브 페이지 제목', pg.title())
-    check(pg.inner_text('#clockHM') == '10:35' and pg.inner_text('#clockSec').startswith(':'), '라이브 상단 시계', pg.inner_text('#clockHM') + pg.inner_text('#clockSec'))
+    check(pg.inner_text('#clockHM') == '10:35' and pg.inner_text('#clockSec').isdigit() and len(pg.inner_text('#clockSec')) == 2, '라이브 상단 시계', pg.inner_text('#clockHM') + ' ' + pg.inner_text('#clockSec'))
     check(pg.inner_text('#clockDate') == '2026년 12월 22일 화요일', '라이브 날짜·요일', pg.inner_text('#clockDate'))
     wbox = pg.inner_text('#weatherBox').replace('\n', ' ')
     check(len(wx) >= 1 and wx[-1][0] == 200 and '°' in wbox and '최고' in wbox and '최저' in wbox, '라이브 Open-Meteo 실수신 + 날씨 표시', wbox + ' / ' + str(wx[:1]))

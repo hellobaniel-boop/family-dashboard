@@ -188,7 +188,7 @@ sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
 index_html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 ipad_html = open(os.path.join(ROOT, 'ipad.html'), encoding='utf-8').read()
 
-check("const VERSION = 'v34'" in sw_txt, 'sw.js 캐시 VERSION v33')
+check("const VERSION = 'v35'" in sw_txt, 'sw.js 캐시 VERSION v33')
 check("todayFrom: '04:00', tomorrowFrom: '13:00'" in src_app and "todayFrom: '04:00', tomorrowFrom: '13:00'" in src_ipad, '기본 전환 시각 04:00 / 13:00 저장 구조 (index·ipad)')
 for ln in ['ar', 'calc', 'video', 'todo', 'mail', 'layout']:
     check(("%s: '<" % ln) in src_core, '투아이 신규 아이콘 %s 존재' % ln)
@@ -301,7 +301,7 @@ with sync_playwright() as p:
     check(hdr['date'] == '2026년 12월 22일' and hdr['arm'] == '2026년 12월 22일 화요일' and hdr['y'] == '(21일)' and hdr['t'] == '(22일)' and hdr['tm'] == '(23일)' and hdr['monthNowrap'], '헤더 날짜 v34: 윗줄 2026년 12월 22일 · 아랫줄 어제(21일) | 오늘(22일) | 내일(23일)', hdr)
     check(hdr['order'] and hdr['sameRow'] and hdr['seps'] == 2 and hdr['todayBg'] == 'rgb(246, 218, 127)' and hdr['yestBg'] != hdr['todayBg'], '헤더 왼쪽 4구역 순서 [날짜 | 날씨 | 시간 | 설정 버튼] · 구분선 2개 · 오늘 칸만 버터 강조', hdr)
     pk0 = page.evaluate("() => { const am = document.querySelector('#clockAm'), pm = document.querySelector('#clockPm'); const a = am.getBoundingClientRect(), b = pm.getBoundingClientRect(); return { am: am.textContent, pm: pm.textContent, amOn: am.classList.contains('on'), pmOn: pm.classList.contains('on'), stacked: a.bottom <= b.top + 1 && Math.abs(a.left - b.left) < 2 }; }")
-    check(page.inner_text('#clockHM') == '3:29' and pk0['am'] == '오전' and pk0['pm'] == '오후' and pk0['pmOn'] and not pk0['amOn'] and pk0['stacked'] and re.match(r'^:\d\d$', page.inner_text('#clockSec')), '헤더 12시간제 시계 (3:29 + 오전 위/오후 아래 스택, 15:29 → 오후 강조 + 초)', page.inner_text('#clockHM') + ' ' + str(pk0))
+    check(page.inner_text('#clockHM') == '3:29' and pk0['am'] == '오전' and pk0['pm'] == '오후' and pk0['pmOn'] and not pk0['amOn'] and pk0['stacked'] and re.match(r'^\d\d$', page.inner_text('#clockSec')), '헤더 12시간제 시계 (3:29 + 오전 위/오후 아래 스택, 15:29 → 오후 강조 + 초는 콜론 없이 2자리 v35)', page.inner_text('#clockHM') + ' ' + str(pk0))
     check(page.locator('#board .kdial').count() == 0 and page.locator('#board .dial-slice').count() == 0 and page.locator('#board .kclock').count() == 0, '아이 카드 안 시계 0개 (동그리·전자 모두 제거)')
     check(page.locator('.clock-hm, .hd-time').count() <= 3 and page.locator('#clockHM').count() == 1, '화면 전체 시계 #clockHM 1곳뿐')
     hb = page.locator('.hd-grid .hbtn:visible')
@@ -781,7 +781,7 @@ with sync_playwright() as p:
         check(rr.status == 200 and '"temperature_2m"' in wbody and '"generatedAt"' in wbody, '로컬 서버 ./weather.json HTTP 200', rr.status)
     except Exception as ex:
         check(False, '로컬 서버 ./weather.json HTTP 200', str(ex))
-    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v34'" in sw_txt, 'sw.js v30: weather.json CORE 포함 + network-first 처리', '')
+    check("'./weather.json'" in sw_txt and 'weather\\.json' in sw_txt and "const VERSION = 'v35'" in sw_txt, 'sw.js v30: weather.json CORE 포함 + network-first 처리', '')
     check('weather.json' in src_ipad and "'./weather.json'" in src_app and "WEATHER_JSON_BUCKET" in src_ipad and "WEATHER_JSON_BUCKET" in src_app, 'index·ipad: weather.json 1순위 + 30분 버킷 요청 구현', '')
     wh = open(os.path.join(ROOT, '.github', 'workflows', 'update-weather.yml'), encoding='utf-8').read()
     check("cron: '*/30 * * * *'" in wh and 'workflow_dispatch' in wh and 'contents: write' in wh and 'tools/fetch_weather.py' in wh, 'update-weather.yml: 30분 크론 · 수동 실행 · contents: write', '')
@@ -1247,7 +1247,7 @@ with sync_playwright() as p:
     check(index_html.index('id="openFamilyCalBtn"') < index_html.index('id="dateStrip"') and ipad_html.index('id="openFamilyCalBtn"') < ipad_html.index('id="dateStrip"'),
           '달력 아이콘 버튼 #openFamilyCalBtn 이 날짜 3칸(#dateStrip) 바로 앞 (index·ipad)')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.13" in src,
+        check(all(k in src for k in ['familyCalendarModal', 'openFamilyCalendar', 'closeFamilyCalendar', 'fcalShiftMonth', 'fcalGoToday', 'fcalPickDate', 'fcalDayInfo', 'fcalDots', 'openMomCalBtn', 'data-mom-cal', 'data-fcal-add', 'data-fcal-cat', 'data-fcal-date']) and "APP_VERSION = '1.5.14" in src,
               '%s: v25 캘린더 함수·진입 2곳(openMomCalBtn/data-mom-cal)·이날 추가(data-fcal-add) · APP_VERSION 1.5.13' % fname)
         check(all(c in src for c in ["'mom', label: '엄마', color: '#E06B92'", "'dad', label: '아빠', color: '#4A80C4'", "'k1', label: '첫째', color: '#E59882'", "'k2', label: '둘째', color: '#62B094'", "'vac', label: '방학·휴일', color: '#D8B44B'"]),
               '%s: 필터 5종 라벨·컬러 (엄마 핑크 #E06B92 · 아빠 블루 #4A80C4 · 첫째 코랄 #E59882 · 둘째 민트 #62B094 · 방학·휴일 골드 #D8B44B)' % fname)
@@ -1266,7 +1266,7 @@ with sync_playwright() as p:
           '하율(🐰): 엄마·아빠와 같은 둥근 앞머리 헤어캡 + 아래로 처지는 물방울 양갈래·노란 리본(#F8CFC2) / 찬율(🐻): 바가지머리(#C9E8DC) 앞머리선 위로')
     check("'🐰': 'kid1'" in src_core and "'🐻': 'kid2'" in src_core and "avatar: '🐰'" in src_app and "avatar: '🐻'" in src_app,
           '저장 아바타 🐰/🐻 데이터는 그대로, 렌더링 매핑만 kid1/kid2 사람 얼굴로 연결')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
 
     # 10-2) index 1024×678 (아이 모드) — 정렬 · 헤더 1줄 · 아빠 얼굴 아이콘 · 캘린더
     ctx, page = new_page(browser, 1024, 678, datetime.datetime(2026, 12, 22, 15, 29, 0), 'index.html', mode='kids')
@@ -1441,9 +1441,9 @@ with sync_playwright() as p:
 
     # ================================================================ 11) V1.5.5 (sw v26) — 주간일정 통합 카드(응원배너 정렬) · 시계 숫자만 · 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 통일
     print('\n=== 11) V1.5.5 (sw v26): 주간일정 통합 둥근 카드(응원 배너와 한 쌍) · 시계 숫자만 · 평소 동기화 배지 숨김 · 월 라벨 확대 · 가족 얼굴 아이콘 ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     for fname, src in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check("APP_VERSION = '1.5.13" in src, '%s: APP_VERSION 1.5.13' % fname)
+        check("APP_VERSION = '1.5.14" in src, '%s: APP_VERSION 1.5.13' % fname)
         check("sync.status === 'offline' || sync.status === 'error'" in src and "FD.icon('warn', 13)" in src,
               '%s: 동기화 배지 — 오프라인·오류일 때만 표시 (평소 정상 숨김) · 경고 아이콘' % fname)
     for tag, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
@@ -1503,7 +1503,7 @@ with sync_playwright() as p:
             sup1cls: sup1 ? sup1.getAttribute('class') : '', sup2cls: sup2 ? sup2.getAttribute('class') : '', sup1sz: sup1 ? R(sup1) : null, sup2sz: sup2 ? R(sup2) : null,
             dadSz: R(q('#dadPanel .dt-title .ti-dad')), momSz: R(q('#momTodayPanel .mt-title .ti-mom')),
             avatars: JSON.parse(localStorage.getItem('fd_state_v1')).kids.slice(0, 2).map(k => k.avatar) }; }""")
-        check(ck['hm'] == '3:29' and re.match(r'^:\d\d$', ck['sec']) and ck['border'] == '0px' and ck['bg'] == 'rgba(0, 0, 0, 0)' and ck['shadow'] == 'none' and ck['pad'] == '0px' and ck['radius'] == '0px' and ck['mborder'] == '0px' and ck['mbg'] == 'rgba(0, 0, 0, 0)',
+        check(ck['hm'] == '3:29' and re.match(r'^\d\d$', ck['sec']) and ck['border'] == '0px' and ck['bg'] == 'rgba(0, 0, 0, 0)' and ck['shadow'] == 'none' and ck['pad'] == '0px' and ck['radius'] == '0px' and ck['mborder'] == '0px' and ck['mbg'] == 'rgba(0, 0, 0, 0)',
               '%s: 상단 시계 — 시/분 흰 박스·테두리·그림자 제거하고 숫자만 (3:29 + 초 %s)' % (tag, ck['sec']), (ck['hm'], ck['border'], ck['bg'], ck['shadow'], ck['pad']))
         check(ck['stacked'], '%s: 오전 위 / 오후 아래 세로 스택 유지' % tag, ck)
         check(ck['mon'] >= 18 and ck['ampm'] >= 13 and int(ck['monW']) >= 700, '%s v33: 헤더 날짜 %.1fpx 크게(굵기 %s) · 오전/오후 %.1fpx' % (tag, ck['mon'], ck['monW'], ck['ampm']))
@@ -1547,7 +1547,7 @@ with sync_playwright() as p:
 
     # ================================================================ 12) V1.5.6 (sw v27) — 하율·찬율 얼굴 수정 · 달력 아이콘 정렬 · 아이콘-글자 세로 중심 줄맞춤
     print('\n=== 12) V1.5.6 (sw v27): 하율 앞머리+물방울 양갈래 · 찬율 바가지머리 위로 · 달력 아이콘 정렬 · 아이콘-글자 세로 중심 ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     v27_k1 = re.search(r"\n    kid1: '(.*?)',\n", src_core).group(1)
     v27_k2 = re.search(r"\n    kid2: '(.*?)',\n", src_core).group(1)
     check('M4.2 13.4a7.8 7.8 0 0 1 15.6 0c-2-2.1-4.6-3.3-7.8-3.3s-5.8 1.2-7.8 3.3z' in v27_k1 and 'cx="4.0" cy="17.8" rx="1.9" ry="2.9"' in v27_k1 and 'rotate(24 4.0 17.8)' in v27_k1 and 'rotate(-24 20.0 17.8)' in v27_k1 and 'cx="3.9"' not in v27_k1,
@@ -1689,7 +1689,7 @@ with sync_playwright() as p:
 
     # ================================================================ 13) V1.5.8 (sw v29) — 미션 한 줄 슬림 · 아빠 밴드(달력·전체 보기) · 아이 헤더 21px 통일 · 포인트 알약 · 영어영상/토도원 O/X·분 · 활동 버튼 이름
     print('\n=== 13) V1.5.8 (sw v29): 미션 한 줄 슬림(68×34·간격 7px) · 아빠 헤더 밴드 · 아이 헤더 21px 통일 · 포인트 알약 · O/X+분 · 이름 변경 · 달력 아이콘 가운데 ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     for tag2, css_txt in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
         check('V1.5.8 (sw v29)' in css_txt and '-webkit-user-select: none' in css_txt and '-webkit-touch-callout: none' in css_txt and '-webkit-overflow-scrolling: touch' in css_txt,
               '%s CSS: v29 복사/정의 차단(user-select/touch-callout) + 미션 목록 터치 스크롤' % tag2)
@@ -1896,14 +1896,14 @@ with sync_playwright() as p:
 
     # ================================================================ 14) V1.5.9 (sw v30) — 모드 배지(평일/주말/휴일/방학) 상단 날짜 옆 1곳으로 이동
     print('\n=== 14) V1.5.9 (sw v30): 평일/주말/휴일/방학 배지 — 아이 카드 헤더에서 제거 · 2026년 12월 옆 1곳 ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     for fname2, src2, body2 in (('app.js', src_app, src_body), ('ipad.app.js', src_ipad, src_ibody)):
         kid_fn2 = src2[src2.index('function kidCardHTML'):src2.index('function renderBoard')]
         check('kmode' not in kid_fn2 and 'data-kmode' not in kid_fn2 and 'resolveMode' not in kid_fn2,
               '%s v30: kidCardHTML 헤더에서 모드 배지(kmode)·resolveMode 제거' % fname2)
         check('id="headerModeBadge"' in body2 and 'id="clockDate"' in body2 and body2.index('id="clockDate"') < body2.index('id="headerModeBadge"') < body2.index('class="mc-cells"'),
               '%s v30: body — 상단 날짜(#clockDate) 바로 옆 모드 배지(#headerModeBadge) 1곳 (날짜 3칸 위)' % fname2)
-        check('paintHeaderMode' in src2 and "APP_VERSION = '1.5.13" in src2, '%s v30: paintHeaderMode + APP_VERSION 1.5.13' % fname2)
+        check('paintHeaderMode' in src2 and "APP_VERSION = '1.5.14" in src2, '%s v30: paintHeaderMode + APP_VERSION 1.5.13' % fname2)
     V30_JS = r"""() => {
       const q = (s, r) => (r || document).querySelector(s);
       const qa = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -1961,12 +1961,12 @@ with sync_playwright() as p:
 
     # ================================================================ 15) V1.5.10 (sw v31) — 미션 시간 옆 작은 동그라미(카테고리 점) 삭제
     print('\n=== 15) V1.5.10 (sw v31): 오늘의 미션 시간 옆 작은 동그라미 삭제 — [시간] [제목]만 · 엄마·아빠 점 유지 ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     for fname3, html3 in (('index.html', index_html), ('ipad.html', ipad_html)):
         check('<i class="rt-cat"' not in html3 and '.rt-cat {' not in html3 and '.rt-cat{' not in html3,
               '%s v31: 미션 행 카테고리 점(rt-cat) 마크업·CSS 규칙 삭제' % fname3)
     for fname3, src3 in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check('class="rt-cat"' not in src3 and "APP_VERSION = '1.5.13" in src3,
+        check('class="rt-cat"' not in src3 and "APP_VERSION = '1.5.14" in src3,
               '%s v31: routRowHTML 에서 rt-cat 제거 · APP_VERSION 1.5.13' % fname3)
     for tag3, css3 in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
         check('.rt-cat' not in css3 and 'padding-left: 7px' in css3 and 'V1.5.10 (sw v31)' in css3,
@@ -2129,9 +2129,9 @@ with sync_playwright() as p:
 
     # ================================================================ 16) V1.5.11 (sw v32) — 단일 진행 버튼 START ▶ 아이콘 ▶ CLEAR
     print('\n=== 16) V1.5.11 (sw v32): 오늘의 미션 단일 버튼 START → 아이콘 → CLEAR · 긴 제목 공간 확보 · 첫째 핑크/둘째 민트 CLEAR ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     for fname4, src4 in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check("APP_VERSION = '1.5.13" in src4 and "step === 'clear'" in src4 and 'rt-act rt-' in src4 and 'HURRY3_LINES' in src4 and 'hurryDue' in src4 and 'sprintDue' in src4,
+        check("APP_VERSION = '1.5.14" in src4 and "step === 'clear'" in src4 and 'rt-act rt-' in src4 and 'HURRY3_LINES' in src4 and 'hurryDue' in src4 and 'sprintDue' in src4,
               '%s v32: 단일 진행 버튼(.rt-act) 3단계 상태 · 3분 남음 허리업(hurryDue/HURRY3_LINES) · APP_VERSION 1.5.13' % fname4)
     for fname4, html4 in (('index.html', index_html), ('ipad.html', ipad_html)):
         check('class="rt-act rt-todo"' in html4 and 'class="rt-start"' not in html4 and 'class="rt-done"' not in html4 and 'mission-clear-badge' in html4,
@@ -2216,9 +2216,9 @@ with sync_playwright() as p:
 
     # ================================================================ 17) V1.5.12 (sw v33) — 엄마 모드 복장&준비물 수정 버그(키보드 resize 로 입력칸이 지워지던 문제) 수정
     print('\n=== 17) V1.5.12 (sw v33): 엄마 모드 복장&준비물 수정 — 7일 표 모달·카드 인라인 편집이 키보드 resize 에도 유지 · 저장→보드 반영→새로고침 유지 ===')
-    check("const VERSION = 'v34'" in sw_txt, 'sw.js VERSION v33')
+    check("const VERSION = 'v35'" in sw_txt, 'sw.js VERSION v33')
     for fname5, src5 in (('app.js', src_app), ('ipad.app.js', src_ipad)):
-        check("APP_VERSION = '1.5.13" in src5 and 'supWideLast = supLandscape()' in src5 and 'supWideLast = true' not in src5 and 'if (supEdit)' in src5,
+        check("APP_VERSION = '1.5.14" in src5 and 'supWideLast = supLandscape()' in src5 and 'supWideLast = true' not in src5 and 'if (supEdit)' in src5,
               '%s v33: APP_VERSION 1.5.13 · supWideLast = 실제 3컬럼 여부(가로 900px+) · 다시 그리기 전 편집 중 칸 먼저 저장' % fname5)
     for tag5, css5 in (('index', open(os.path.join(ROOT, 'src', 'style.css'), encoding='utf-8').read()), ('ipad', open(os.path.join(ROOT, 'src', 'ipad.style.css'), encoding='utf-8').read())):
         check('V1.5.12 (sw v33)' in css5 and '.supmodal-body .sup-scroll' in css5 and 'overflow-x:auto' in css5.replace(' ', ''),
@@ -2455,6 +2455,48 @@ with sync_playwright() as p:
                 if file7 == 'index.html' and w7 == 1024 and mode7 == 'kids':
                     page.screenshot(path=os.path.join(OUT, 'v34_index_1024x678.png'))
                     check(True, '스크린샷 v34_index_1024x678.png 저장 (1024×678 · index · 아이 모드 · 헤더 정렬)')
+                ctx.close()
+
+    # ================================================================ 20) V1.5.14 (sw v35) — 시계 초 콜론 제거 · 달력 아이콘 확대 3곳 · 엄마/아빠 합계 '오늘' 제거
+    print('\n=== 20) V1.5.14 (sw v35): 상단 시계 초 콜론 제거(10:52 09) · 헤더 캘린더·엄마/아빠 미니 캘린더 아이콘 확대 · 엄마/아빠 합계 오늘 문구 제거 ===')
+    V35_JS = r"""() => {
+      const q = s => document.querySelector(s);
+      const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, r: r.right, y: r.y, b: r.bottom, w: r.width, h: r.height }; };
+      const TR = e => { const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); return { x: r.x, r: r.right, y: r.y, b: r.bottom, w: r.width, h: r.height }; };
+      const ink = e => { const bb = e.getBBox(); const r = e.getBoundingClientRect(); const s = r.width / 24; return { x: r.x + bb.x * s, y: r.y + bb.y * s, w: bb.width * s, h: bb.height * s, box: R(e) }; };
+      const pad = (b, k) => ({ l: +(k.x - b.x).toFixed(1), r: +(b.r - (k.x + k.w)).toFixed(1), t: +(k.y - b.y).toFixed(1), b: +(b.b - (k.y + k.h)).toFixed(1) });
+      const hd = R(q('#openFamilyCalBtn')), hdSvg = ink(q('#openFamilyCalBtn .ti'));
+      const mc = R(q('#openMomCalBtn')), mcSvg = ink(q('#openMomCalBtn .ti'));
+      const dc = R(q('#openDadCalBtn')), dcSvg = ink(q('#openDadCalBtn .ti'));
+      const hm = R(q('#clockHM')), sec = TR(q('#clockSec'));
+      const momSum = q('#momTodaySum'), dadSum = q('#dadPanelSum');
+      return { sec: q('#clockSec').textContent, hmTxt: q('#clockHM').textContent, nightSec: q('#nightSec') ? q('#nightSec').textContent : '', nightHM: q('#nightHM') ? q('#nightHM').textContent : '',
+        gap: +(sec.x - hm.r).toFixed(1), secY: +(sec.b - hm.b).toFixed(1),
+        hd: { box: hd, svg: hdSvg.box, inkW: +hdSvg.w.toFixed(1), inkH: +hdSvg.h.toFixed(1), pad: pad(hd, hdSvg) },
+        mom: { box: mc, svg: mcSvg.box, inkW: +mcSvg.w.toFixed(1), inkH: +mcSvg.h.toFixed(1), pad: pad(mc, mcSvg) },
+        dad: { box: dc, svg: dcSvg.box, inkW: +dcSvg.w.toFixed(1), inkH: +dcSvg.h.toFixed(1), pad: pad(dc, dcSvg) },
+        momSum: momSum ? momSum.textContent.trim() : '', dadSum: dadSum ? dadSum.textContent.trim() : '' };
+    }"""
+    for file8 in ['index.html', 'ipad.html']:
+        tag8 = 'index' if file8 == 'index.html' else 'ipad'
+        for (w8, h8) in [(1024, 678), (1280, 800)]:
+            for mode8 in ['kids', 'mom']:
+                ctx, page = new_page(browser, w8, h8, datetime.datetime(2026, 12, 25, 10, 52, 7), file8, mode=mode8)
+                v8 = page.evaluate(V35_JS)
+                lab8 = '%s %dx%d %s' % (tag8, w8, h8, mode8)
+                big = w8 >= 1200
+                hd_ok = (v8['hd']['box']['w'] == (64 if big else 58) and v8['hd']['box']['h'] == (64 if big else 58) and v8['hd']['svg']['w'] == (62 if big else 56)
+                         and (41 <= v8['hd']['inkW'] <= 44 and 43 <= v8['hd']['inkH'] <= 46 if big else 37 <= v8['hd']['inkW'] <= 40 and 38.5 <= v8['hd']['inkH'] <= 42)
+                         and abs(v8['hd']['pad']['l'] - v8['hd']['pad']['r']) <= 0.5 and abs(v8['hd']['pad']['t'] - v8['hd']['pad']['b']) <= 0.6)
+                check(hd_ok, '%s v35: 헤더 캘린더 상자 %dx%d 그대로 · 아이콘 SVG %dpx → 보이는 달력 %.1fx%.1fpx · 좌우/상하 여백 %.1f/%.1f · %.1f/%.1fpx 정중앙' % (lab8, v8['hd']['box']['w'], v8['hd']['box']['h'], v8['hd']['svg']['w'], v8['hd']['inkW'], v8['hd']['inkH'], v8['hd']['pad']['l'], v8['hd']['pad']['r'], v8['hd']['pad']['t'], v8['hd']['pad']['b']), v8['hd'])
+                mini_ok = all(abs(v8[k]['box']['w'] - 22) <= 0.5 and abs(v8[k]['box']['h'] - 22) <= 0.5 and v8[k]['svg']['w'] == 24 and 16 <= v8[k]['inkW'] <= 17.5 and 16.8 <= v8[k]['inkH'] <= 18.2
+                              and abs(v8[k]['pad']['l'] - v8[k]['pad']['r']) <= 0.5 and abs(v8[k]['pad']['t'] - v8[k]['pad']['b']) <= 0.6 and min(v8[k]['pad']['l'], v8[k]['pad']['r'], v8[k]['pad']['t'], v8[k]['pad']['b']) >= 1.5
+                              for k in ['mom', 'dad'])
+                check(mini_ok, '%s v35: 엄마·아빠 미니 캘린더 22×22 상자에 SVG 24px → 보이는 달력 %.1fx%.1fpx · 여백 %.1f/%.1f · %.1f/%.1fpx 정중앙 (상자 안에 꽉 차게)' % (lab8, v8['mom']['inkW'], v8['mom']['inkH'], v8['mom']['pad']['l'], v8['mom']['pad']['r'], v8['mom']['pad']['t'], v8['mom']['pad']['b']), (v8['mom'], v8['dad']))
+                check(re.match(r'^\d\d$', v8['sec']) is not None and 4 <= v8['gap'] <= 8 and v8['sec'][0] != ':' and (v8['nightSec'].startswith(':') and len(v8['nightSec']) == 3),
+                      '%s v35: 상단 시계 초 = 콜론 없는 두 자리("%s %s") · 분↔초 간격 %.1fpx · 야간 수면 시계는 기존 :%s 유지' % (lab8, v8['hmTxt'], v8['sec'], v8['gap'], v8['nightSec']), v8)
+                check(re.match(r'^\d+/\d+$', v8['momSum']) is not None and '오늘' not in v8['momSum'] and re.match(r'^\d+개$', v8['dadSum']) is not None and '오늘' not in v8['dadSum'],
+                      '%s v35: 엄마 합계=[%s] · 아빠 합계=[%s] — 제목 옆 "오늘" 문구 제거' % (lab8, v8['momSum'], v8['dadSum']), (v8['momSum'], v8['dadSum']))
                 ctx.close()
 
     browser.close()

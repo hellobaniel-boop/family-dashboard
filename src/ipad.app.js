@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.13 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.14 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -2704,7 +2704,7 @@
     var h = '<div class="dt-head">' +
       '<h3 class="dt-title">' + FD.icon('dad', 16) + ' 아빠</h3>' +
       '<button type="button" class="dt-cal" id="openDadCalBtn" data-dad-cal aria-label="아빠 일정만 월간 캘린더로 보기" title="아빠 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
-      '<span class="dt-sum" id="dadPanelSum">' + (list.length ? list.length + '개' : '오늘') + '</span>' +
+      '<span class="dt-sum" id="dadPanelSum">' + list.length + '개</span>' +
       '<button type="button" class="dt-add" data-dad-open aria-label="아빠 일정 편집">' + FD.icon('pencil', 12) + ' 편집</button>' +
       '<button type="button" class="dt-all" data-dt-all aria-label="아빠 일정 전체 보기">전체 보기</button>' +
       '</div>';
@@ -2814,7 +2814,7 @@
       '<div class="mt-head">' +
         '<h3 class="mt-title">' + FD.icon('mom', 15) + ' 엄마</h3>' +
         '<button type="button" class="mt-cal" id="openMomCalBtn" data-mom-cal aria-label="엄마 일정만 월간 캘린더로 보기" title="엄마 일정만 월간 캘린더">' + FD.icon('calendar', 14) + '</button>' +
-        '<span class="mt-sum" id="momTodaySum">오늘 ' + doneCount + '/' + todays.length + '</span>' +
+        '<span class="mt-sum" id="momTodaySum">' + doneCount + '/' + todays.length + '</span>' +
         '<button type="button" class="mt-add" data-mom-add aria-label="엄마 일정 추가">' + FD.icon('plus', 12) + ' 추가</button>' +
         '<button type="button" class="mt-all" data-mt-all aria-label="엄마 일정 전체 보기">전체 보기</button>' +
       '</div>' +
@@ -5427,13 +5427,15 @@
     }
 
     /* V1.6 (sw v23): 헤더 왼쪽 = 날짜 3칸(어제·오늘·내일) | 날씨 | 오전/오후 + 박스형 시계 */
-    var sc = ':' + pad2(now.getSeconds());
+    /* V1.5.14 (sw v35): 상단 헤더 시계 초는 콜론 없이 두 자리(10:52 09) · 야간 수면 시계는 기존 ':SS' 유지 */
+    var secTxt = pad2(now.getSeconds());
+    var sc = ':' + secTxt;
     var h12 = (now.getHours() % 12) || 12;
     var mmTxt = pad2(now.getMinutes());
     var eh = id('clockH'), em = id('clockM'), esec = id('clockSec'), edt = id('clockDate'), eper = id('clockPeriod');
     if (eh && eh.textContent !== String(h12)) eh.textContent = String(h12);
     if (em && em.textContent !== mmTxt) em.textContent = mmTxt;
-    if (esec && esec.textContent !== sc) esec.textContent = sc;
+    if (esec && esec.textContent !== secTxt) esec.textContent = secTxt;
     /* 오전(위)·오후(아래) 세로 스택 — 지금 해당하는 쪽만 알약 강조 */
     var isPm = now.getHours() >= 12;
     var eam = id('clockAm'), epm = id('clockPm');

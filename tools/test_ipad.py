@@ -167,7 +167,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1800)
 
     check(page.title().startswith('우리집 가족 대시보드'), 'ipad.html 제목', page.title())
-    check(page.inner_text('#clockHM') == '10:35' and re.match(r'^:\d{2}$', page.inner_text('#clockSec')) is not None, '상단 실시간 시계 HH:MM:SS', page.inner_text('#clockHM') + page.inner_text('#clockSec'))
+    check(page.inner_text('#clockHM') == '10:35' and re.match(r'^\d{2}$', page.inner_text('#clockSec')) is not None, '상단 실시간 시계 HH:MM SS (v35 콜론 없음)', page.inner_text('#clockHM') + ' ' + page.inner_text('#clockSec'))
     check(page.inner_text('#clockDate') == '2026년 12월 22일 화요일', '날짜·요일', page.inner_text('#clockDate'))
     xhrs = page.evaluate('window.__xhr || []')
     check(any('api.open-meteo.com' in u for u in xhrs), '날씨 XMLHttpRequest 요청 확인(fetch 아님)', xhrs[:2])
