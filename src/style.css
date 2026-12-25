@@ -3104,3 +3104,32 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   .topbar.v15 .hd-time .clock-sec{ margin-left:2px; }
 }
 .mt-cal .ti, .dt-cal .ti{ width:24px; height:24px; }
+
+/* ============================================================
+   V1.5.15 (sw v36) · 실기기 iPad 3 사진 반영 — 미니 캘린더 잘림 0 · 복장&준비물 헤더 여유 · 아이 이름줄 슬림
+   - 엄마·아빠 미니 캘린더(.mt-cal/.dt-cal): 상자 22→24px · 안쪽 SVG 24→20px
+     → SVG 가 버튼 안에 사방 2px 여백으로 들어가 iOS 9.3.2 에서도 넘침·잘림 0 (v35 는 22px 상자에 24px SVG → 사방 -1px 넘침)
+   - 달력 아이콘 ↔ 합계('0/4' · '0개') 간격: 헤더 gap 3→5px (iPad 는 flex gap 미지원 → ipad.style.css 에서 margin-left 5px)
+   - 복장&준비물 헤더(.sup-head): 제목 21→19px · 배낭 아이콘 23→21px · 위아래 패딩 3px/4px · 높이 30px
+     · 제목 ↔ [오늘 금 12/25] 배지 간격 10px · 배지 10.5px · 3px 9px
+   - 복장&준비물 아이 카드 이름줄(.sup-kcard-head): 이름 15.5→14px · 얼굴 17→15px(20.7px) · 패딩 0 2px 2px · 카드 gap 2px
+   ============================================================ */
+.mt-cal, .dt-cal { width: 24px; height: 24px; }
+.mt-cal .ti, .dt-cal .ti { width: 20px; height: 20px; }
+.mt-cal svg, .dt-cal svg { overflow: visible; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.leftcol.v15 .dadtoday .dt-head, .leftcol.v15 .momtoday .mt-head { gap: 5px; }
+
+.v15sup .sup-head { min-height: 30px; padding: 3px 1px 4px 2px; gap: 10px; }
+#suppliesPanel.sup-wide .sup-head { min-height: 30px; }
+.v15sup .sup-head .sup-title { font-size: 19px; gap: 6px; line-height: 1.1; }
+#suppliesPanel.sup-wide .sup-title { font-size: 19px !important; }
+.v15sup .sup-title .ti { width: 21px; height: 21px; }
+.v15sup .sup-head .sup-daywrap { margin-left: 0; }
+.v15sup .sup-head .sup-daybadge { font-size: 10.5px; padding: 3px 9px; line-height: 1.25; }
+body.mode-mom .v15sup .sup-head .sup-daywrap { margin-left: 0; }
+body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
+
+.sup-kcard { padding: 4px 6px 5px; gap: 2px; }
+.sup-kcard-head { padding: 0 2px 2px; gap: 3px; }
+.sup-kcard-head .sup-av { font-size: 15px; }
+.sup-kcard-head .sup-kname { font-size: 14px; line-height: 1.05; }

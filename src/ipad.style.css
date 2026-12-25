@@ -2595,3 +2595,36 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   .topbar.v15 .hd-time .clock-sec { margin-left: 7px; }
 }
 .mt-cal .ti, .dt-cal .ti { width: 24px; height: 24px; }
+
+/* ============================================================
+   V1.5.15 (sw v36) · 실기기 iPad 3 사진 반영 — 미니 캘린더 잘림 0 · 복장&준비물 헤더 여유 · 아이 이름줄 슬림 (iPad 3)
+   - iOS 9.3.2 는 flex gap 미지원 → 달력 아이콘 ↔ 합계 간격은 margin-left 로
+   - 미니 캘린더(.mt-cal/.dt-cal): 상자 22→24px · SVG 24→20px (버튼 안 사방 2px 여백 · 넘침 0 · v35 는 사방 -1px 넘침)
+   - 복장&준비물 헤더: 제목 21→19px · 배낭 23→21px · 패딩 3px/4px · 높이 30px · 제목↔배지 10px
+   - 아이 카드 이름줄: 이름 15.5→14px · 얼굴 17→15px(20.7px) · 패딩 0 2px 2px · 행 간격 2px
+   ============================================================ */
+.mt-cal, .dt-cal { width: 24px; height: 24px; }
+.mt-cal .ti, .dt-cal .ti { width: 20px; height: 20px; }
+.mt-cal svg, .dt-cal svg { overflow: visible; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.leftcol.v15 .momtoday .mt-sum, .leftcol.v15 .dadtoday .dt-sum { margin-left: 5px; }
+/* 합계 숫자('0/4')는 또렷한 숫자 글리프라 라인박스 위쪽에 잉크가 치우침 → 아빠 합계처럼 top 보정 없이 제목 중심선에 */
+.leftcol.v15 .momtoday .mt-sum { top: 0; }
+
+.v15sup .sup-head { min-height: 30px; height: auto; padding: 3px 1px 4px 2px; }
+#suppliesPanel.sup-wide .sup-head { min-height: 30px; }
+.v15sup .sup-title {
+  font-size: 19px; line-height: 1.1; margin-right: 0;
+  display: -webkit-inline-flex; display: inline-flex;
+  -webkit-align-items: center; align-items: center;
+}
+#suppliesPanel.sup-wide .sup-title { font-size: 19px !important; }
+.v15sup .sup-title .ti { width: 21px; height: 21px; margin-right: 6px; top: -0.5px; }
+.v15sup .sup-head .sup-daywrap { margin-left: 10px; }
+.v15sup .sup-head .sup-daybadge { font-size: 10.5px; padding: 3px 9px; }
+body.mode-mom .v15sup .sup-head .sup-daywrap { margin-left: 6px; }
+body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
+
+.sup-kcard-head { padding: 0 2px 2px 2px; }
+.sup-kcard-head .sup-av { font-size: 15px; margin-right: 4px; }
+.sup-kcard-head .sup-kname { font-size: 14px; line-height: 1.05; }
+.sup-krow { margin-top: 2px; }
