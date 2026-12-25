@@ -1949,7 +1949,7 @@ body.mode-mom .ksec-reset { display: inline-block; }
 #board.board.v15 .kedit { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 28px; height: 28px; margin-left: 0; }
 
 /* ④ 가족 월간 캘린더 모달 */
-.fcal-card { width: 920px; max-width: 100%; height: auto; max-height: 94%; }
+.fcal-card { width: 920px; max-width: 100%; height: 592px; max-height: 94%; }
 .fcal-head { -webkit-justify-content: flex-start; justify-content: flex-start; background: #FBF1CF; padding: 8px 12px; }
 .fcal-title { display: inline-block; min-width: 150px; text-align: center; font-size: 21px; font-weight: 800; color: #1E3D2E; margin: 0 2px; white-space: nowrap; }
 .fcal-title .fcal-ico { display: inline-block; margin-right: 4px; }
@@ -2628,3 +2628,51 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
 .sup-kcard-head .sup-av { font-size: 15px; margin-right: 4px; }
 .sup-kcard-head .sup-kname { font-size: 14px; line-height: 1.05; }
 .sup-krow { margin-top: 2px; }
+
+/* ================= V1.5.16 (sw v37) · iPad 3 iOS 9 ES5 · gap 없이 margin ================= */
+.h3-t { display: inline-block; }
+.rslot { display: inline-block; margin-left: 6px; padding: 2px 4px; border-radius: 999px; background: rgba(30,61,46,0.06); border: 1px solid rgba(30,61,46,0.14); vertical-align: middle; }
+.rslot.saving { background: #FBF1CF; border-color: #E1C25A; }
+.rslot-lb { display: inline-block; font-size: 10px; font-weight: 800; color: #6B5A47; margin-right: 2px; vertical-align: middle; }
+.rslot-pill { display: inline-block; width: 24px; height: 24px; line-height: 22px; border-radius: 999px; border: 1.5px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 11px; font-weight: 800; color: #8A958C; padding: 0; margin-right: 2px; text-align: center; vertical-align: middle; }
+.rslot-pill.has { border-color: #B9C7BC; color: #1E3D2E; }
+.rslot-pill.empty { border-style: dashed; color: #A9B3AB; }
+.rslot-pill.on { background: #1E3D2E; border-color: #1E3D2E; border-style: solid; color: #FFF4D6; }
+.rslot.saving .rslot-pill { border-color: #E1C25A; background: #FFFDF7; color: #1E3D2E; }
+.rslot-save { display: inline-block; height: 24px; line-height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 10px; font-weight: 800; color: #6B5A47; white-space: nowrap; vertical-align: middle; }
+.rslot-save.on { background: #F6DA7F; border-color: #E1C25A; color: #1E3D2E; }
+.rp-wrap { margin-bottom: 5px; }
+.rp-wrap .ed-row { margin-bottom: 0; }
+.rp-line { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin: 3px 2px 0 4px; }
+.rp-quick { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; margin-right: 3px; }
+.rp-q { min-height: 24px; padding: 3px 8px; border-radius: 999px; border: 1.5px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 11px; font-weight: 800; color: #6B5A47; white-space: nowrap; margin-right: 3px; }
+.rp-q.on { background: #F6DA7F; border-color: #E1C25A; color: #1E3D2E; }
+.rp-days { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; }
+.rp-pill { width: 25px; height: 25px; line-height: 23px; border-radius: 8px; border: 1.5px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 11px; font-weight: 800; color: #8A958C; padding: 0; text-align: center; margin-right: 2px; }
+.rp-pill.on { background: #1E3D2E; border-color: #1E3D2E; color: #FFF4D6; }
+.rp-badge { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(30,61,46,0.07); font-size: 10.5px; font-weight: 800; color: #6B5A47; white-space: nowrap; }
+.ml-del { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 30px; height: 30px; margin-left: 5px; border-radius: 9px; background: rgba(179,38,30,0.08); color: #B3261E; font-size: 12px; font-weight: 800; }
+#momChecklistModal.kids-mode .ml-del { display: none !important; }
+.km-card { width: 520px; max-width: 94vw; max-height: 92vh; overflow: auto; }
+.km-modes { margin-bottom: 8px; }
+.km-mode-box { display: none; margin-top: 8px; padding: 8px 10px 6px; border-radius: 12px; background: rgba(30,61,46,0.045); border: 1px solid rgba(30,61,46,0.14); }
+.km-mode-box.on { display: block; }
+.fcal-km { margin-top: 6px; padding: 6px 8px; border-radius: 11px; background: #FFFDF7; border: 1px solid rgba(30,61,46,0.14); }
+.fcal-km-head { font-size: 11.5px; font-weight: 800; color: #1E3D2E; margin-bottom: 3px; }
+.fcal-km-n { font-size: 10.5px; color: #8A958C; font-weight: 700; margin-left: 3px; }
+.fcal-km-add { display: inline-block; float: right; padding: 2px 8px; border-radius: 999px; background: #F6DA7F; border: 1px solid #E1C25A; font-size: 10.5px; font-weight: 800; color: #1E3D2E; }
+#familyCalendarModal.kids-mode .fcal-km-add, #familyCalendarModal.kids-mode .km-btn { display: none !important; }
+.fcal-km-list { list-style: none; margin: 0; padding: 0; }
+.fcal-km-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 3px 2px; border-top: 1px dashed rgba(30,61,46,0.1); font-size: 11.5px; }
+.fcal-km-row:first-child { border-top: 0; }
+.fcal-km-row.done .fcal-km-name { text-decoration: line-through; color: #8A958C; }
+.fcal-km-time { -webkit-flex: 0 0 38px; flex: 0 0 38px; font-weight: 800; color: #1E3D2E; }
+.fcal-km-main { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+.fcal-km-name { font-weight: 800; color: #1E3D2E; }
+.km-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800; background: rgba(30,61,46,0.08); color: #6B5A47; margin-left: 4px; }
+.km-badge.date { background: #FCE4D8; color: #81432C; }
+.km-badge.days { background: #E5F2EB; color: #2F654F; }
+.km-badge.daily { background: rgba(30,61,46,0.07); color: #8A958C; }
+.km-btn { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 24px; height: 24px; margin-left: 4px; border-radius: 7px; background: rgba(30,61,46,0.07); font-size: 11px; font-weight: 800; }
+.km-btn.del { background: rgba(179,38,30,0.08); color: #B3261E; }
+.fcal-km-empty { font-size: 11px; color: #8A958C; margin: 2px 0 0; }

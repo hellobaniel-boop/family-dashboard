@@ -2010,7 +2010,7 @@ body.mode-mom .ksec-reset { display: inline-block; }
 #board.board.v15 .kedit { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 28px; height: 28px; margin-left: 0; }
 
 /* ④ 가족 월간 캘린더 모달 */
-.fcal-card { width: 920px; max-width: 100%; height: auto; max-height: 94%; }
+.fcal-card { width: 920px; max-width: 100%; height: 592px; max-height: 94%; }
 .fcal-head { -webkit-justify-content: flex-start; justify-content: flex-start; background: #FBF1CF; padding: 8px 12px; }
 .fcal-title { display: inline-block; min-width: 150px; text-align: center; font-size: 21px; font-weight: 800; color: #1E3D2E; margin: 0 2px; white-space: nowrap; }
 .fcal-title .fcal-ico { display: inline-block; margin-right: 4px; }
@@ -2689,6 +2689,54 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
 .sup-kcard-head .sup-av { font-size: 15px; margin-right: 4px; }
 .sup-kcard-head .sup-kname { font-size: 14px; line-height: 1.05; }
 .sup-krow { margin-top: 2px; }
+
+/* ================= V1.5.16 (sw v37) · iPad 3 iOS 9 ES5 · gap 없이 margin ================= */
+.h3-t { display: inline-block; }
+.rslot { display: inline-block; margin-left: 6px; padding: 2px 4px; border-radius: 999px; background: rgba(30,61,46,0.06); border: 1px solid rgba(30,61,46,0.14); vertical-align: middle; }
+.rslot.saving { background: #FBF1CF; border-color: #E1C25A; }
+.rslot-lb { display: inline-block; font-size: 10px; font-weight: 800; color: #6B5A47; margin-right: 2px; vertical-align: middle; }
+.rslot-pill { display: inline-block; width: 24px; height: 24px; line-height: 22px; border-radius: 999px; border: 1.5px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 11px; font-weight: 800; color: #8A958C; padding: 0; margin-right: 2px; text-align: center; vertical-align: middle; }
+.rslot-pill.has { border-color: #B9C7BC; color: #1E3D2E; }
+.rslot-pill.empty { border-style: dashed; color: #A9B3AB; }
+.rslot-pill.on { background: #1E3D2E; border-color: #1E3D2E; border-style: solid; color: #FFF4D6; }
+.rslot.saving .rslot-pill { border-color: #E1C25A; background: #FFFDF7; color: #1E3D2E; }
+.rslot-save { display: inline-block; height: 24px; line-height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 10px; font-weight: 800; color: #6B5A47; white-space: nowrap; vertical-align: middle; }
+.rslot-save.on { background: #F6DA7F; border-color: #E1C25A; color: #1E3D2E; }
+.rp-wrap { margin-bottom: 5px; }
+.rp-wrap .ed-row { margin-bottom: 0; }
+.rp-line { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin: 3px 2px 0 4px; }
+.rp-quick { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; margin-right: 3px; }
+.rp-q { min-height: 24px; padding: 3px 8px; border-radius: 999px; border: 1.5px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 11px; font-weight: 800; color: #6B5A47; white-space: nowrap; margin-right: 3px; }
+.rp-q.on { background: #F6DA7F; border-color: #E1C25A; color: #1E3D2E; }
+.rp-days { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; }
+.rp-pill { width: 25px; height: 25px; line-height: 23px; border-radius: 8px; border: 1.5px solid rgba(30,61,46,0.14); background: #FFFFFF; font-size: 11px; font-weight: 800; color: #8A958C; padding: 0; text-align: center; margin-right: 2px; }
+.rp-pill.on { background: #1E3D2E; border-color: #1E3D2E; color: #FFF4D6; }
+.rp-badge { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(30,61,46,0.07); font-size: 10.5px; font-weight: 800; color: #6B5A47; white-space: nowrap; }
+.ml-del { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 30px; height: 30px; margin-left: 5px; border-radius: 9px; background: rgba(179,38,30,0.08); color: #B3261E; font-size: 12px; font-weight: 800; }
+#momChecklistModal.kids-mode .ml-del { display: none !important; }
+.km-card { width: 520px; max-width: 94vw; max-height: 92vh; overflow: auto; }
+.km-modes { margin-bottom: 8px; }
+.km-mode-box { display: none; margin-top: 8px; padding: 8px 10px 6px; border-radius: 12px; background: rgba(30,61,46,0.045); border: 1px solid rgba(30,61,46,0.14); }
+.km-mode-box.on { display: block; }
+.fcal-km { margin-top: 6px; padding: 6px 8px; border-radius: 11px; background: #FFFDF7; border: 1px solid rgba(30,61,46,0.14); }
+.fcal-km-head { font-size: 11.5px; font-weight: 800; color: #1E3D2E; margin-bottom: 3px; }
+.fcal-km-n { font-size: 10.5px; color: #8A958C; font-weight: 700; margin-left: 3px; }
+.fcal-km-add { display: inline-block; float: right; padding: 2px 8px; border-radius: 999px; background: #F6DA7F; border: 1px solid #E1C25A; font-size: 10.5px; font-weight: 800; color: #1E3D2E; }
+#familyCalendarModal.kids-mode .fcal-km-add, #familyCalendarModal.kids-mode .km-btn { display: none !important; }
+.fcal-km-list { list-style: none; margin: 0; padding: 0; }
+.fcal-km-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 3px 2px; border-top: 1px dashed rgba(30,61,46,0.1); font-size: 11.5px; }
+.fcal-km-row:first-child { border-top: 0; }
+.fcal-km-row.done .fcal-km-name { text-decoration: line-through; color: #8A958C; }
+.fcal-km-time { -webkit-flex: 0 0 38px; flex: 0 0 38px; font-weight: 800; color: #1E3D2E; }
+.fcal-km-main { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+.fcal-km-name { font-weight: 800; color: #1E3D2E; }
+.km-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800; background: rgba(30,61,46,0.08); color: #6B5A47; margin-left: 4px; }
+.km-badge.date { background: #FCE4D8; color: #81432C; }
+.km-badge.days { background: #E5F2EB; color: #2F654F; }
+.km-badge.daily { background: rgba(30,61,46,0.07); color: #8A958C; }
+.km-btn { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 24px; height: 24px; margin-left: 4px; border-radius: 7px; background: rgba(30,61,46,0.07); font-size: 11px; font-weight: 800; }
+.km-btn.del { background: rgba(179,38,30,0.08); color: #B3261E; }
+.fcal-km-empty { font-size: 11px; color: #8A958C; margin: 2px 0 0; }
 </style>
 </head>
 <body>
@@ -2922,6 +2970,17 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
   </div>
 </div>
 
+<!-- V1.5.16 (sw v37) · 아이 미션 추가/편집 모달 (요일별 반복 ↔ 이 날짜만) -->
+<div class="modal" id="kidMissionModal" hidden>
+  <div class="modal-card km-card" role="dialog" aria-modal="true" aria-labelledby="kidMissionTitle">
+    <header class="modal-head">
+      <h2 id="kidMissionTitle">아이 미션</h2>
+      <button class="modal-close" id="kidMissionClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal-body" id="kidMissionBody"></div>
+  </div>
+</div>
+
 <!-- mom alert popup card (non-blocking top card) -->
 <div class="momalert" id="momAlert" hidden role="alertdialog" aria-live="assertive" aria-label="엄마 일정 알림">
   <div class="ma-card">
@@ -3082,10 +3141,47 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
      kid.completionsByDate = { 'YYYY-MM-DD': { [sourceId]: ts } }
      kid.unchecksByDate = { 'YYYY-MM-DD': { [sourceId]: ts } }
   */
+  /* ---------------- V1.5.16 (sw v37): 미션 요일 배열 days ----------------
+     - days = ['tue','thu'] (DAY_KEYS 순서) · 없거나 7일 전부면 '매일' (기존 저장분 = days 없음 → 매일)
+     - 0개/잘못된 값은 매일로 본다. 정규화 결과는 DAY_KEYS 순서의 중복 없는 배열 또는 undefined(매일) */
+  function normDays(days) {
+    if (!days || Object.prototype.toString.call(days) !== '[object Array]') return undefined;
+    var picked = [], i, j;
+    for (i = 0; i < days.length; i++) {
+      var k = String(days[i] == null ? '' : days[i]);
+      if (DAY_KEYS.indexOf(k) >= 0 && picked.indexOf(k) < 0) picked.push(k);
+    }
+    if (!picked.length) return undefined;
+    var out = [];
+    for (j = 0; j < DAY_KEYS.length; j++) { if (picked.indexOf(DAY_KEYS[j]) >= 0) out.push(DAY_KEYS[j]); }
+    return out;
+  }
+  function itemDays(it) { return normDays(it && it.days); }
+  function itemOnWeekday(it, dayKey) {
+    var d = itemDays(it);
+    return !d || d.indexOf(dayKey) >= 0;
+  }
+  function daysLabel(days) {
+    var d = normDays(days);
+    if (!d || d.length >= 7) return '매일';
+    var s = d.join(',');
+    if (s === 'mon,tue,wed,thu,fri') return '평일';
+    if (s === 'sat,sun') return '주말';
+    var ko = [];
+    for (var i = 0; i < d.length; i++) ko.push(DAY_KO[d[i]]);
+    return ko.join('·');
+  }
+  function setItemDays(it, days) {
+    if (!it) return undefined;
+    var d = normDays(days);
+    if (d) it.days = d; else { try { delete it.days; } catch (e) { it.days = undefined; } }
+    return d;
+  }
+
   function newSourceItem(over) {
     over = over || {};
     var title = String(over.title == null ? '새 루틴' : over.title).slice(0, 40);
-    return {
+    var out = {
       id: over.id || randId('r'),
       time: normTime(over.time || '09:00'),
       title: title,
@@ -3095,6 +3191,9 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       note: String(over.note || '').slice(0, 300),
       u: +over.u || Date.now()
     };
+    var dd = normDays(over.days);
+    if (dd) out.days = dd;
+    return out;
   }
   function normSourceItem(x) { return newSourceItem(x || {}); }
 
@@ -3320,12 +3419,27 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       dayKey = (actualKey === 'sat' || actualKey === 'sun') ? 'fri' : actualKey;
       dayList = plan.days[dayKey] || [];
     }
+    /* V1.5.16 (sw v37): days 가 있는 요일 루틴은 저장된 요일 칸과 상관없이 그 요일(실제 요일)에 함께 보여준다 */
+    if (rm.mode !== 'vacation') {
+      var unionList = dayList.slice(0);
+      for (var bk = 0; bk < DAY_KEYS.length; bk++) {
+        var bKey = DAY_KEYS[bk];
+        if (bKey === dayKey) continue;
+        var bList = plan.days[bKey] || [];
+        for (var bj = 0; bj < bList.length; bj++) {
+          var bit = bList[bj];
+          if (bit && normDays(bit.days) && itemOnWeekday(bit, actualKey)) unionList.push(bit);
+        }
+      }
+      dayList = unionList;
+    }
     var exAll = plan.exceptions && plan.exceptions[dayKey] ? plan.exceptions[dayKey] : {};
     var items = [];
     var seen = {};
     function pushItem(src, source, ex) {
       if (!src || !src.id) return;
       if (seen[src.id]) return; // 이중 표시 방지
+      if (!itemOnWeekday(src, actualKey)) return;   /* V1.5.16 (sw v37): 이 요일에 해당하지 않는 반복 미션 제외 (days 없음 = 매일) */
       seen[src.id] = true;
       var time = src.time, title = src.title, min = src.min;
       if (ex) {
@@ -3340,7 +3454,10 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
         linkedSupplyId: String(src.linkedSupplyId || ''), note: String(src.note || '').slice(0, 300),
         source: source, sourceLabel: source === 'day' ? (SOURCE_KO.day + ' · ' + DAY_KO[dayKey]) : SOURCE_KO[source],
         dayKey: dayKey, dateKey: dateKey, done: done, doneOn: done ? dateKey : null,
-        adjusted: !!ex
+        adjusted: !!ex,
+        /* V1.5.16 (sw v37): 요일별 반복(days) · 날짜만(source==='temp' → date) 구분 배지용 */
+        days: (source === 'temp') ? null : (itemDays(src) || null),
+        date: (source === 'temp') ? String(src.date || dateKey) : null
       });
     }
     var i;
@@ -3645,6 +3762,16 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) out[k] = Math.max(out[k] || 0, +b[k] || 0);
     return out;
   }
+  /* V1.5.16 (sw v37): 루틴 저장 슬롯(섹션별 1·2·3) — 키별 LWW (각 키에 u 타임스탬프) */
+  function mergeSlotMap(a, b) {
+    var out = {}, k;
+    a = a || {}; b = b || {};
+    for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) out[k] = clone(a[k]);
+    for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) {
+      if (!out[k] || (+b[k].u || 0) >= (+out[k].u || 0)) out[k] = clone(b[k]);
+    }
+    return out;
+  }
 
   /* V1.5: 날짜별 · 항목별 { u, n, v } 맵 LWW 병합 (AR·1프로연산 개수 / 영어영상·토도원 O·X) */
   function mergeDatedMap(a, b) {
@@ -3800,6 +3927,9 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
 
     /* momItems */
     out.momItems = mergeByKey(a.momItems, b.momItems, out, 'mom:', []);
+
+    /* V1.5.16 (sw v37): 루틴 저장 슬롯 (아이별·섹션별 1·2·3) — 키별 LWW */
+    out.routineSlots = mergeSlotMap(a.routineSlots, b.routineSlots);
 
     /* family */
     var fa = a.family || {}, fb = b.family || {};
@@ -4059,6 +4189,11 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
   FD.normCategory = normCategory;
   FD.newSourceItem = newSourceItem;
   FD.normSourceItem = normSourceItem;
+  FD.normDays = normDays;
+  FD.itemDays = itemDays;
+  FD.itemOnWeekday = itemOnWeekday;
+  FD.daysLabel = daysLabel;
+  FD.setItemDays = setItemDays;
   FD.newPlan = newPlan;
   FD.normPlan = normPlan;
   FD.normTempItem = normTempItem;
@@ -4312,7 +4447,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.15 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.16 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -4490,12 +4625,10 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
   var MOM_CATEGORIES = ['등원', '하원', '일정', '살림'];
   var MOM_CAT_COLORS = { '등원': '#F6DA7F', '하원': '#F4B79F', '일정': '#C9BCEB', '살림': '#A9D6BC' };
   var MOM_DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
-  var MOM_DEFAULT_ITEMS = [
-    { id: 'm1', time: '08:30', title: '등원 준비', category: '등원', remindBefore: 10, repeatDays: 'all', done: false, doneOn: null, note: '' },
-    { id: 'm2', time: '15:30', title: '하원 시간', category: '하원', remindBefore: 30, repeatDays: 'all', done: false, doneOn: null, note: '' },
-    { id: 'm3', time: '11:00', title: '오늘의 집안일', category: '살림', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' },
-    { id: 'm4', time: '17:00', title: '저녁 준비', category: '일정', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' }
-  ];
+  /* V1.5.16 (sw v37): 기본 엄마 일정 = 없음(빈 배열). 예전 샘플 4개는 repeatDays:'all' 이라 매일 4개가 자동으로 보였고,
+     삭제해도 새 기기·예전 저장분마다 다시 생겼어요. */
+  var MOM_DEFAULT_ITEMS = [];
+  var RSLOT_SECS = ['morning', 'evening', 'vacation'];
 
   /* ---------------- 🎒 하루일정&준비물 (월~일 7일 · V1.4) ---------------- */
   var SUPPLY_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -4653,6 +4786,144 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     };
   }
 
+  /* ---------------- V1.5.16 (sw v37): 루틴 저장 슬롯 [1][2][3] (아이별 · 루틴 블록별 독립) ----------------
+     state.routineSlots = { 'k1|morning': { active:'1', u, s1:{ at, items:[] }, s2:null, s3:null }, 'k1|evening': …, 'k1|vacation': …, 'k1|day:mon': … } */
+  function rslotKeysFor(kidId) {
+    var keys = [kidId + '|morning', kidId + '|evening', kidId + '|vacation'];
+    for (var i = 0; i < FD.DAY_KEYS.length; i++) keys.push(kidId + '|day:' + FD.DAY_KEYS[i]);
+    return keys;
+  }
+  function routineListOf(kid, sec, dayKey) {
+    if (!kid || !kid.plan) return null;
+    if (sec === 'morning' || sec === 'evening' || sec === 'vacation') return kid.plan[sec] || null;
+    if (sec === 'day') return (kid.plan.days && dayKey) ? (kid.plan.days[dayKey] || null) : null;
+    return null;
+  }
+  function rslotSecKey(sec, dayKey) { return sec === 'day' ? ('day:' + dayKey) : sec; }
+  function rslotSnap(list) {
+    return { at: Date.now(), items: JSON.parse(JSON.stringify(list || [])) };
+  }
+  function normRslotSnap(raw) {
+    if (!raw || typeof raw !== 'object' || Object.prototype.toString.call(raw.items) !== '[object Array]') return null;
+    var items = [];
+    for (var i = 0; i < raw.items.length; i++) items.push(FD.newSourceItem(raw.items[i] || {}));
+    return { at: parseInt(raw.at, 10) || 0, items: items };
+  }
+  function normRslotEntry(raw, list) {
+    var out = { active: '1', u: 0, s1: null, s2: null, s3: null };
+    if (raw && typeof raw === 'object' && (raw.s1 || raw.s2 || raw.s3 || raw.active || raw.u)) {
+      out.active = (raw.active === '2' || raw.active === '3') ? raw.active : '1';
+      out.u = parseInt(raw.u, 10) || 0;
+      out.s1 = normRslotSnap(raw.s1); out.s2 = normRslotSnap(raw.s2); out.s3 = normRslotSnap(raw.s3);
+      return out;
+    }
+    out.s1 = rslotSnap(list);
+    return out;
+  }
+  function normRoutineSlotsAll(outState, raw) {
+    var src = (raw && typeof raw === 'object') ? raw : {};
+    var res = {}, i, j;
+    for (i = 0; i < (outState.kids || []).length; i++) {
+      var k = outState.kids[i];
+      for (j = 0; j < RSLOT_SECS.length; j++) {
+        var sec = RSLOT_SECS[j], key = k.id + '|' + sec;
+        res[key] = normRslotEntry(src[key], (k.plan && k.plan[sec]) || []);
+      }
+      for (j = 0; j < FD.DAY_KEYS.length; j++) {
+        var d = FD.DAY_KEYS[j], dkey = k.id + '|day:' + d;
+        res[dkey] = normRslotEntry(src[dkey], (k.plan && k.plan.days && k.plan.days[d]) || []);
+      }
+    }
+    return res;
+  }
+  function rslotEntry(kidId, sec, dayKey) {
+    if (!state.routineSlots) state.routineSlots = {};
+    var key = kidId + '|' + rslotSecKey(sec, dayKey);
+    if (!state.routineSlots[key]) {
+      var kid = kidById(kidId);
+      state.routineSlots[key] = normRslotEntry(null, routineListOf(kid, sec, dayKey) || []);
+    }
+    return state.routineSlots[key];
+  }
+  function rslotLabel(sec, dayKey) {
+    if (sec === 'morning') return '아침 루틴';
+    if (sec === 'evening') return '저녁 루틴';
+    if (sec === 'vacation') return '방학 루틴';
+    return FD.DAY_KO[dayKey] + '요일 루틴';
+  }
+  function rslotTimeLabel(ts) {
+    var d = new Date(ts || Date.now());
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  /* V1.5.16: V1.3 마이그레이션은 요일 루틴을 7일 칸에 같은 id 로 복제했다 — 같은 id 복제본 정리 + tombstone */
+  function dedupeDayCopies(kid, id, keepBucket, now) {
+    if (!kid || !kid.plan || !kid.plan.days) return;
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    var rev = (state.meta && +state.meta.updatedAt) || 0, i, j;
+    for (i = 0; i < FD.DAY_KEYS.length; i++) {
+      var dk = FD.DAY_KEYS[i];
+      if (dk === keepBucket) continue;
+      var list = kid.plan.days[dk] || [], has = false, out = [];
+      for (j = 0; j < list.length; j++) { if (list[j].id === id) has = true; else out.push(list[j]); }
+      if (!has) continue;
+      kid.plan.days[dk] = out;
+      state.tombstones['routine:day:' + dk + ':' + id] = Math.max(now, rev + 1);
+    }
+  }
+  function routineSlotBarHTML(kid, sec, dayKey) {
+    var en = rslotEntry(kid.id, sec, dayKey);
+    var saving = settingsUI.rSaveKey === (kid.id + '|' + rslotSecKey(sec, dayKey));
+    var h = '<span class="rslot' + (saving ? ' saving' : '') + '" data-rslot-bar="' + esc(kid.id + '|' + sec + '|' + (dayKey || '')) + '">' +
+      '<span class="rslot-lb">' + (saving ? '저장할 번호' : '루틴 저장') + '</span>';
+    for (var i = 1; i <= 3; i++) {
+      var sl = en['s' + i], act = String(i) === en.active;
+      h += '<button type="button" class="rslot-pill' + (sl ? ' has' : ' empty') + (act ? ' on' : '') + '" data-rslot="' + i + '" data-rslot-kid="' + esc(kid.id) + '" data-rslot-sec="' + esc(sec) + '" data-rslot-day="' + esc(dayKey || '') + '" aria-pressed="' + (act ? 'true' : 'false') + '" title="' + esc(sl ? (i + '번 · ' + sl.items.length + '개 · ' + rslotTimeLabel(sl.at) + ' 저장') : (i + '번 · 비어 있음')) + '" aria-label="' + esc(rslotLabel(sec, dayKey) + ' ' + i + '번 슬롯' + (sl ? '' : ' 비어 있음')) + '">' + i + '</button>';
+    }
+    h += '<button type="button" class="rslot-save' + (saving ? ' on' : '') + '" data-rslot-save="' + esc(kid.id + '|' + rslotSecKey(sec, dayKey)) + '" aria-pressed="' + (saving ? 'true' : 'false') + '">' + (saving ? '취소' : '현재 저장') + '</button></span>';
+    return h;
+  }
+  function saveRoutineSlot(kidId, sec, dayKey, n) {
+    var kid = kidById(kidId), list = routineListOf(kid, sec, dayKey);
+    if (!kid || !list) return;
+    var en = rslotEntry(kidId, sec, dayKey), key = 's' + n;
+    if (en[key] && !window.confirm(en[key].items.length + '개가 저장된 ' + n + '번 슬롯을 지금 ' + list.length + '개 루틴으로 덮어쓸까요?')) return;
+    en[key] = rslotSnap(list);
+    en.active = String(n);
+    en.u = Date.now();
+    settingsUI.rSaveKey = '';
+    touch(); renderSettingsTab(true);
+    toast('💾 ' + rslotLabel(sec, dayKey) + ' ' + n + '번에 저장했어요 (' + list.length + '개)');
+  }
+  function applyRoutineSlot(kidId, sec, dayKey, n) {
+    var kid = kidById(kidId), list = routineListOf(kid, sec, dayKey);
+    if (!kid || !list) return;
+    var en = rslotEntry(kidId, sec, dayKey), snap = en['s' + n];
+    if (!snap) {
+      if (!window.confirm('현재 루틴을 ' + n + '번에 저장할까요? (' + list.length + '개)')) return;
+      saveRoutineSlot(kidId, sec, dayKey, n);
+      return;
+    }
+    var now = Date.now(), next = [], i;
+    for (i = 0; i < snap.items.length; i++) {
+      var x = {}, k;
+      for (k in snap.items[i]) { if (Object.prototype.hasOwnProperty.call(snap.items[i], k)) x[k] = snap.items[i][k]; }
+      x.u = now;
+      next.push(FD.newSourceItem(x));
+    }
+    list.length = 0;
+    for (i = 0; i < next.length; i++) list.push(next[i]);
+    en.active = String(n);
+    en.u = now;
+    kid.u = now;
+    if (state.running[kid.id]) {
+      var keepRun = false;
+      for (i = 0; i < next.length; i++) { if (next[i].id === state.running[kid.id].rid) keepRun = true; }
+      if (!keepRun) delete state.running[kid.id];
+    }
+    touch(); softRefresh(); renderSettingsTab(true);
+    toast('🗂️ ' + rslotLabel(sec, dayKey) + ' ' + n + '번 루틴을 적용했어요 (' + next.length + '개)');
+  }
+
   function normKid(k, i) {
     k = k || {};
     var color = KID_COLORS[k.color] ? k.color : KID_COLOR_KEYS[i % KID_COLOR_KEYS.length];
@@ -4747,18 +5018,28 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       }
       ensureCoreSupRows(out.supplies[kid.id], kid.id);
     }
-    // 👩 엄마 일정 안전 마이그레이션
+    // 👩 엄마 일정: V1.5.16 (sw v37) 기본은 '일정 없음' — 저장분에 momItems 가 없으면 빈 목록으로 시작
     if (Object.prototype.toString.call(s.momItems) === '[object Array]') {
       out.momItems = [];
       for (var m = 0; m < s.momItems.length; m++) out.momItems.push(normMomItem(s.momItems[m]));
     } else {
-      out.momItems = clone(d.momItems);
+      out.momItems = [];
     }
     out.settings.scheduleMode = FD.MODES.indexOf(out.settings.scheduleMode) >= 0 ? out.settings.scheduleMode : 'auto';
     try { delete out.settings.pin; } catch (eP0) {}
     out.supChecks = (s.supChecks && typeof s.supChecks === 'object') ? s.supChecks : {};
     out.supUnchecks = (s.supUnchecks && typeof s.supUnchecks === 'object') ? s.supUnchecks : {};
     out.tombstones = (s.tombstones && typeof s.tombstones === 'object') ? s.tombstones : {};
+    /* 삭제(tombstone)된 엄마 일정은 로드 때도 걸러 내 새로고침 뒤 되살아나지 않게 한다 */
+    (function () {
+      var kept = [];
+      for (var tm = 0; tm < out.momItems.length; tm++) {
+        var mt = out.momItems[tm];
+        if (+out.tombstones['mom:' + mt.id] > (+mt.u || 0)) continue;
+        kept.push(mt);
+      }
+      out.momItems = kept;
+    })();
     out.notified = (s.notified && typeof s.notified === 'object') ? s.notified : {};
     out.settingsU = (s.settingsU && typeof s.settingsU === 'object') ? s.settingsU : {};
     out.schemaVersion = 2;
@@ -4769,6 +5050,8 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     out.settings.scheduleMode = FD.MODES.indexOf(out.settings.scheduleMode) >= 0 ? out.settings.scheduleMode : 'auto';
     var tk0 = todayKey();
     for (var rb = 0; rb < out.kids.length; rb++) FD.rebuildKid(out.kids[rb], tk0, out.settings.scheduleMode, out.family);
+    // V1.5.16 (sw v37): 루틴 저장 슬롯 [1][2][3] — 기존 루틴은 각 블록 1번 슬롯으로 자동 마이그레이션
+    out.routineSlots = normRoutineSlotsAll(out, s.routineSlots);
     var keepFrom = todayKey(new Date(Date.now() - 4 * 86400000));
     for (var nk in out.notified) { if (Object.prototype.hasOwnProperty.call(out.notified, nk)) { if (String(nk).slice(0, 10) < keepFrom) { try { delete out.notified[nk]; } catch (eN0) {} } } }
     var hasActive = false;
@@ -6919,6 +7202,13 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     if (momListOpen) renderMomChecklistModal();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
   }
+  /* 엄마 일정 삭제 — V1.5.16 (sw v37): tombstone('mom:<id>') 을 남긴다.
+     tombstone 이 없으면 다른 기기(폰·아이패드)의 옛 사본과 Firebase LWW 병합 때 되살아났어요. */
+  function tombstoneMomItem(mid, u) {
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    var prevRev = (state.meta && +state.meta.updatedAt) || 0;
+    state.tombstones['mom:' + mid] = Math.max(Date.now(), prevRev + 1, (+u || 0) + 1);
+  }
   function deleteMomItem(mid) {
     var it = findById(state.momItems, mid);
     if (!it) return;
@@ -6926,6 +7216,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     var out = [];
     for (var i = 0; i < state.momItems.length; i++) { if (state.momItems[i].id !== mid) out.push(state.momItems[i]); }
     state.momItems = out;
+    tombstoneMomItem(mid, it.u);
     touch();
     renderMomPanel();
     renderFamilyBar();
@@ -7139,6 +7430,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
           (it.date ? ' · <span class="mom-date-badge">' + esc(momDateLabel(it)) + ' 1회</span>' : (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : ' · 매일')) + '</span></span>' +
       '<button type="button" class="ml-done' + (done ? ' on' : '') + '" data-mom-done="' + esc(it.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc(it.title) + (done ? ' 완료 취소' : ' 완료') + '">' + (done ? '✓ 완료' : '완료') + '</button>' +
       '<button type="button" class="ml-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 13) + '</button>' +
+      '<button type="button" class="ml-del" data-mom-del="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 삭제" title="삭제">✕</button>' +
       '</li>';
   }
   function renderMomChecklistModal() {
@@ -7347,6 +7639,42 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       if (lines.length) sups.push('<div class="fcal-sup" data-fcal-supcat="' + supPairs[i][0] + '"><div class="fcal-sup-head"><i class="fcal-row-dot" style="background-color:' + FCAL_CAT_BY_KEY[supPairs[i][0]].color + '"></i>' + esc(kd.kid.name) + ' · ' + FCAL_WD_KO[info.dow] + '요일 복장·준비물</div>' + lines.join('') + '</div>');
     }
     if (sups.length) h += '<div class="fcal-sups">' + sups.join('') + '</div>';
+    /* V1.5.16 (sw v37): 아이별 미션 — 이 날짜의 요일별 반복 + 그 날짜만(일별) 일정 합산 · 엄마 모드에서 추가·편집·삭제 */
+    var kmPairs = [['k1', 0], ['k2', 1]];
+    for (var kpi = 0; kpi < kmPairs.length; kpi++) {
+      if (!fcalFilter[kmPairs[kpi][0]]) continue;
+      var kkd0 = info.kids[kmPairs[kpi][1]];
+      if (!kkd0) continue;
+      var kkid = kkd0.kid;
+      var ksyn = FD.synthesize(kkid, dk, state.settings.scheduleMode, state.family);
+      var kitems = (ksyn.items || []).slice(0);
+      kitems.sort(function (a, b) { return toMin(a.time) - toMin(b.time); });
+      h += '<div class="fcal-km" data-fcal-km="' + esc(kkid.id) + '">' +
+        '<div class="fcal-km-head"><i class="fcal-row-dot" style="background-color:' + FCAL_CAT_BY_KEY[kmPairs[kpi][0]].color + '"></i>' +
+          '<span class="fcal-km-title">' + esc(kkid.name) + ' · ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + FCAL_WD_KO[d.getDay()] + '요일 미션</span>' +
+          '<span class="fcal-km-n">' + kitems.length + '개</span>' +
+          (isMomMode() ? '<button type="button" class="fcal-km-add" data-km-add="' + esc(kkid.id) + '">' + FD.icon('plus', 12) + ' 미션 추가</button>' : '') +
+        '</div>';
+      if (kitems.length) {
+        h += '<ul class="fcal-km-list">';
+        for (var kri = 0; kri < kitems.length; kri++) {
+          var kit = kitems[kri];
+          var kIsT = kit.source === 'temp';
+          var kBadge = kIsT ? (String(kit.date || dk).slice(5).replace('-', '/') + ' · 이 날짜만') : (kit.days ? FD.daysLabel(kit.days) : '매일');
+          var kBcls = kIsT ? 'date' : (kit.days ? 'days' : 'daily');
+          h += '<li class="fcal-km-row' + (kit.done ? ' done' : '') + '" data-km-id="' + esc(kit.id) + '">' +
+            '<span class="fcal-km-time">' + esc(kit.time) + '</span>' +
+            '<span class="fcal-km-main"><b class="fcal-km-name">' + esc(kit.title) + '</b><span class="km-badge ' + kBcls + '">' + esc(kBadge) + '</span></span>' +
+            (isMomMode() ? '<button type="button" class="km-btn" data-km-edit="' + esc(kkid.id + '|' + kit.id) + '" aria-label="' + esc(kit.title) + ' 편집" title="편집">' + FD.icon('pencil', 12) + '</button>' +
+              '<button type="button" class="km-btn del" data-km-del="' + esc(kkid.id + '|' + kit.id) + '" aria-label="' + esc(kit.title) + ' 삭제" title="삭제">✕</button>' : '') +
+            '</li>';
+        }
+        h += '</ul>';
+      } else {
+        h += '<p class="fcal-km-empty">이 날은 미션이 없어요.</p>';
+      }
+      h += '</div>';
+    }
     if (isMomMode()) h += '<button type="button" class="fcal-addbtn" data-fcal-add="' + esc(dk) + '">' + FD.icon('plus', 14) + ' 이날 엄마 일정 추가</button>';
     panel.innerHTML = h;
   }
@@ -7632,6 +7960,233 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     if (fcalOpen) renderFamilyCalendar();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
     toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : (dateV2 ? '＋ ' + momDateLabel({ date: dateV2 }) + ' 1회 엄마 일정을 추가했어요' : '＋ 엄마 일정을 추가했어요'));
+  }
+
+  /* ---------------- V1.5.16 (sw v37): 아이 미션 추가/편집 모달 (요일별 반복 ↔ 이 날짜만) ---------------- */
+  function findKidMission(kid, mid) {
+    if (!kid) return null;
+    var i, j;
+    var tp = kid.tempItems || [];
+    for (i = 0; i < tp.length; i++) { if (tp[i].id === mid) return { kind: 'temp', id: mid, item: tp[i] }; }
+    var pl = kid.plan || {}, secs = ['morning', 'evening', 'vacation'];
+    for (i = 0; i < secs.length; i++) {
+      var arr = pl[secs[i]] || [];
+      for (j = 0; j < arr.length; j++) { if (arr[j].id === mid) return { kind: 'repeat', id: mid, sec: secs[i], bucket: '', item: arr[j] }; }
+    }
+    for (i = 0; i < FD.DAY_KEYS.length; i++) {
+      var dk = FD.DAY_KEYS[i], dl = (pl.days && pl.days[dk]) || [];
+      for (j = 0; j < dl.length; j++) { if (dl[j].id === mid) return { kind: 'repeat', id: mid, sec: 'day', bucket: dk, item: dl[j] }; }
+    }
+    return null;
+  }
+  function deleteKidMission(kid, found) {
+    if (!kid || !found) return false;
+    var it = found.item, title = it.title || '미션';
+    var msg = found.kind === 'temp' ? ('“' + title + '” 미션을 삭제할까요? (이 날짜 하루 일정)')
+      : ('“' + title + '” 미션을 삭제할까요?' + (it.days ? ' (' + FD.daysLabel(it.days) + ' 반복 미션 — 그 요일들에서 모두 사라져요)' : ' (매일 반복 미션)'));
+    if (!window.confirm(msg)) return false;
+    var now = Date.now();
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    var prevRev = (state.meta && +state.meta.updatedAt) || 0;
+    var tombVal = Math.max(now, prevRev + 1, (+it.u || 0) + 1);
+    var i, out;
+    if (found.kind === 'temp') {
+      out = [];
+      for (i = 0; i < (kid.tempItems || []).length; i++) { if (kid.tempItems[i].id !== found.id) out.push(kid.tempItems[i]); }
+      kid.tempItems = out;
+      state.tombstones['temp:' + found.id] = tombVal;
+    } else if (found.sec === 'day') {
+      out = [];
+      var dl = kid.plan.days[found.bucket] || [];
+      for (i = 0; i < dl.length; i++) { if (dl[i].id !== found.id) out.push(dl[i]); }
+      kid.plan.days[found.bucket] = out;
+      state.tombstones['routine:day:' + found.bucket + ':' + found.id] = tombVal;
+      dedupeDayCopies(kid, found.id, found.bucket, now);
+    } else {
+      out = [];
+      var sl = kid.plan[found.sec] || [];
+      for (i = 0; i < sl.length; i++) { if (sl[i].id !== found.id) out.push(sl[i]); }
+      kid.plan[found.sec] = out;
+      state.tombstones['routine:' + found.sec + ':-:' + found.id] = tombVal;
+    }
+    if (state.running[kid.id] && state.running[kid.id].rid === found.id) delete state.running[kid.id];
+    kid.u = now;
+    touch(); softRefresh();
+    if (fcalOpen) renderFamilyCalendar();
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+    toast('미션을 삭제했어요');
+    return true;
+  }
+  var kmEdit = { kidId: null, kind: null, id: null, mode: 'date', date: '', days: FD.DAY_KEYS.slice(0), sec: '', bucket: '' };
+  function kmWeekdayOf(dateStr) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+    if (!m) return FD.dayKeyOfDate(new Date());
+    return FD.dayKeyOfDate(new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)));
+  }
+  function openKidMissionModal(kidId, presetDate, editId) {
+    if (!isMomMode()) return;
+    var kid = kidById(kidId);
+    if (!kid) return;
+    var date0 = /^\d{4}-\d{2}-\d{2}$/.test(String(presetDate || '')) ? presetDate : (fcalSel || todayKey());
+    kmEdit.kidId = kidId; kmEdit.kind = null; kmEdit.id = null; kmEdit.mode = 'date'; kmEdit.date = date0; kmEdit.days = [kmWeekdayOf(date0)]; kmEdit.sec = ''; kmEdit.bucket = '';
+    if (editId) {
+      var f = findKidMission(kid, editId);
+      if (f) {
+        kmEdit.kind = f.kind; kmEdit.id = editId;
+        if (f.kind === 'temp') { kmEdit.mode = 'date'; kmEdit.date = f.item.date || date0; }
+        else {
+          kmEdit.mode = 'repeat';
+          kmEdit.days = FD.normDays(f.item.days) || (f.sec === 'day' && f.bucket ? [f.bucket] : FD.DAY_KEYS.slice(0));
+          kmEdit.sec = f.sec; kmEdit.bucket = f.bucket;
+        }
+      }
+    }
+    renderKidMissionModal();
+    id('kidMissionModal').hidden = false;
+  }
+  function closeKidMissionModal() {
+    var m = id('kidMissionModal');
+    if (m) m.hidden = true;
+    kmEdit.kidId = null; kmEdit.id = null; kmEdit.kind = null;
+  }
+  function renderKidMissionModal() {
+    var body = id('kidMissionBody');
+    if (!body) return;
+    var kid = kidById(kmEdit.kidId);
+    if (!kid) return;
+    var f = (kmEdit.id) ? findKidMission(kid, kmEdit.id) : null;
+    var src = f ? f.item : { time: '09:00', title: '', min: 10, category: '생활', note: '' };
+    var title = id('kidMissionTitle');
+    if (title) title.innerHTML = FD.icon('star', 18) + ' ' + esc(kid.name) + (kmEdit.id ? ' 미션 편집' : ' 미션 추가');
+    var isDate = kmEdit.mode === 'date';
+    var days = FD.normDays(kmEdit.days) || [];
+    var all = days.length === 7;
+    var wkd = days.join(',') === 'mon,tue,wed,thu,fri';
+    var wke = days.join(',') === 'sat,sun';
+    var dayPills = '', i;
+    for (i = 0; i < FD.DAY_KEYS.length; i++) {
+      var d = FD.DAY_KEYS[i], on = days.indexOf(d) >= 0;
+      dayPills += '<button type="button" class="rp-pill' + (on ? ' on' : '') + '" data-km-day="' + d + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + FD.DAY_KO[d] + '</button>';
+    }
+    var catOpts = '';
+    for (i = 0; i < FD.CATS.length; i++) catOpts += '<option value="' + FD.CATS[i] + '"' + (FD.CATS[i] === (src.category || '생활') ? ' selected' : '') + '>' + FD.CATS[i] + '</option>';
+    body.innerHTML =
+      '<div class="chip-row km-modes" role="tablist" aria-label="반복 방식">' +
+        '<button type="button" class="kchip' + (isDate ? ' on' : '') + '" data-km-mode="date" role="tab" aria-selected="' + (isDate ? 'true' : 'false') + '">이 날짜만</button>' +
+        '<button type="button" class="kchip' + (!isDate ? ' on' : '') + '" data-km-mode="repeat" role="tab" aria-selected="' + (!isDate ? 'true' : 'false') + '">요일별 반복</button>' +
+      '</div>' +
+      '<div class="grid2">' +
+        '<label class="fld"><span>시간 (HH:MM)</span><input type="text" class="ed-time" maxlength="5" data-kmf="time" value="' + esc(normTime(src.time)) + '" placeholder="09:00"></label>' +
+        '<label class="fld"><span>제목</span><input type="text" maxlength="30" data-kmf="title" value="' + esc(src.title || '') + '" placeholder="예: 수영 · 피아노"></label>' +
+        '<label class="fld"><span>분</span><input type="number" min="1" max="240" data-kmf="min" value="' + (parseInt(src.min, 10) || 10) + '"></label>' +
+        '<label class="fld"><span>분류</span><select data-kmf="category">' + catOpts + '</select></label>' +
+      '</div>' +
+      '<label class="fld"><span>메모 (선택)</span><input type="text" maxlength="80" data-kmf="note" value="' + esc(src.note || '') + '" placeholder="예: 물놀이 가방"></label>' +
+      '<div class="km-mode-box km-date' + (isDate ? ' on' : '') + '" data-km-datebox>' +
+        '<label class="fld"><span>날짜 (YYYY-MM-DD) <small>이 날짜 하루만 보여요</small></span><input type="text" class="ed-date" maxlength="10" data-kmf="date" value="' + esc(kmEdit.date || '') + '" aria-label="미션 날짜"></label>' +
+      '</div>' +
+      '<div class="km-mode-box km-repeat' + (!isDate ? ' on' : '') + '" data-km-repbox>' +
+        '<div class="rp-line"><span class="rp-quick">' +
+          '<button type="button" class="rp-q' + (all ? ' on' : '') + '" data-km-quick="all">매일</button>' +
+          '<button type="button" class="rp-q' + (wkd ? ' on' : '') + '" data-km-quick="weekday">평일</button>' +
+          '<button type="button" class="rp-q' + (wke ? ' on' : '') + '" data-km-quick="weekend">주말</button>' +
+        '</span><span class="rp-days">' + dayPills + '</span><span class="rp-badge" data-km-daysbadge>' + esc(days.length ? FD.daysLabel(days) : '요일 선택') + '</span></div>' +
+      '</div>' +
+      '<div class="panel-foot">' +
+        (kmEdit.id ? '<button type="button" class="btn btn-sm btn-danger-soft" data-km-del-edit>삭제</button><span class="grow"></span>' : '') +
+        '<button type="button" class="btn btn-soft" data-km-cancel>취소</button>' +
+        '<button type="button" class="btn btn-primary" data-km-save>저장</button>' +
+      '</div>';
+  }
+  function syncKmUI() {
+    var body = id('kidMissionBody');
+    if (!body) return;
+    var isDate = kmEdit.mode === 'date';
+    var kmBtns = qsa('[data-km-mode]', body), i;
+    for (i = 0; i < kmBtns.length; i++) { var onm = (attr(kmBtns[i], 'data-km-mode') === 'date') === isDate; toggleClass(kmBtns[i], 'on', onm); kmBtns[i].setAttribute('aria-selected', onm ? 'true' : 'false'); }
+    var db = qs('[data-km-datebox]', body); if (db) toggleClass(db, 'on', isDate);
+    var rb = qs('[data-km-repbox]', body); if (rb) toggleClass(rb, 'on', !isDate);
+    var days = FD.normDays(kmEdit.days) || [];
+    var all = days.length === 7;
+    var dp = qsa('[data-km-day]', body);
+    for (i = 0; i < dp.length; i++) { var ond = days.indexOf(attr(dp[i], 'data-km-day')) >= 0; toggleClass(dp[i], 'on', ond); dp[i].setAttribute('aria-pressed', ond ? 'true' : 'false'); }
+    var qb = qsa('[data-km-quick]', body);
+    for (i = 0; i < qb.length; i++) {
+      var qk = attr(qb[i], 'data-km-quick');
+      var onq = qk === 'all' ? all : (qk === 'weekday' ? days.join(',') === 'mon,tue,wed,thu,fri' : days.join(',') === 'sat,sun');
+      toggleClass(qb[i], 'on', onq);
+    }
+    var bd = qs('[data-km-daysbadge]', body); if (bd) bd.textContent = days.length ? FD.daysLabel(days) : '요일 선택';
+  }
+  function saveKidMission() {
+    var body = id('kidMissionBody');
+    if (!body) return;
+    var kid = kidById(kmEdit.kidId);
+    if (!kid) return;
+    var qTime = qs('[data-kmf="time"]', body), qTitle = qs('[data-kmf="title"]', body), qMin = qs('[data-kmf="min"]', body), qCat = qs('[data-kmf="category"]', body), qNote = qs('[data-kmf="note"]', body), qDate = qs('[data-kmf="date"]', body);
+    var time = normTime(qTime ? qTime.value : '09:00');
+    var title = String((qTitle && qTitle.value) || '').replace(/^\s+|\s+$/g, '').slice(0, 30);
+    if (!title) { toast('제목을 적어 주세요 (예: 수영)'); if (qTitle) qTitle.focus(); return; }
+    var min = Math.max(1, Math.min(600, parseInt((qMin && qMin.value) || '10', 10) || 10));
+    var category = (qCat && FD.CATS.indexOf(qCat.value) >= 0) ? qCat.value : '생활';
+    var note = String((qNote && qNote.value) || '').replace(/^\s+|\s+$/g, '').slice(0, 80);
+    var now = Date.now(), i, out;
+    if (kmEdit.mode === 'date') {
+      var dv = qDate ? String(qDate.value || '').slice(0, 10) : '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dv)) { toast('날짜를 YYYY-MM-DD 형식으로 적어 주세요'); return; }
+      if (kmEdit.kind === 'temp' && kmEdit.id) {
+        var tit = (kid.tempItems || []).filter(function (x) { return x.id === kmEdit.id; })[0];
+        if (tit) { tit.date = dv; tit.time = time; tit.title = title; tit.min = min; tit.category = category; tit.note = note; tit.u = now; }
+      } else {
+        if (kmEdit.kind === 'repeat' && kmEdit.id) {
+          var f = findKidMission(kid, kmEdit.id);
+          if (f && f.kind === 'repeat') {
+            if (!state.tombstones) state.tombstones = {};
+            if (f.sec === 'day') { out = []; var dl0 = kid.plan.days[f.bucket] || []; for (i = 0; i < dl0.length; i++) { if (dl0[i].id !== f.id) out.push(dl0[i]); } kid.plan.days[f.bucket] = out; state.tombstones['routine:day:' + f.bucket + ':' + f.id] = now; }
+            else { out = []; var sl0 = kid.plan[f.sec] || []; for (i = 0; i < sl0.length; i++) { if (sl0[i].id !== f.id) out.push(sl0[i]); } kid.plan[f.sec] = out; state.tombstones['routine:' + f.sec + ':-:' + f.id] = now; }
+          }
+        }
+        kid.tempItems = kid.tempItems || [];
+        var dup = false;
+        for (i = 0; i < kid.tempItems.length; i++) { if (kid.tempItems[i].date === dv && kid.tempItems[i].time === time && kid.tempItems[i].title === title) dup = true; }
+        if (dup) { toast('같은 날짜·시간에 같은 미션이 이미 있어요'); return; }
+        kid.tempItems.push({ id: uid('t'), date: dv, time: time, title: title, min: min, category: category, linkedSupplyId: '', note: note, u: now });
+      }
+      kid.u = now;
+    } else {
+      var days = FD.normDays(kmEdit.days);
+      if (!days || !days.length) { toast('요일을 하나 이상 골라 주세요'); return; }
+      if (kmEdit.kind === 'repeat' && kmEdit.id) {
+        var f2 = findKidMission(kid, kmEdit.id);
+        if (f2 && f2.kind === 'repeat') {
+          f2.item.time = time; f2.item.title = title; f2.item.min = min; f2.item.category = category; f2.item.note = note; f2.item.u = now;
+          FD.setItemDays(f2.item, days);
+          if (f2.sec === 'day' && f2.bucket) dedupeDayCopies(kid, f2.id, f2.bucket, now);
+        }
+      } else {
+        if (kmEdit.kind === 'temp' && kmEdit.id) {
+          if (!state.tombstones) state.tombstones = {};
+          out = [];
+          for (i = 0; i < (kid.tempItems || []).length; i++) { if (kid.tempItems[i].id !== kmEdit.id) out.push(kid.tempItems[i]); }
+          kid.tempItems = out;
+          state.tombstones['temp:' + kmEdit.id] = now;
+        }
+        var bucket = days[0];
+        var nt = FD.newSourceItem({ id: uid('r'), time: time, title: title, min: min, category: category, note: note, u: now, days: days });
+        var list = kid.plan.days[bucket];
+        var dup2 = false;
+        for (i = 0; i < list.length; i++) { if (list[i].title === nt.title && list[i].time === nt.time) dup2 = true; }
+        if (dup2) { toast('같은 시간에 같은 미션이 이미 있어요'); return; }
+        list.push(nt);
+      }
+      kid.u = now;
+    }
+    var wasKEdit = !!kmEdit.kind, kMode = kmEdit.mode, kDate = kmEdit.date;
+    closeKidMissionModal();
+    touch(); softRefresh();
+    if (fcalOpen) renderFamilyCalendar();
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+    toast(wasKEdit ? '✏️ 미션을 고쳤어요' : (kMode === 'date' ? '＋ ' + String(kDate || '이 날짜').slice(5).replace('-', '/') + ' 이 날짜만 미션을 추가했어요' : '＋ 미션을 추가했어요'));
   }
 
   /* ---------------- weather (같은 출처 weather.json 1순위 → Open-Meteo → 프록시 폴백 · 남양주 다산동 · XHR) ---------------- */
@@ -8291,7 +8846,8 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       '</div>' +
       '<p class="mission-full" id="missionFullTitle">' + esc(r.title) + '</p>' +
       noteHtml +
-      '<p class="mission-sub">' + (mins ? mins + '분 · ' : '') + esc(cat) + ' · ' + esc(r.sourceLabel || '오늘의 루틴') + (r.adjusted ? ' · 오늘 예외 적용' : '') + '</p>' +
+      '<p class="mission-sub">' + (mins ? mins + '분 · ' : '') + esc(cat) + ' · ' + esc(r.sourceLabel || '오늘의 루틴') + (r.adjusted ? ' · 오늘 예외 적용' : '') +
+        (r.source === 'temp' ? ' · ' + esc(String(r.date || r.dateKey || '').slice(5).replace('-', '/')) + ' 이 날짜만' : (r.days ? ' · ' + esc(FD.daysLabel(r.days)) + ' 반복' : '')) + '</p>' +
       '<div class="mission-btns">' + btns + '</div>';
   }
   function openMissionModal(kidId, rid) {
@@ -8307,7 +8863,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
   }
 
   /* ---------------- settings ---------------- */
-  var settingsUI = { open: false, tab: 'kids', kidId: null, dayKey: FD.dayKeyOfDate(new Date()), tempDate: FD.todayKey(new Date()) };
+  var settingsUI = { open: false, tab: 'kids', kidId: null, dayKey: FD.dayKeyOfDate(new Date()), tempDate: FD.todayKey(new Date()), rSaveKey: '' };
   var pinUI = { unlocked: false, entry: '', help: false, newPin: false };
   var lockUI = { newRoom: '' };
   var pinRec = null;
@@ -8447,6 +9003,38 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     return h;
   }
 
+  /* V1.5.16 (sw v37): 미션(루틴) 요일별 반복 — 항목 days 배열([월~일]) 편집 · 배지 */
+  function routineEffectiveDays(it, sec, bucket) {
+    var dd = FD.normDays(it && it.days);
+    if (dd) return dd;
+    if (sec === 'day') return bucket ? [bucket] : FD.DAY_KEYS.slice(0);
+    return FD.DAY_KEYS.slice(0);
+  }
+  function routineDaysBadge(it, sec, bucket) {
+    var dd = FD.normDays(it && it.days);
+    if (dd) return FD.daysLabel(dd);
+    if (sec === 'day' && bucket) return FD.DAY_KO[bucket];
+    return '매일';
+  }
+  function routineDaysLineHTML(kid, it, sec, dayKey) {
+    var eff = routineEffectiveDays(it, sec, dayKey);
+    var all = eff.length === 7;
+    var wkd = eff.join(',') === 'mon,tue,wed,thu,fri';
+    var wke = eff.join(',') === 'sat,sun';
+    var base = ' data-rp-kid="' + esc(kid.id) + '" data-rp-sec="' + esc(sec) + '" data-rp-bucket="' + esc(dayKey || '') + '" data-rp-id="' + esc(it.id) + '"';
+    var q = function (k, label, on) { return '<button type="button" class="rp-q' + (on ? ' on' : '') + '" data-rp-quick="' + k + '"' + base + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>'; };
+    var pills = '', i;
+    for (i = 0; i < FD.DAY_KEYS.length; i++) {
+      var d = FD.DAY_KEYS[i];
+      var on = eff.indexOf(d) >= 0;
+      pills += '<button type="button" class="rp-pill' + (on ? ' on' : '') + '" data-rp-day="' + d + '"' + base + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + FD.DAY_KO[d] + '요일">' + FD.DAY_KO[d] + '</button>';
+    }
+    return '<div class="rp-line" data-rp-row="' + esc(it.id) + '">' +
+      '<span class="rp-quick">' + q('all', '매일', all) + q('weekday', '평일', wkd) + q('weekend', '주말', wke) + '</span>' +
+      '<span class="rp-days">' + pills + '</span>' +
+      '<span class="rp-badge" data-rp-badge>' + esc(routineDaysBadge(it, sec, dayKey)) + '</span>' +
+      '</div>';
+  }
   function planItemRowHTML(kid, it, sec, dayKey) {
     var dayAttr = dayKey ? ' data-day="' + esc(dayKey) + '"' : '';
     var cat = it.category || FD.inferCategory(it.title);
@@ -8455,14 +9043,15 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     var catOpts = '', linkOpts = '', i;
     for (i = 0; i < FD.CATS.length; i++) catOpts += '<option value="' + FD.CATS[i] + '"' + (FD.CATS[i] === cat ? ' selected' : '') + '>' + FD.CATS[i] + '</option>';
     for (i = 0; i < rows.length; i++) linkOpts += '<option value="' + esc(rows[i].id) + '"' + (rows[i].id === it.linkedSupplyId ? ' selected' : '') + '>🎒 ' + esc(rows[i].label) + '</option>';
-    return '<div class="ed-row plan-ed" data-pid="' + esc(it.id) + '" data-sec="' + sec + '"' + dayAttr + ' data-kid="' + esc(kid.id) + '">' +
+    return '<div class="rp-wrap" data-rpwrap="' + esc(it.id) + '">' +
+      '<div class="ed-row plan-ed" data-pid="' + esc(it.id) + '" data-sec="' + sec + '"' + dayAttr + ' data-kid="' + esc(kid.id) + '">' +
       '<input type="text" class="ed-time" maxlength="5" value="' + esc(it.time) + '" data-pi="time"' + ids + ' aria-label="시간 HH:MM">' +
       '<input type="text" maxlength="24" value="' + esc(it.title) + '" data-pi="title"' + ids + ' placeholder="루틴 이름" aria-label="루틴 이름">' +
       '<label class="ed-min"><input type="number" min="1" max="240" value="' + (parseInt(it.min, 10) || 10) + '" data-pi="min"' + ids + ' aria-label="분">분</label>' +
       '<select data-pi="category"' + ids + ' aria-label="분류">' + catOpts + '</select>' +
       '<select class="pi-link" data-pi="linkedSupplyId"' + ids + ' aria-label="준비물 연결"><option value="">연결 없음</option>' + linkOpts + '</select>' +
       '<button type="button" class="ed-del" data-del-routine="' + esc(it.id) + '" data-kid="' + esc(kid.id) + '" data-sec="' + sec + '"' + dayAttr + ' aria-label="루틴 삭제">✕</button>' +
-      '</div>';
+      '</div>' + routineDaysLineHTML(kid, it, sec, dayKey) + '</div>';
   }
   function exRowHTML(kid, it, dayKey) {
     var ex = (kid.plan.exceptions[dayKey] && kid.plan.exceptions[dayKey][it.id]) || {};
@@ -8540,9 +9129,30 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     var ex = (kid.plan && kid.plan.exceptions && kid.plan.exceptions[dayKey]) ? kid.plan.exceptions[dayKey][exId] : null;
     return !!(ex && !ex.cleared && ex.skip);
   }
+  function findExSource(kid, exId) {
+    var pl = kid && kid.plan;
+    if (!pl) return null;
+    var all = (pl.morning || []).concat(pl.evening || []);
+    for (var i = 0; i < all.length; i++) { if (all[i].id === exId) return all[i]; }
+    return null;
+  }
   function toggleExDay(kidId, exId, dayKey) {
     var kid = kidById(kidId);
     if (!kid || !kid.plan) return;
+    var src0 = findExSource(kid, exId), dd = FD.normDays(src0 && src0.days);
+    if (src0 && dd) {
+      var has = dd.indexOf(dayKey) >= 0;
+      if (has && dd.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+      var next = [];
+      for (var i0 = 0; i0 < dd.length; i0++) { if (dd[i0] !== dayKey) next.push(dd[i0]); }
+      if (!has) next.push(dayKey);
+      FD.setItemDays(src0, next);
+      src0.u = Date.now(); kid.u = src0.u;
+      if (state.running[kid.id] && state.running[kid.id].rid === exId) delete state.running[kid.id];
+      touch(); softRefresh(); renderSettingsTab(true);
+      toast(FD.DAY_KO[dayKey] + '요일 · ' + (has ? '공통 루틴을 제외했어요' : '공통 루틴을 다시 적용해요'));
+      return;
+    }
     if (!kid.plan.exceptions[dayKey]) kid.plan.exceptions[dayKey] = {};
     var prev = kid.plan.exceptions[dayKey][exId] || {}, k;
     var wasSkipped = !!(prev.skip && !prev.cleared);
@@ -8565,7 +9175,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     var pills = '', i;
     for (i = 0; i < FD.DAY_KEYS.length; i++) {
       var d = FD.DAY_KEYS[i];
-      var off = exSkipped(kid, it.id, d);
+      var off = exSkipped(kid, it.id, d) || !FD.itemOnWeekday(it, d);
       pills += '<button type="button" class="ex-pill' + (off ? ' off' : ' on') + '" data-exday="' + d + '" data-ex-toggle="' + esc(it.id) + '" data-kid="' + esc(kid.id) + '" aria-pressed="' + (off ? 'false' : 'true') + '" aria-label="' + FD.DAY_KO[d] + '요일 ' + esc(it.title) + (off ? ' 제외됨' : ' 적용') + '" title="' + FD.DAY_KO[d] + '요일 · 누르면 적용/제외">' + FD.DAY_KO[d] + '</button>';
     }
     var exd = settingsUI.exDay || settingsUI.dayKey || FD.dayKeyOfDate(new Date());
@@ -8677,7 +9287,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     for (si = 0; si < secs.length; si++) {
       var sec = secs[si], list = plan[sec] || [], rowsHtml = '';
       for (li = 0; li < list.length; li++) rowsHtml += planItemRowHTML(kid, list[li], sec, '');
-      h += '<div class="panel" data-sec-panel="' + sec + '"><h3>' + (sec === 'morning' ? '① 아침 루틴' : '② 저녁 루틴') + ' <small>매일 공통 · ' + list.length + '개</small></h3>' +
+      h += '<div class="panel" data-sec-panel="' + sec + '"><h3><span class="h3-t">' + (sec === 'morning' ? '① 아침 루틴' : '② 저녁 루틴') + ' <small>매일 공통 · ' + list.length + '개</small></span>' + routineSlotBarHTML(kid, sec, '') + '</h3>' +
         '<div class="ed-list">' + rowsHtml + '</div>' +
         '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="' + sec + '">＋ ' + (sec === 'morning' ? '아침' : '저녁') + ' 루틴 추가</button></div></div>';
     }
@@ -8690,7 +9300,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       dayChips += '<button type="button" class="kchip mday' + (dkk === dk ? ' on' : '') + '" data-set-day="' + dkk + '">' + FD.DAY_KO[dkk] + '</button>';
     }
     for (li = 0; li < dayList.length; li++) dayRows += planItemRowHTML(kid, dayList[li], 'day', dk);
-    h += '<div class="panel" data-sec-panel="day"><h3>③ 요일 루틴 <small>' + FD.DAY_KO[dk] + '요일 · ' + dayList.length + '개</small></h3>' +
+    h += '<div class="panel" data-sec-panel="day"><h3><span class="h3-t">③ 요일 루틴 <small>' + FD.DAY_KO[dk] + '요일 · ' + dayList.length + '개</small></span>' + routineSlotBarHTML(kid, 'day', dk) + '</h3>' +
       '<div class="chip-row day-chips">' + dayChips + '</div>' +
       '<div class="ed-list">' + dayRows + '</div>' +
       '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="day" data-day="' + dk + '">' + FD.icon('plus', 13) + ' ' + FD.DAY_KO[dk] + '요일 루틴 추가</button></div></div>';
@@ -8707,18 +9317,18 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     // ④ 방학 루틴
     var vac = plan.vacation || [], vacRows = '';
     for (li = 0; li < vac.length; li++) vacRows += planItemRowHTML(kid, vac[li], 'vacation', '');
-    h += '<div class="panel" data-sec-panel="vacation"><h3>④ 방학 루틴 <small>방학 모드에서 사용 · ' + vac.length + '개</small></h3>' +
+    h += '<div class="panel" data-sec-panel="vacation"><h3><span class="h3-t">④ 방학 루틴 <small>방학 모드에서 사용 · ' + vac.length + '개</small></span>' + routineSlotBarHTML(kid, 'vacation', '') + '</h3>' +
       '<div class="ed-list">' + vacRows + '</div>' +
       '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="vacation">' + FD.icon('plus', 13) + ' 방학 루틴 추가</button></div></div>';
 
-    // ⑤ 특정 날짜 임시 일정
+    // ⑤ 특정 날짜 일별 일정 (이 날짜만)
     var td = settingsUI.tempDate || todayKey(), temps = (kid.tempItems || []).filter(function (t) { return t.date === td; }), tempRows = '';
     for (li = 0; li < temps.length; li++) tempRows += tempRowHTML(kid, temps[li]);
-    h += '<div class="panel" data-sec-panel="temp"><h3>⑤ 특정 날짜 임시 일정 <small>' + esc(td) + ' · ' + temps.length + '개</small></h3>' +
+    h += '<div class="panel" data-sec-panel="temp"><h3>⑤ 이 날짜만 일정 <small>특정 날짜 하루만 · ' + esc(td) + ' · ' + temps.length + '개</small></h3>' +
       '<div class="row"><label class="fld inline"><span>날짜 (YYYY-MM-DD)</span><input type="text" class="ed-date" maxlength="10" value="' + esc(td) + '" data-temp-date aria-label="임시 일정 날짜"></label></div>' +
       '<div class="ed-list">' + tempRows + '</div>' +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="temp" data-date="' + esc(td) + '">' + FD.icon('plus', 13) + ' ' + esc(td.slice(5)) + ' 임시 일정 추가</button></div>' +
-      '<p class="note">그 날짜 하루에만 아침·요일·저녁 루틴 사이에 시간순으로 함께 보여요.</p></div>';
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="temp" data-date="' + esc(td) + '">' + FD.icon('plus', 13) + ' ' + esc(td.slice(5)) + ' 이 날짜만 일정 추가</button></div>' +
+      '<p class="note">그 날짜 하루에만 요일별 반복 미션과 함께 시간순으로 보여요.</p></div>';
 
     var sch = '';
     for (var x = 0; x < kid.schedule.length; x++) {
@@ -9033,7 +9643,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     try { return decodeURIComponent(escape(utf8)); } catch (e27) { return utf8; }
   }
 
-  function packSrcItem(it) { return [it.id, it.time, it.title, parseInt(it.min, 10) || 10, it.category || '', it.linkedSupplyId || '', parseInt(it.u, 10) || 0]; }
+  function packSrcItem(it) { return [it.id, it.time, it.title, parseInt(it.min, 10) || 10, it.category || '', it.linkedSupplyId || '', parseInt(it.u, 10) || 0, (it.days && it.days.length) ? it.days.join(',') : '']; }
   function packState() {
     var kids = [], sp = [], i, j, d;
     for (i = 0; i < state.kids.length; i++) {
@@ -9097,7 +9707,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     if (Object.prototype.toString.call(arr) !== '[object Array]') return out;
     for (var i = 0; i < arr.length; i++) {
       var x = arr[i];
-      if (Object.prototype.toString.call(x) === '[object Array]') out.push(FD.newSourceItem({ id: x[0], time: x[1], title: x[2], min: x[3], category: x[4], linkedSupplyId: x[5], u: x[6] }));
+      if (Object.prototype.toString.call(x) === '[object Array]') out.push(FD.newSourceItem({ id: x[0], time: x[1], title: x[2], min: x[3], category: x[4], linkedSupplyId: x[5], u: x[6], days: x[7] ? String(x[7]).split(',') : undefined }));
       else out.push(FD.newSourceItem(x));
     }
     return out;
@@ -9199,7 +9809,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
         out.momItems.push(normMomItem({ time: mm[0], title: mm[1], category: mm[2], remindBefore: mm[3], repeatDays: rd, note: mm[5], done: !!mm[6], doneOn: mm[6] || null, u: mm[7], date: mm[8] || '' }));
       }
     } else {
-      out.momItems = clone(makeDefaultState().momItems);
+      out.momItems = [];   /* V1.5.16 (sw v37): 기본은 일정 없음 */
     }
     out.supplies = {};
     var sampleSup = defaultSampleSupplies();
@@ -9233,6 +9843,15 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       out.supChecks = o.sx.sc || {}; out.supUnchecks = o.sx.su || {};
       out.tombstones = o.sx.tb || {}; out.notified = o.sx.nt || {}; out.settingsU = o.sx.st || {};
     }
+    (function () {
+      var kept = [];
+      for (var um = 0; um < out.momItems.length; um++) {
+        var umi = out.momItems[um];
+        if (+out.tombstones['mom:' + umi.id] > (+umi.u || 0)) continue;
+        kept.push(umi);
+      }
+      out.momItems = kept;
+    })();
     out.meta.updatedAt = parseInt(o.u, 10) || Date.now();
     out.ui.activeTab = out.kids[0].id;
     out.ui.lastTab = out.kids[0].id;
@@ -9423,7 +10042,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
     }
     var mom = [];
     for (i = 0; i < (s.momItems || []).length; i++) { var m = s.momItems[i]; mom.push({ id: m.id, time: m.time, title: m.title, category: m.category, remindBefore: m.remindBefore, repeatDays: m.repeatDays, done: m.done, doneOn: m.doneOn, note: m.note, u: m.u }); }
-    return JSON.stringify({ kids: kids, supplies: s.supplies, momItems: mom, family: s.family, settings: s.settings, supChecks: s.supChecks, supUnchecks: s.supUnchecks, tombstones: s.tombstones, notified: s.notified });
+    return JSON.stringify({ kids: kids, supplies: s.supplies, momItems: mom, family: s.family, settings: s.settings, supChecks: s.supChecks, supUnchecks: s.supUnchecks, tombstones: s.tombstones, notified: s.notified, routineSlots: s.routineSlots || {} });
   }
   /* 원격 데이터를 이 기기 상태와 항목 단위 LWW 병합 — 서로 다른 항목을 고친 경우 양쪽 다 보존 */
   function syncMergeIntoState(remoteData, remoteRev) {
@@ -9872,6 +10491,12 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       if (date0) { fcalPickDate(date0); return; }
       var add0 = attr(fb0, 'data-fcal-add');
       if (add0) { openMomEdit(null, add0); return; }
+      var kmAdd0 = attr(fb0, 'data-km-add');
+      if (kmAdd0) { openKidMissionModal(kmAdd0, fcalSel || todayKey()); return; }
+      var kmEdit0 = attr(fb0, 'data-km-edit');
+      if (kmEdit0) { var kmp = kmEdit0.split('|'); openKidMissionModal(kmp[0], fcalSel || todayKey(), kmp[1]); return; }
+      var kmDel0 = attr(fb0, 'data-km-del');
+      if (kmDel0) { var kmd = kmDel0.split('|'); var kkd = kidById(kmd[0]); var kff = findKidMission(kkd, kmd[1]); if (kff) deleteKidMission(kkd, kff); return; }
     });
     /* V1.6 (sw v24): 주간 일정 7칸 바 — 아이 모드 읽기 전용(탭 무시) · 엄마 모드 탭 → 편집 모달 */
     var wbar = id('weekBar');
@@ -10098,6 +10723,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       if (!mb) return;
       var doneId = attr(mb, 'data-mom-done'); if (doneId) { toggleMomDone(doneId); return; }
       var editId = attr(mb, 'data-mom-edit'); if (editId) { openMomEdit(editId); return; }
+      var delMomId = attr(mb, 'data-mom-del'); if (delMomId) { deleteMomItem(delMomId); return; }
       if (hasAttr(mb, 'data-mom-add')) { openMomEdit(null); return; }
     });
 
@@ -10108,6 +10734,46 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       toast('⏰ 5분 뒤에 다시 알려드릴게요');
     });
 
+    /* V1.5.16 (sw v37): 아이 미션 추가/편집 모달 */
+    id('kidMissionClose').addEventListener('click', closeKidMissionModal);
+    id('kidMissionModal').addEventListener('click', function (e) { if (e.target && e.target.id === 'kidMissionModal') closeKidMissionModal(); });
+    var kmBodyEl = id('kidMissionBody');
+    kmBodyEl.addEventListener('click', function (e) {
+      var b = closestEl(e.target, 'button');
+      if (!b) return;
+      var md0 = attr(b, 'data-km-mode'); if (md0) { kmEdit.mode = md0 === 'repeat' ? 'repeat' : 'date'; syncKmUI(); return; }
+      var kmd0 = attr(b, 'data-km-day');
+      if (kmd0) {
+        var cur = FD.normDays(kmEdit.days) || [];
+        var has = cur.indexOf(kmd0) >= 0;
+        if (has && cur.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+        var next = [];
+        for (var ki = 0; ki < cur.length; ki++) { if (!(has && cur[ki] === kmd0)) next.push(cur[ki]); }
+        if (!has) next.push(kmd0);
+        kmEdit.days = next; syncKmUI(); return;
+      }
+      var kmq0 = attr(b, 'data-km-quick');
+      if (kmq0) {
+        if (kmq0 === 'all') kmEdit.days = FD.DAY_KEYS.slice(0);
+        else if (kmq0 === 'weekday') kmEdit.days = ['mon', 'tue', 'wed', 'thu', 'fri'];
+        else kmEdit.days = ['sat', 'sun'];
+        syncKmUI(); return;
+      }
+      if (hasAttr(b, 'data-km-cancel')) { closeKidMissionModal(); return; }
+      if (hasAttr(b, 'data-km-save')) { saveKidMission(); return; }
+      if (hasAttr(b, 'data-km-del-edit')) {
+        var kk0 = kidById(kmEdit.kidId), ff0 = kk0 ? findKidMission(kk0, kmEdit.id) : null;
+        if (ff0 && deleteKidMission(kk0, ff0)) closeKidMissionModal();
+        return;
+      }
+    });
+    kmBodyEl.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t && attr(t, 'data-kmf') === 'date' && t.value) {
+        kmEdit.date = String(t.value).slice(0, 10);
+        if (!kmEdit.id) { kmEdit.days = [kmWeekdayOf(kmEdit.date)]; syncKmUI(); }
+      }
+    });
     id('momEditClose').addEventListener('click', closeMomEdit);
     id('momEditModal').addEventListener('click', function (e) { if (e.target && e.target.id === 'momEditModal') closeMomEdit(); });
     var meb = id('momEditBody');
@@ -10453,6 +11119,56 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
       if (actLblReset) { var kAL = kidById(actLblReset); if (kAL) { kAL.actLabels = {}; kAL.actLabelsU = Date.now(); kAL.u = Date.now(); touch(); softRefresh(); renderSettingsTab(true); toast('활동 버튼 이름을 기본값으로 돌렸어요'); } return; }
       var setDay = attr(btn, 'data-set-day');
       if (setDay) { settingsUI.dayKey = setDay; renderSettingsTab(true); return; }
+      var rslotSaveKey = attr(btn, 'data-rslot-save');
+      if (rslotSaveKey !== null) {
+        settingsUI.rSaveKey = settingsUI.rSaveKey === rslotSaveKey ? '' : rslotSaveKey;
+        renderSettingsTab(true);
+        if (settingsUI.rSaveKey) toast('저장할 번호 [1] [2] [3] 중 하나를 누르세요');
+        return;
+      }
+      var rslotN = attr(btn, 'data-rslot');
+      if (rslotN) {
+        var rsSec = attr(btn, 'data-rslot-sec') || 'morning';
+        var rsDay = attr(btn, 'data-rslot-day') || '';
+        var rsKid = attr(btn, 'data-rslot-kid');
+        var rsKey = rsKid + '|' + rslotSecKey(rsSec, rsDay);
+        var rsNum = parseInt(rslotN, 10) || 1;
+        if (settingsUI.rSaveKey === rsKey) { settingsUI.rSaveKey = ''; saveRoutineSlot(rsKid, rsSec, rsDay, rsNum); }
+        else applyRoutineSlot(rsKid, rsSec, rsDay, rsNum);
+        return;
+      }
+      var rpQ = attr(btn, 'data-rp-quick');
+      var rpD = attr(btn, 'data-rp-day');
+      if (rpQ !== null || rpD !== null) {
+        var rpK = kidById(attr(btn, 'data-rp-kid'));
+        if (!rpK || !rpK.plan) return;
+        var rpSec = attr(btn, 'data-rp-sec') || 'day';
+        var rpBucket = attr(btn, 'data-rp-bucket') || settingsUI.dayKey;
+        var rpList = routineListOf(rpK, rpSec, rpSec === 'day' ? rpBucket : '');
+        var rpIt = null, rpi;
+        for (rpi = 0; rpi < (rpList || []).length; rpi++) { if (rpList[rpi].id === attr(btn, 'data-rp-id')) rpIt = rpList[rpi]; }
+        if (!rpIt) return;
+        var rpCur = routineEffectiveDays(rpIt, rpSec, rpSec === 'day' ? rpBucket : '');
+        var rpNext;
+        if (rpQ !== null) {
+          if (rpQ === 'all') rpNext = FD.DAY_KEYS.slice(0);
+          else if (rpQ === 'weekday') rpNext = ['mon', 'tue', 'wed', 'thu', 'fri'];
+          else rpNext = ['sat', 'sun'];
+        } else {
+          var rpHas = rpCur.indexOf(rpD) >= 0;
+          if (rpHas && rpCur.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+          rpNext = [];
+          for (rpi = 0; rpi < rpCur.length; rpi++) { if (!(rpHas && rpCur[rpi] === rpD)) rpNext.push(rpCur[rpi]); }
+          if (!rpHas) rpNext.push(rpD);
+        }
+        FD.setItemDays(rpIt, rpNext);
+        if (rpSec === 'day') dedupeDayCopies(rpK, rpIt.id, rpBucket, Date.now());
+        rpIt.u = Date.now(); rpK.u = rpIt.u;
+        touch(); softRefresh(); renderSettingsTab(true);
+        var rpLbl = FD.normDays(rpIt.days) ? FD.daysLabel(rpIt.days) : (rpSec === 'day' ? FD.DAY_KO[rpBucket] : '매일');
+        toast('🗓️ ' + rpIt.title + ' · ' + rpLbl);
+        return;
+      }
       var exClear = attr(btn, 'data-ex-clear');
       if (exClear) {
         var kEx = kidById(attr(btn, 'data-kid')); if (!kEx) return;
@@ -10559,6 +11275,7 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
           for (di2 = 0; di2 < (k3.plan.days[dkD] || []).length; di2++) { if (k3.plan.days[dkD][di2].id !== delRoutine) outR.push(k3.plan.days[dkD][di2]); }
           k3.plan.days[dkD] = outR;
           state.tombstones['routine:day:' + dkD + ':' + delRoutine] = Date.now();
+          dedupeDayCopies(k3, delRoutine, dkD, Date.now());
         } else if (secD === 'morning' || secD === 'evening' || secD === 'vacation') {
           outR = [];
           for (di2 = 0; di2 < (k3.plan[secD] || []).length; di2++) { if (k3.plan[secD][di2].id !== delRoutine) outR.push(k3.plan[secD][di2]); }

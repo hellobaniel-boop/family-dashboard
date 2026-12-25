@@ -1,3 +1,13 @@
+## V1.5.16 (2026-12-25) · 엄마 일정 기본 없음·삭제 버그 수정 · 아이 미션 요일별/날짜별 캘린더 · 루틴 저장 슬롯 [1][2][3] (`sw v37`)
+
+- **엄마 일정 삭제가 안 되던 원인 수정**: `deleteMomItem` 이 `state.tombstones['mom:<id>']` 를 남기지 않아, 폰·아이패드가 같은 Firebase 방에서 LWW 병합(`FD.mergeStates` → `mergeByKey`)할 때 다른 기기의 옛 사본이 다시 되살려졌다. 이제 삭제 시 `tombstoneMomItem` 으로 tombstone 을 기록(현재 rev·항목 u 보다 큰 값)하고, `normalizeState`·`unpackState` 로드 때도 tombstone 된 엄마 일정을 제거한다. 전체 보기 모달 행에도 삭제(✕) 버튼 추가(`data-mom-del`, 아이 모드 숨김).
+- **기본 엄마 일정 = 없음(`[]`)**: `MOM_DEFAULT_ITEMS = []` — 매일 반복(`repeatDays:'all'`)이던 샘플 4개(등원 준비·하원 시간·오늘의 집안일·저녁 준비)가 새 기기·예전 저장분(momItems 없음)·공유 코드 가져오기에서 다시 생기지 않는다. 엄마 일정 0개일 때 헤더 `0/0` · 빈 안내 그대로.
+- **아이 미션 요일별 반복(`days`)**: 루틴 항목에 `days:['mon'..'sun']` 추가(없으면 매일 = 기존 100% 호환). `FD.normDays·itemDays·itemOnWeekday·daysLabel·setItemDays`, `FD.synthesize` 가 선택 날짜의 실제 요일에 해당하는 미션만 합성(공통 아침·저녁 + 요일 루틴 + 방학 + 그 날짜만). 요일 루틴은 다른 요일 칸에 저장된 `days` 미션도 합쳐 보여주고, V1.3 마이그레이션의 7일 복제본(같은 id)은 `dedupeDayCopies` 로 정리(다른 칸 삭제 + tombstone).
+- **아이별 캘린더 미션 관리**: 가족 월간 캘린더 날짜 상세에 아이별 `미션` 블록(요일별 반복 + 그 날짜만 합산, 시간순, 배지 `매일`/`평일`/`주말`/`화·목`/`12/22 · 이 날짜만`). 엄마 모드에서 `미션 추가`(모달 `#kidMissionModal` — `이 날짜만` ↔ `요일별 반복` 탭 · `[매일][평일][주말]` + `[월~일]` 알약), 편집, 삭제(tombstone). 날짜만 일정은 `kid.tempItems(date)`, 반복은 `plan.days[첫 요일]` + `days`.
+- **설정 루틴 행 요일 알약**: ① 아침 · ② 저녁 · ③ 요일 · ④ 방학 루틴 각 행 아래 `[매일] [평일] [주말]` + `[월][화][수][목][금][토][일]` 토글 · 오른쪽 배지(매일/평일/화·목 …). 아침·저녁 공통 루틴 요일 체크(ex-card) 알약도 같은 `days` 를 반영.
+- **루틴 저장 슬롯 `[1] [2] [3]` (아이별 · 루틴 블록별 독립)**: `state.routineSlots['k1|morning']` = `{ active, u, s1, s2, s3 }` (아침·저녁·방학·요일 mon~sun 각각). 최초 마이그레이션 시 각 블록의 현재 루틴이 1번 슬롯에 자동 저장되고 2·3번은 빈 슬롯. 알약 탭 = 해당 슬롯 즉시 적용, 빈 슬롯이면 "현재 루틴을 N번에 저장할까요?" 확인 후 저장, `현재 저장`(저장 모드) → 번호를 눌러 저장하며 이미 있는 슬롯은 덮어쓰기 확인. Firebase 동기화는 `mergeSlotMap`(키별 LWW) · `stateContentKey` 포함. 루틴 요일 알약 UI는 루틴 제목 옆 1줄.
+- **검증**: `check_ipad_es5.py` 26/26 · `test_v21_v15.py` 849/849 · `test_start_voice.py` 115/115 · `test_pre_mission_v34.py` 27/27 · 신규 `test_v37_mom_kid_slots.py` **142/142 PASS** (기본 없음·삭제 tombstone 비복구·요일/날짜 합산·캘린더 추가/편집/삭제·슬롯 1/2/3·LWW 병합·index/ipad 동일). 스크린샷 `downloads/family_dashboard/v37_ipad_mom_empty.png` · `v37_ipad_mom_empty_mom.png`.
+
 ## V1.5.14 (2026-12-25) · 시계 초 콜론 제거 · 달력 아이콘 확대(헤더·엄마/아빠) · 엄마/아빠 합계 `오늘` 문구 제거 (`sw v35`)
 
 - **상단 시계 초 콜론 제거**: `10:52 :08` → `10:52 08` (두 자리 초 · 분↔초 간격 6px@1024 · 7px@1280, index·ipad 동일 · 초는 기존처럼 아래 베이스라인에 붙음). 야간 수면 시계(`:SS`)는 기존 그대로.

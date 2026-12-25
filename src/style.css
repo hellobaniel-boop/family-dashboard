@@ -3133,3 +3133,51 @@ body.mode-mom .v15sup .sup-head .sup-daybadge { padding: 2px 7px; }
 .sup-kcard-head { padding: 0 2px 2px; gap: 3px; }
 .sup-kcard-head .sup-av { font-size: 15px; }
 .sup-kcard-head .sup-kname { font-size: 14px; line-height: 1.05; }
+
+/* ================= V1.5.16 (sw v37) · 루틴 요일 pills · 루틴 저장 슬롯 [1][2][3] · 아이 미션 캘린더 · 엄마 일정 삭제 버튼 ================= */
+.h3-t{ display:inline-flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
+.rslot{ display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:2px 4px 2px 8px; border-radius:999px; background:rgba(30,61,46,.06); border:1px solid var(--line); vertical-align:middle; }
+.rslot.saving{ background:#FBF1CF; border-color:#E1C25A; }
+.rslot-lb{ font-size:10.5px; font-weight:800; color:var(--ink2); margin-right:2px; white-space:nowrap; }
+.rslot-pill{ width:24px; height:24px; border-radius:999px; border:1.5px solid var(--line); background:#fff; font-size:11.5px; font-weight:800; color:var(--ink3); padding:0; font-family:var(--font); }
+.rslot-pill.has{ border-color:#B9C7BC; color:var(--ink); }
+.rslot-pill.empty{ border-style:dashed; color:#A9B3AB; }
+.rslot-pill.on{ background:var(--ink); border-color:var(--ink); border-style:solid; color:#FFF4D6; }
+.rslot.saving .rslot-pill{ border-color:#E1C25A; background:#FFFDF7; color:var(--ink); }
+.rslot-save{ height:24px; padding:0 8px; border-radius:999px; border:1px solid var(--line); background:#fff; font-size:10.5px; font-weight:800; color:var(--ink2); white-space:nowrap; font-family:var(--font); }
+.rslot-save.on{ background:var(--butter); border-color:#E1C25A; color:var(--ink); }
+.rp-wrap{ margin-bottom:5px; }
+.rp-wrap .ed-row{ margin-bottom:0; }
+.rp-line{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin:3px 2px 0 4px; }
+.rp-quick{ display:inline-flex; align-items:center; gap:3px; }
+.rp-q{ min-height:24px; padding:3px 8px; border-radius:999px; border:1.5px solid var(--line); background:#fff; font-size:11px; font-weight:800; color:var(--ink2); white-space:nowrap; }
+.rp-q.on{ background:var(--butter); border-color:#E1C25A; color:var(--ink); }
+.rp-days{ display:inline-flex; align-items:center; gap:2px; }
+.rp-pill{ width:25px; height:25px; border-radius:8px; border:1.5px solid var(--line); background:#fff; font-size:11px; font-weight:800; color:var(--ink3); padding:0; text-align:center; }
+.rp-pill.on{ background:var(--ink); border-color:var(--ink); color:#FFF4D6; }
+.rp-badge{ margin-left:auto; padding:2px 8px; border-radius:999px; background:rgba(30,61,46,.07); font-size:10.5px; font-weight:800; color:var(--ink2); white-space:nowrap; }
+.ml-del{ flex:0 0 auto; width:32px; height:32px; border-radius:9px; background:rgba(179,38,30,.08); color:#B3261E; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; }
+#momChecklistModal.kids-mode .ml-del{ display:none !important; }
+.km-card{ width:min(560px,96vw); max-height:92vh; overflow:auto; }
+.km-modes{ margin-bottom:8px; }
+.km-mode-box{ display:none; margin-top:8px; padding:8px 10px 6px; border-radius:12px; background:rgba(30,61,46,.045); border:1px solid var(--line); }
+.km-mode-box.on{ display:block; }
+.fcal-km{ flex:0 0 auto; margin-top:6px; padding:6px 8px; border-radius:11px; background:#FFFDF7; border:1px solid var(--line); }
+.fcal-km-head{ display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:var(--ink); margin-bottom:3px; }
+.fcal-km-n{ font-size:10.5px; color:var(--ink3); font-weight:700; }
+.fcal-km-add{ margin-left:auto; display:inline-flex; align-items:center; gap:3px; min-height:24px; padding:0 8px; border-radius:999px; background:var(--butter); border:1px solid #E1C25A; font-size:10.5px; font-weight:800; color:var(--ink); }
+#familyCalendarModal.kids-mode .fcal-km-add, #familyCalendarModal.kids-mode .km-btn{ display:none !important; }
+.fcal-km-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.fcal-km-row{ display:flex; align-items:center; gap:5px; padding:3px 2px; border-top:1px dashed rgba(30,61,46,.1); font-size:11.5px; }
+.fcal-km-row:first-child{ border-top:0; }
+.fcal-km-row.done .fcal-km-name{ text-decoration:line-through; color:var(--ink3); }
+.fcal-km-time{ flex:0 0 38px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.fcal-km-main{ flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:4px; }
+.fcal-km-name{ font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.km-badge{ flex:0 0 auto; padding:1px 6px; border-radius:999px; font-size:9.5px; font-weight:800; white-space:nowrap; background:rgba(30,61,46,.08); color:var(--ink2); }
+.km-badge.date{ background:#FCE4D8; color:#81432C; }
+.km-badge.days{ background:#E5F2EB; color:#2F654F; }
+.km-badge.daily{ background:rgba(30,61,46,.07); color:var(--ink3); }
+.km-btn{ flex:0 0 auto; width:24px; height:24px; border-radius:7px; background:rgba(30,61,46,.07); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; }
+.km-btn.del{ background:rgba(179,38,30,.08); color:#B3261E; }
+.fcal-km-empty{ font-size:11px; color:var(--ink3); margin:2px 0 0; }

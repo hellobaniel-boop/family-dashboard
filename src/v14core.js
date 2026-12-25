@@ -124,10 +124,47 @@
      kid.completionsByDate = { 'YYYY-MM-DD': { [sourceId]: ts } }
      kid.unchecksByDate = { 'YYYY-MM-DD': { [sourceId]: ts } }
   */
+  /* ---------------- V1.5.16 (sw v37): 미션 요일 배열 days ----------------
+     - days = ['tue','thu'] (DAY_KEYS 순서) · 없거나 7일 전부면 '매일' (기존 저장분 = days 없음 → 매일)
+     - 0개/잘못된 값은 매일로 본다. 정규화 결과는 DAY_KEYS 순서의 중복 없는 배열 또는 undefined(매일) */
+  function normDays(days) {
+    if (!days || Object.prototype.toString.call(days) !== '[object Array]') return undefined;
+    var picked = [], i, j;
+    for (i = 0; i < days.length; i++) {
+      var k = String(days[i] == null ? '' : days[i]);
+      if (DAY_KEYS.indexOf(k) >= 0 && picked.indexOf(k) < 0) picked.push(k);
+    }
+    if (!picked.length) return undefined;
+    var out = [];
+    for (j = 0; j < DAY_KEYS.length; j++) { if (picked.indexOf(DAY_KEYS[j]) >= 0) out.push(DAY_KEYS[j]); }
+    return out;
+  }
+  function itemDays(it) { return normDays(it && it.days); }
+  function itemOnWeekday(it, dayKey) {
+    var d = itemDays(it);
+    return !d || d.indexOf(dayKey) >= 0;
+  }
+  function daysLabel(days) {
+    var d = normDays(days);
+    if (!d || d.length >= 7) return '매일';
+    var s = d.join(',');
+    if (s === 'mon,tue,wed,thu,fri') return '평일';
+    if (s === 'sat,sun') return '주말';
+    var ko = [];
+    for (var i = 0; i < d.length; i++) ko.push(DAY_KO[d[i]]);
+    return ko.join('·');
+  }
+  function setItemDays(it, days) {
+    if (!it) return undefined;
+    var d = normDays(days);
+    if (d) it.days = d; else { try { delete it.days; } catch (e) { it.days = undefined; } }
+    return d;
+  }
+
   function newSourceItem(over) {
     over = over || {};
     var title = String(over.title == null ? '새 루틴' : over.title).slice(0, 40);
-    return {
+    var out = {
       id: over.id || randId('r'),
       time: normTime(over.time || '09:00'),
       title: title,
@@ -137,6 +174,9 @@
       note: String(over.note || '').slice(0, 300),
       u: +over.u || Date.now()
     };
+    var dd = normDays(over.days);
+    if (dd) out.days = dd;
+    return out;
   }
   function normSourceItem(x) { return newSourceItem(x || {}); }
 
@@ -362,12 +402,27 @@
       dayKey = (actualKey === 'sat' || actualKey === 'sun') ? 'fri' : actualKey;
       dayList = plan.days[dayKey] || [];
     }
+    /* V1.5.16 (sw v37): days 가 있는 요일 루틴은 저장된 요일 칸과 상관없이 그 요일(실제 요일)에 함께 보여준다 */
+    if (rm.mode !== 'vacation') {
+      var unionList = dayList.slice(0);
+      for (var bk = 0; bk < DAY_KEYS.length; bk++) {
+        var bKey = DAY_KEYS[bk];
+        if (bKey === dayKey) continue;
+        var bList = plan.days[bKey] || [];
+        for (var bj = 0; bj < bList.length; bj++) {
+          var bit = bList[bj];
+          if (bit && normDays(bit.days) && itemOnWeekday(bit, actualKey)) unionList.push(bit);
+        }
+      }
+      dayList = unionList;
+    }
     var exAll = plan.exceptions && plan.exceptions[dayKey] ? plan.exceptions[dayKey] : {};
     var items = [];
     var seen = {};
     function pushItem(src, source, ex) {
       if (!src || !src.id) return;
       if (seen[src.id]) return; // 이중 표시 방지
+      if (!itemOnWeekday(src, actualKey)) return;   /* V1.5.16 (sw v37): 이 요일에 해당하지 않는 반복 미션 제외 (days 없음 = 매일) */
       seen[src.id] = true;
       var time = src.time, title = src.title, min = src.min;
       if (ex) {
@@ -382,7 +437,10 @@
         linkedSupplyId: String(src.linkedSupplyId || ''), note: String(src.note || '').slice(0, 300),
         source: source, sourceLabel: source === 'day' ? (SOURCE_KO.day + ' · ' + DAY_KO[dayKey]) : SOURCE_KO[source],
         dayKey: dayKey, dateKey: dateKey, done: done, doneOn: done ? dateKey : null,
-        adjusted: !!ex
+        adjusted: !!ex,
+        /* V1.5.16 (sw v37): 요일별 반복(days) · 날짜만(source==='temp' → date) 구분 배지용 */
+        days: (source === 'temp') ? null : (itemDays(src) || null),
+        date: (source === 'temp') ? String(src.date || dateKey) : null
       });
     }
     var i;
@@ -687,6 +745,16 @@
     for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) out[k] = Math.max(out[k] || 0, +b[k] || 0);
     return out;
   }
+  /* V1.5.16 (sw v37): 루틴 저장 슬롯(섹션별 1·2·3) — 키별 LWW (각 키에 u 타임스탬프) */
+  function mergeSlotMap(a, b) {
+    var out = {}, k;
+    a = a || {}; b = b || {};
+    for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) out[k] = clone(a[k]);
+    for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) {
+      if (!out[k] || (+b[k].u || 0) >= (+out[k].u || 0)) out[k] = clone(b[k]);
+    }
+    return out;
+  }
 
   /* V1.5: 날짜별 · 항목별 { u, n, v } 맵 LWW 병합 (AR·1프로연산 개수 / 영어영상·토도원 O·X) */
   function mergeDatedMap(a, b) {
@@ -842,6 +910,9 @@
 
     /* momItems */
     out.momItems = mergeByKey(a.momItems, b.momItems, out, 'mom:', []);
+
+    /* V1.5.16 (sw v37): 루틴 저장 슬롯 (아이별·섹션별 1·2·3) — 키별 LWW */
+    out.routineSlots = mergeSlotMap(a.routineSlots, b.routineSlots);
 
     /* family */
     var fa = a.family || {}, fb = b.family || {};
@@ -1101,6 +1172,11 @@
   FD.normCategory = normCategory;
   FD.newSourceItem = newSourceItem;
   FD.normSourceItem = normSourceItem;
+  FD.normDays = normDays;
+  FD.itemDays = itemDays;
+  FD.itemOnWeekday = itemOnWeekday;
+  FD.daysLabel = daysLabel;
+  FD.setItemDays = setItemDays;
   FD.newPlan = newPlan;
   FD.normPlan = normPlan;
   FD.normTempItem = normTempItem;

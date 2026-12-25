@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.15';
+  const APP_VERSION = '1.5.16';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -199,12 +199,10 @@
   const MOM_CATEGORIES = ['등원', '하원', '일정', '살림'];
   const MOM_CAT_COLORS = { '등원': '#F6DA7F', '하원': '#F4B79F', '일정': '#C9BCEB', '살림': '#A9D6BC' };
   const MOM_DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
-  const MOM_DEFAULT_ITEMS = [
-    { id: 'm1', time: '08:30', title: '등원 준비', category: '등원', remindBefore: 10, repeatDays: 'all', done: false, doneOn: null, note: '' },
-    { id: 'm2', time: '15:30', title: '하원 시간', category: '하원', remindBefore: 30, repeatDays: 'all', done: false, doneOn: null, note: '' },
-    { id: 'm3', time: '11:00', title: '오늘의 집안일', category: '살림', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' },
-    { id: 'm4', time: '17:00', title: '저녁 준비', category: '일정', remindBefore: 0, repeatDays: 'all', done: false, doneOn: null, note: '' }
-  ];
+  /* V1.5.16 (sw v37): 기본 엄마 일정 = 없음(빈 배열).
+     예전 샘플 4개(등원 준비·하원 시간·오늘의 집안일·저녁 준비)는 repeatDays:'all' 이라
+     모든 날짜에 매일 4개가 자동으로 보였고, 삭제해도 새 기기·예전 저장분마다 다시 생겼어요. */
+  const MOM_DEFAULT_ITEMS = [];
 
   /* ---------------- 🎒 하루일정&준비물 (아이별 줄 배열 · 월~일 7일) ----------------
      state.supplies = { [kidId]: [ { id, label, mon, tue, wed, thu, fri, sat, sun, u, du:{}, labelU }, ... ] }
@@ -361,6 +359,137 @@
     };
   }
 
+  /* ---------------- V1.5.16 (sw v37): 루틴 저장 슬롯 [1][2][3] (아이별 · 루틴 블록별 독립)
+     state.routineSlots = { 'k1|morning': { active:'1', u, s1:{ at, items:[...] }, s2:null, s3:null }, 'k1|evening': …, 'k1|vacation': …, 'k1|day:mon': … }
+     - 기존 루틴은 각 블록의 1번 슬롯에 자동 저장되어 있고 2·3번은 비어 있음
+     - 1·2·3 알약: 해당 슬롯 루틴으로 즉시 적용(빈 슬롯이면 현재 루틴 저장 확인) · [현재 저장] → 저장할 번호 선택 */
+  const RSLOT_SECS = ['morning', 'evening', 'vacation'];
+  function rslotKeysFor(kidId) {
+    const keys = [kidId + '|morning', kidId + '|evening', kidId + '|vacation'];
+    FD.DAY_KEYS.forEach(d => keys.push(kidId + '|day:' + d));
+    return keys;
+  }
+  function routineListOf(kid, sec, dayKey) {
+    if (!kid || !kid.plan) return null;
+    if (sec === 'morning' || sec === 'evening' || sec === 'vacation') return kid.plan[sec] || null;
+    if (sec === 'day') return (kid.plan.days && dayKey) ? (kid.plan.days[dayKey] || null) : null;
+    return null;
+  }
+  function rslotSecKey(sec, dayKey) { return sec === 'day' ? ('day:' + dayKey) : sec; }
+  function rslotSnap(list) {
+    return { at: Date.now(), items: JSON.parse(JSON.stringify(list || [])) };
+  }
+  function normRslotSnap(raw) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items)) return null;
+    return { at: +raw.at || 0, items: raw.items.map(normSourceItemSafe) };
+  }
+  function normSourceItemSafe(x) { return FD.newSourceItem(x || {}); }
+  function normRslotEntry(raw, list) {
+    const out = { active: '1', u: 0, s1: null, s2: null, s3: null };
+    if (raw && typeof raw === 'object' && (raw.s1 || raw.s2 || raw.s3 || raw.active || raw.u)) {
+      out.active = (raw.active === '2' || raw.active === '3') ? raw.active : '1';
+      out.u = +raw.u || 0;
+      out.s1 = normRslotSnap(raw.s1); out.s2 = normRslotSnap(raw.s2); out.s3 = normRslotSnap(raw.s3);
+      return out;
+    }
+    /* 최초 마이그레이션: 지금 루틴을 1번 슬롯에 자동 저장 */
+    out.s1 = rslotSnap(list);
+    return out;
+  }
+  function normRoutineSlotsAll(outState, raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const res = {};
+    (outState.kids || []).forEach(k => {
+      RSLOT_SECS.forEach(sec => {
+        const key = k.id + '|' + sec;
+        res[key] = normRslotEntry(src[key], (k.plan && k.plan[sec]) || []);
+      });
+      FD.DAY_KEYS.forEach(d => {
+        const key = k.id + '|day:' + d;
+        res[key] = normRslotEntry(src[key], (k.plan && k.plan.days && k.plan.days[d]) || []);
+      });
+    });
+    return res;
+  }
+  function rslotEntry(kidId, sec, dayKey) {
+    if (!state.routineSlots) state.routineSlots = {};
+    const key = kidId + '|' + rslotSecKey(sec, dayKey);
+    if (!state.routineSlots[key]) {
+      const kid = kidById(kidId);
+      state.routineSlots[key] = normRslotEntry(null, routineListOf(kid, sec, dayKey) || []);
+    }
+    return state.routineSlots[key];
+  }
+  function rslotLabel(sec, dayKey) {
+    if (sec === 'morning') return '아침 루틴';
+    if (sec === 'evening') return '저녁 루틴';
+    if (sec === 'vacation') return '방학 루틴';
+    return FD.DAY_KO[dayKey] + '요일 루틴';
+  }
+  function rslotTimeLabel(ts) {
+    const d = new Date(ts || Date.now());
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  /* V1.5.16: 예전 V1.3 마이그레이션은 요일 루틴을 7일 칸에 같은 id 로 복제해 두었다.
+     한 요일 루틴에 days 를 설정/삭제할 때 다른 요일 칸의 같은 id 복제본을 정리하고 tombstone 을 남긴다. */
+  function dedupeDayCopies(kid, id, keepBucket, now) {
+    if (!kid || !kid.plan || !kid.plan.days) return;
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    const rev = (state.meta && +state.meta.updatedAt) || 0;
+    FD.DAY_KEYS.forEach(dk => {
+      if (dk === keepBucket) return;
+      const list = kid.plan.days[dk] || [];
+      if (!list.some(x => x.id === id)) return;
+      kid.plan.days[dk] = list.filter(x => x.id !== id);
+      state.tombstones['routine:day:' + dk + ':' + id] = Math.max(now, rev + 1);
+    });
+  }
+  function routineSlotBarHTML(kid, sec, dayKey) {
+    const en = rslotEntry(kid.id, sec, dayKey);
+    const saving = settingsUI.rSaveKey === (kid.id + '|' + rslotSecKey(sec, dayKey));
+    let h = '<span class="rslot' + (saving ? ' saving' : '') + '" data-rslot-bar="' + esc(kid.id + '|' + sec + '|' + (dayKey || '')) + '">' +
+      '<span class="rslot-lb">' + (saving ? '저장할 번호' : '루틴 저장') + '</span>';
+    [1, 2, 3].forEach(n => {
+      const sl = en['s' + n];
+      const act = String(n) === en.active;
+      h += '<button type="button" class="rslot-pill' + (sl ? ' has' : ' empty') + (act ? ' on' : '') + '" data-rslot="' + n + '" data-rslot-kid="' + esc(kid.id) + '" data-rslot-sec="' + esc(sec) + '" data-rslot-day="' + esc(dayKey || '') + '" aria-pressed="' + (act ? 'true' : 'false') + '" title="' + esc(sl ? (n + '번 · ' + sl.items.length + '개 · ' + rslotTimeLabel(sl.at) + ' 저장') : (n + '번 · 비어 있음')) + '" aria-label="' + esc(rslotLabel(sec, dayKey) + ' ' + n + '번 슬롯' + (sl ? '' : ' 비어 있음')) + '">' + n + '</button>';
+    });
+    h += '<button type="button" class="rslot-save' + (saving ? ' on' : '') + '" data-rslot-save="' + esc(kid.id + '|' + rslotSecKey(sec, dayKey)) + '" aria-pressed="' + (saving ? 'true' : 'false') + '">' + (saving ? '취소' : '현재 저장') + '</button></span>';
+    return h;
+  }
+  function saveRoutineSlot(kidId, sec, dayKey, n) {
+    const kid = kidById(kidId); const list = routineListOf(kid, sec, dayKey); if (!kid || !list) return;
+    const en = rslotEntry(kidId, sec, dayKey);
+    const key = 's' + n;
+    if (en[key] && !window.confirm(en[ 's' + n].items.length + '개가 저장된 ' + n + '번 슬롯을 지금 ' + list.length + '개 루틴으로 덮어쓸까요?')) return;
+    en[key] = rslotSnap(list);
+    en.active = String(n);
+    en.u = Date.now();
+    settingsUI.rSaveKey = '';
+    touch(); renderSettingsTab(true);
+    toast('💾 ' + rslotLabel(sec, dayKey) + ' ' + n + '번에 저장했어요 (' + list.length + '개)');
+  }
+  function applyRoutineSlot(kidId, sec, dayKey, n) {
+    const kid = kidById(kidId); const list = routineListOf(kid, sec, dayKey); if (!kid || !list) return;
+    const en = rslotEntry(kidId, sec, dayKey);
+    const snap = en['s' + n];
+    if (!snap) {
+      if (!window.confirm('현재 루틴을 ' + n + '번에 저장할까요? (' + list.length + '개)')) return;
+      saveRoutineSlot(kidId, sec, dayKey, n);
+      return;
+    }
+    const now = Date.now();
+    const next = snap.items.map(x => FD.newSourceItem(Object.assign({}, x, { u: now })));
+    list.length = 0;
+    next.forEach(x => list.push(x));
+    en.active = String(n);
+    en.u = now;
+    kid.u = now;
+    if (state.running[kid.id] && !next.some(x => x.id === state.running[kid.id].rid)) delete state.running[kid.id];
+    touch(); softRefresh(); renderSettingsTab(true);
+    toast('🗂️ ' + rslotLabel(sec, dayKey) + ' ' + n + '번 루틴을 적용했어요 (' + next.length + '개)');
+  }
+
   function normKid(k, i) {
     const color = KID_COLORS[k.color] ? k.color : KID_COLOR_KEYS[i % KID_COLOR_KEYS.length];
     return {
@@ -429,14 +558,16 @@
       else out.supplies[k.id] = blankSupplyRows();
       ensureCoreSupRows(out.supplies[k.id], k.id);
     });
-    // 👩 엄마 일정: 기존 저장분에 momItems가 없으면 기본 샘플로 안전 마이그레이션
-    out.momItems = Array.isArray(s.momItems) ? s.momItems.map(normMomItem) : d.momItems.map(normMomItem);
+    // 👩 엄마 일정: V1.5.16 (sw v37) 기본은 '일정 없음' — 저장분에 momItems 가 없으면 빈 목록으로 시작
+    out.momItems = Array.isArray(s.momItems) ? s.momItems.map(normMomItem) : [];
     // ---- V1.4 (schemaVersion 2): 모드 · 체크 · 병합용 메타 ----
     out.settings.scheduleMode = FD.MODES.indexOf(out.settings.scheduleMode) >= 0 ? out.settings.scheduleMode : 'auto';
     delete out.settings.pin;   // PIN 은 기기별 localStorage(fd_pin_v1)에만 보관 — 동기화·백업에 실리지 않음
     out.supChecks = (s.supChecks && typeof s.supChecks === 'object') ? s.supChecks : {};
     out.supUnchecks = (s.supUnchecks && typeof s.supUnchecks === 'object') ? s.supUnchecks : {};
     out.tombstones = (s.tombstones && typeof s.tombstones === 'object') ? s.tombstones : {};
+    // 삭제(tombstone)된 엄마 일정은 로드 때도 걸러 내 새로고침 뒤 되살아나지 않게 한다
+    out.momItems = out.momItems.filter(it => !(+out.tombstones['mom:' + it.id] > (+it.u || 0)));
     out.notified = (s.notified && typeof s.notified === 'object') ? s.notified : {};
     out.settingsU = (s.settingsU && typeof s.settingsU === 'object') ? s.settingsU : {};
     out.schemaVersion = 2;
@@ -445,6 +576,8 @@
     out.settings.scheduleMode = FD.MODES.indexOf(out.settings.scheduleMode) >= 0 ? out.settings.scheduleMode : 'auto';
     const tk0 = todayKey();
     out.kids.forEach(k => FD.rebuildKid(k, tk0, out.settings.scheduleMode, out.family));
+    // V1.5.16 (sw v37): 루틴 저장 슬롯 [1][2][3] — 기존 루틴은 각 블록 1번 슬롯으로 자동 마이그레이션
+    out.routineSlots = normRoutineSlotsAll(out, s.routineSlots);
     // 알림 중복 방지 기록은 최근 4일만 유지
     const keepFrom = todayKey(new Date(Date.now() - 4 * 86400000));
     Object.keys(out.notified).forEach(k => { if (String(k).slice(0, 10) < keepFrom) delete out.notified[k]; });
@@ -2248,10 +2381,18 @@
     if (momListOpen) renderMomChecklistModal();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
   }
+  /* 엄마 일정 삭제 — V1.5.16 (sw v37): tombstone('mom:<id>') 을 남긴다.
+     tombstone 이 없으면 다른 기기(폰·아이패드)의 옛 사본과 Firebase LWW 병합 때 되살아났어요. */
+  function tombstoneMomItem(id, u) {
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    const prevRev = (state.meta && +state.meta.updatedAt) || 0;
+    state.tombstones['mom:' + id] = Math.max(Date.now(), prevRev + 1, (+u || 0) + 1);
+  }
   function deleteMomItem(id) {
     const it = state.momItems.find(x => x.id === id); if (!it) return;
     if (!window.confirm('"' + it.title + '" 일정을 삭제할까요?')) return;
     state.momItems = state.momItems.filter(x => x.id !== id);
+    tombstoneMomItem(id, it.u);
     touch();
     renderMomPanel(); renderFamilyBar();
     if (momListOpen) renderMomChecklistModal();
@@ -2357,6 +2498,7 @@
           (it.date ? ' · <span class="mom-date-badge">' + esc(momDateLabel(it)) + ' 1회</span>' : (it.repeatDays !== 'all' ? ' · ' + esc(momRepeatLabel(it.repeatDays)) : ' · 매일')) + '</span></span>' +
       '<button type="button" class="ml-done' + (done ? ' on' : '') + '" data-mom-done="' + esc(it.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc(it.title) + (done ? ' 완료 취소' : ' 완료') + '">' + (done ? '✓ 완료' : '완료') + '</button>' +
       '<button type="button" class="ml-edit" data-mom-edit="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 13) + '</button>' +
+      '<button type="button" class="ml-del" data-mom-del="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 삭제" title="삭제">✕</button>' +
       '</li>';
   }
   function renderMomChecklistModal() {
@@ -2525,6 +2667,36 @@
       if (lines.length) sups.push('<div class="fcal-sup" data-fcal-supcat="' + pair[0] + '"><div class="fcal-sup-head"><i class="fcal-row-dot" style="background:' + FCAL_CAT_BY_KEY[pair[0]].color + '"></i>' + esc(kd.kid.name) + ' · ' + FCAL_WD_KO[info.dow] + '요일 복장·준비물</div>' + lines.join('') + '</div>');
     });
     if (sups.length) h += '<div class="fcal-sups">' + sups.join('') + '</div>';
+    /* V1.5.16 (sw v37): 아이별 미션 — 이 날짜의 요일별 반복 + 그 날짜만(일별) 일정을 합쳐서 보여주고, 엄마 모드에서 추가·편집·삭제 */
+    [['k1', 0], ['k2', 1]].forEach(pair => {
+      if (!fcalFilter[pair[0]]) return;
+      const kd = info.kids[pair[1]]; if (!kd) return;
+      const kid = kd.kid;
+      const syn = FD.synthesize(kid, dk, state.settings.scheduleMode, state.family);
+      const items = (syn.items || []).slice().sort((a, b) => toMin(a.time) - toMin(b.time));
+      h += '<div class="fcal-km" data-fcal-km="' + esc(kid.id) + '">' +
+        '<div class="fcal-km-head"><i class="fcal-row-dot" style="background:' + FCAL_CAT_BY_KEY[pair[0]].color + '"></i>' +
+          '<span class="fcal-km-title">' + esc(kid.name) + ' · ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + FCAL_WD_KO[d.getDay()] + '요일 미션</span>' +
+          '<span class="fcal-km-n">' + items.length + '개</span>' +
+          (isMomMode() ? '<button type="button" class="fcal-km-add" data-km-add="' + esc(kid.id) + '">' + FD.icon('plus', 12) + ' 미션 추가</button>' : '') +
+        '</div>';
+      if (items.length) {
+        h += '<ul class="fcal-km-list">' + items.map(it => {
+          const isT = it.source === 'temp';
+          const badge = isT ? (String(it.date || dk).slice(5).replace('-', '/') + ' · 이 날짜만') : (it.days ? FD.daysLabel(it.days) : '매일');
+          const bcls = isT ? 'date' : (it.days ? 'days' : 'daily');
+          return '<li class="fcal-km-row' + (it.done ? ' done' : '') + '" data-km-id="' + esc(it.id) + '">' +
+            '<span class="fcal-km-time">' + esc(it.time) + '</span>' +
+            '<span class="fcal-km-main"><b class="fcal-km-name">' + esc(it.title) + '</b><span class="km-badge ' + bcls + '">' + esc(badge) + '</span></span>' +
+            (isMomMode() ? '<button type="button" class="km-btn" data-km-edit="' + esc(kid.id + '|' + it.id) + '" aria-label="' + esc(it.title) + ' 편집" title="편집">' + FD.icon('pencil', 12) + '</button>' +
+              '<button type="button" class="km-btn del" data-km-del="' + esc(kid.id + '|' + it.id) + '" aria-label="' + esc(it.title) + ' 삭제" title="삭제">✕</button>' : '') +
+            '</li>';
+        }).join('') + '</ul>';
+      } else {
+        h += '<p class="fcal-km-empty">이 날은 미션이 없어요.</p>';
+      }
+      h += '</div>';
+    });
     if (isMomMode()) h += '<button type="button" class="fcal-addbtn" data-fcal-add="' + esc(dk) + '">' + FD.icon('plus', 14) + ' 이날 엄마 일정 추가</button>';
     panel.innerHTML = h;
   }
@@ -2873,6 +3045,202 @@
     if (fcalOpen) renderFamilyCalendar();
     if (settingsUI.open && settingsUI.tab === 'mom') renderSettingsTab(true);
     toast(wasEdit ? '✏️ 엄마 일정을 고쳤어요' : (date ? '＋ ' + momDateLabel({ date: date }) + ' 1회 엄마 일정을 추가했어요' : '＋ 엄마 일정을 추가했어요'));
+  }
+
+  /* ---------------- V1.5.16 (sw v37): 아이 미션 추가/편집 모달 (요일별 반복 ↔ 이 날짜만) ----------------
+     - 캘린더 날짜 상세 → [미션 추가] / 편집 / 삭제에서 사용
+     - 반복 모드: days([월~일]) → kid.plan.days[첫 요일]에 저장 · 날짜 모드: kid.tempItems에 저장 */
+  function findKidMission(kid, id) {
+    if (!kid) return null;
+    const tp = (kid.tempItems || []).find(x => x.id === id);
+    if (tp) return { kind: 'temp', id: id, item: tp };
+    const pl = kid.plan || {};
+    const secs = ['morning', 'evening', 'vacation'];
+    for (let i = 0; i < secs.length; i++) {
+      const s = secs[i]; const it = (pl[s] || []).find(x => x.id === id);
+      if (it) return { kind: 'repeat', id: id, sec: s, bucket: '', item: it };
+    }
+    for (let i = 0; i < FD.DAY_KEYS.length; i++) {
+      const dk = FD.DAY_KEYS[i]; const it = ((pl.days && pl.days[dk]) || []).find(x => x.id === id);
+      if (it) return { kind: 'repeat', id: id, sec: 'day', bucket: dk, item: it };
+    }
+    return null;
+  }
+  function deleteKidMission(kid, found) {
+    if (!kid || !found) return false;
+    const it = found.item; const title = it.title || '미션';
+    const msg = found.kind === 'temp'
+      ? '“' + title + '” 미션을 삭제할까요? (이 날짜 하루 일정)'
+      : '“' + title + '” 미션을 삭제할까요?' + (it.days ? ' (' + FD.daysLabel(it.days) + ' 반복 미션 — 그 요일들에서 모두 사라져요)' : ' (매일 반복 미션)');
+    if (!window.confirm(msg)) return false;
+    const now = Date.now();
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    if (found.kind === 'temp') {
+      kid.tempItems = (kid.tempItems || []).filter(x => x.id !== found.id);
+      state.tombstones['temp:' + found.id] = Math.max(now, (state.meta && +state.meta.updatedAt || 0) + 1, (+it.u || 0) + 1);
+    } else if (found.sec === 'day') {
+      kid.plan.days[found.bucket] = (kid.plan.days[found.bucket] || []).filter(x => x.id !== found.id);
+      state.tombstones['routine:day:' + found.bucket + ':' + found.id] = Math.max(now, (state.meta && +state.meta.updatedAt || 0) + 1, (+it.u || 0) + 1);
+      dedupeDayCopies(kid, found.id, found.bucket, now);
+    } else {
+      kid.plan[found.sec] = (kid.plan[found.sec] || []).filter(x => x.id !== found.id);
+      state.tombstones['routine:' + found.sec + ':-:' + found.id] = Math.max(now, (state.meta && +state.meta.updatedAt || 0) + 1, (+it.u || 0) + 1);
+    }
+    if (state.running[kid.id] && state.running[kid.id].rid === found.id) delete state.running[kid.id];
+    kid.u = now;
+    touch(); softRefresh();
+    if (fcalOpen) renderFamilyCalendar();
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+    toast('미션을 삭제했어요');
+    return true;
+  }
+  const kmEdit = { kidId: null, kind: null, id: null, mode: 'date', date: '', days: FD.DAY_KEYS.slice() };
+  function kmWeekdayOf(dateStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+    if (!m) return FD.dayKeyOfDate(new Date());
+    return FD.dayKeyOfDate(new Date(+m[1], +m[2] - 1, +m[3]));
+  }
+  function openKidMissionModal(kidId, presetDate, editId) {
+    if (!isMomMode()) return;
+    const kid = kidById(kidId); if (!kid) return;
+    const date0 = /^\d{4}-\d{2}-\d{2}$/.test(String(presetDate || '')) ? presetDate : (fcalSel || todayKey());
+    kmEdit.kidId = kidId; kmEdit.kind = null; kmEdit.id = null; kmEdit.mode = 'date'; kmEdit.date = date0; kmEdit.days = [kmWeekdayOf(date0)];
+    if (editId) {
+      const f = findKidMission(kid, editId);
+      if (f) {
+        kmEdit.kind = f.kind; kmEdit.id = editId;
+        if (f.kind === 'temp') { kmEdit.mode = 'date'; kmEdit.date = f.item.date || date0; }
+        else {
+          kmEdit.mode = 'repeat';
+          kmEdit.days = FD.normDays(f.item.days) || (f.sec === 'day' && f.bucket ? [f.bucket] : FD.DAY_KEYS.slice());
+          kmEdit.sec = f.sec; kmEdit.bucket = f.bucket;
+        }
+      }
+    }
+    renderKidMissionModal();
+    const m = $('#kidMissionModal'); if (m) m.hidden = false;
+  }
+  function closeKidMissionModal() {
+    const m = $('#kidMissionModal'); if (m) m.hidden = true;
+    kmEdit.kidId = null; kmEdit.id = null; kmEdit.kind = null;
+  }
+  function renderKidMissionModal() {
+    const body = $('#kidMissionBody'); if (!body) return;
+    const kid = kidById(kmEdit.kidId); if (!kid) return;
+    const f = (kmEdit.id) ? findKidMission(kid, kmEdit.id) : null;
+    const src = f ? f.item : { time: '09:00', title: '', min: 10, category: '생활', note: '' };
+    const title = $('#kidMissionTitle');
+    if (title) title.innerHTML = FD.icon('star', 18) + ' ' + esc(kid.name) + (kmEdit.id ? ' 미션 편집' : ' 미션 추가');
+    const isDate = kmEdit.mode === 'date';
+    const days = FD.normDays(kmEdit.days) || [];
+    const all = days.length === 7;
+    const wkd = days.join(',') === 'mon,tue,wed,thu,fri';
+    const wke = days.join(',') === 'sat,sun';
+    const dayPills = FD.DAY_KEYS.map(d => '<button type="button" class="rp-pill' + (days.indexOf(d) >= 0 ? ' on' : '') + '" data-km-day="' + d + '" aria-pressed="' + (days.indexOf(d) >= 0 ? 'true' : 'false') + '">' + FD.DAY_KO[d] + '</button>').join('');
+    body.innerHTML =
+      '<div class="chip-row km-modes" role="tablist" aria-label="반복 방식">' +
+        '<button type="button" class="kchip' + (isDate ? ' on' : '') + '" data-km-mode="date" role="tab" aria-selected="' + (isDate ? 'true' : 'false') + '">이 날짜만</button>' +
+        '<button type="button" class="kchip' + (!isDate ? ' on' : '') + '" data-km-mode="repeat" role="tab" aria-selected="' + (!isDate ? 'true' : 'false') + '">요일별 반복</button>' +
+      '</div>' +
+      '<div class="grid2">' +
+        '<label class="fld"><span>시간</span><input type="time" data-kmf="time" value="' + esc(normTime(src.time)) + '"></label>' +
+        '<label class="fld"><span>제목</span><input type="text" maxlength="30" data-kmf="title" value="' + esc(src.title || '') + '" placeholder="예: 수영 · 피아노"></label>' +
+        '<label class="fld"><span>분</span><input type="number" min="1" max="240" data-kmf="min" value="' + (+src.min || 10) + '"></label>' +
+        '<label class="fld"><span>분류</span><select data-kmf="category">' + FD.CATS.map(c => '<option value="' + c + '"' + (c === (src.category || '생활') ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
+      '</div>' +
+      '<label class="fld"><span>메모 (선택)</span><input type="text" maxlength="80" data-kmf="note" value="' + esc(src.note || '') + '" placeholder="예: 물놀이 가방"></label>' +
+      '<div class="km-mode-box km-date' + (isDate ? ' on' : '') + '" data-km-datebox>' +
+        '<label class="fld"><span>날짜 <small>이 날짜 하루만 보여요</small></span><input type="date" data-kmf="date" value="' + esc(kmEdit.date || '') + '" aria-label="미션 날짜"></label>' +
+      '</div>' +
+      '<div class="km-mode-box km-repeat' + (!isDate ? ' on' : '') + '" data-km-repbox>' +
+        '<div class="rp-line"><span class="rp-quick">' +
+          '<button type="button" class="rp-q' + (all ? ' on' : '') + '" data-km-quick="all">매일</button>' +
+          '<button type="button" class="rp-q' + (wkd ? ' on' : '') + '" data-km-quick="weekday">평일</button>' +
+          '<button type="button" class="rp-q' + (wke ? ' on' : '') + '" data-km-quick="weekend">주말</button>' +
+        '</span><span class="rp-days">' + dayPills + '</span><span class="rp-badge" data-km-daysbadge>' + esc(days.length ? FD.daysLabel(days) : '요일 선택') + '</span></div>' +
+      '</div>' +
+      '<div class="panel-foot">' +
+        (kmEdit.id ? '<button type="button" class="btn btn-sm btn-danger-soft" data-km-del-edit>삭제</button><span class="grow"></span>' : '') +
+        '<button type="button" class="btn btn-soft" data-km-cancel>취소</button>' +
+        '<button type="button" class="btn btn-primary" data-km-save>저장</button>' +
+      '</div>';
+  }
+  function syncKmUI() {
+    const body = $('#kidMissionBody'); if (!body) return;
+    const isDate = kmEdit.mode === 'date';
+    $$('[data-km-mode]', body).forEach(b => { const on = (b.dataset.kmMode === 'date') === isDate; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    const db = body.querySelector('[data-km-datebox]'); if (db) db.classList.toggle('on', isDate);
+    const rb = body.querySelector('[data-km-repbox]'); if (rb) rb.classList.toggle('on', !isDate);
+    const days = FD.normDays(kmEdit.days) || [];
+    const all = days.length === 7;
+    $$('[data-km-day]', body).forEach(b => { const on = days.indexOf(b.dataset.kmDay) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    $$('[data-km-quick]', body).forEach(b => { const q = b.dataset.kmQuick; const on = q === 'all' ? all : (q === 'weekday' ? days.join(',') === 'mon,tue,wed,thu,fri' : days.join(',') === 'sat,sun'); b.classList.toggle('on', on); });
+    const bd = body.querySelector('[data-km-daysbadge]'); if (bd) bd.textContent = days.length ? FD.daysLabel(days) : '요일 선택';
+  }
+  function saveKidMission() {
+    const body = $('#kidMissionBody'); if (!body) return;
+    const kid = kidById(kmEdit.kidId); if (!kid) return;
+    const q = (k) => body.querySelector('[data-kmf="' + k + '"]');
+    const time = normTime(q('time') ? q('time').value : '09:00');
+    const title = String((q('title') && q('title').value) || '').trim().slice(0, 30);
+    if (!title) { toast('제목을 적어 주세요 (예: 수영)'); if (q('title')) q('title').focus(); return; }
+    const min = Math.max(1, Math.min(600, parseInt((q('min') && q('min').value) || '10', 10) || 10));
+    const category = FD.CATS.indexOf(q('category').value) >= 0 ? q('category').value : '생활';
+    const note = String((q('note') && q('note').value) || '').trim().slice(0, 80);
+    const now = Date.now();
+    if (kmEdit.mode === 'date') {
+      const dv = q('date') ? String(q('date').value || '').slice(0, 10) : '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dv)) { toast('날짜를 골라 주세요'); return; }
+      if (kmEdit.kind === 'temp' && kmEdit.id) {
+        const it = (kid.tempItems || []).find(x => x.id === kmEdit.id);
+        if (it) Object.assign(it, { date: dv, time: time, title: title, min: min, category: category, note: note, u: now });
+      } else if (kmEdit.kind === 'repeat' && kmEdit.id) {
+        /* 반복 미션을 이 날짜만으로 바꿈 → 반복 목록에서 빼고 이 날짜 일정으로 이동 */
+        const f = findKidMission(kid, kmEdit.id);
+        if (f && f.kind === 'repeat') {
+          if (!state.tombstones) state.tombstones = {};
+          if (f.sec === 'day') { kid.plan.days[f.bucket] = (kid.plan.days[f.bucket] || []).filter(x => x.id !== f.id); state.tombstones['routine:day:' + f.bucket + ':' + f.id] = now; }
+          else { kid.plan[f.sec] = (kid.plan[f.sec] || []).filter(x => x.id !== f.id); state.tombstones['routine:' + f.sec + ':-:' + f.id] = now; }
+        }
+        kid.tempItems = kid.tempItems || [];
+        kid.tempItems.push({ id: uid('t'), date: dv, time: time, title: title, min: min, category: category, linkedSupplyId: '', note: note, u: now });
+      } else {
+        kid.tempItems = kid.tempItems || [];
+        const nt = { id: uid('t'), date: dv, time: time, title: title, min: min, category: category, linkedSupplyId: '', note: note, u: now };
+        if (kid.tempItems.some(x => x.date === dv && x.time === nt.time && x.title === nt.title)) { toast('같은 날짜·시간에 같은 미션이 이미 있어요'); return; }
+        kid.tempItems.push(nt);
+      }
+      kid.u = now;
+    } else {
+      const days = FD.normDays(kmEdit.days);
+      if (!days || !days.length) { toast('요일을 하나 이상 골라 주세요'); return; }
+      if (kmEdit.kind === 'repeat' && kmEdit.id) {
+        const f = findKidMission(kid, kmEdit.id);
+        if (f && f.kind === 'repeat') {
+          Object.assign(f.item, { time: time, title: title, min: min, category: category, note: note, u: now });
+          FD.setItemDays(f.item, days);
+          if (f.sec === 'day' && f.bucket) dedupeDayCopies(kid, f.id, f.bucket, now);
+        }
+      } else {
+        if (kmEdit.kind === 'temp' && kmEdit.id) {
+          if (!state.tombstones) state.tombstones = {};
+          kid.tempItems = (kid.tempItems || []).filter(x => x.id !== kmEdit.id);
+          state.tombstones['temp:' + kmEdit.id] = now;
+        }
+        const bucket = days[0];
+        const nt = FD.newSourceItem({ id: uid('r'), time: time, title: title, min: min, category: category, note: note, u: now, days: days });
+        const list = kid.plan.days[bucket];
+        if (list.some(x => x.title === nt.title && x.time === nt.time)) { toast('같은 시간에 같은 미션이 이미 있어요'); return; }
+        list.push(nt);
+      }
+      kid.u = now;
+    }
+    closeKidMissionModal();
+    const wasKEdit = !!kmEdit.kind; const kMode = kmEdit.mode; const kDate = kmEdit.date;
+    touch(); softRefresh();
+    if (fcalOpen) renderFamilyCalendar();
+    if (settingsUI.open && settingsUI.tab === 'kids') renderSettingsTab(true);
+    toast(wasKEdit ? '✏️ 미션을 고쳤어요' : (kMode === 'date' ? '＋ ' + String(kDate || '이 날짜').slice(5).replace('-', '/') + ' 이 날짜만 미션을 추가했어요' : '＋ 미션을 추가했어요'));
   }
 
   /* ---------------- .ics 캘린더 내보내기 (RFC 5545 · Asia/Seoul · VALARM) ---------------- */
@@ -3566,7 +3934,8 @@
       '</div>' +
       '<p class="mission-full" id="missionFullTitle">' + esc(r.title) + '</p>' +
       (r.note ? '<div class="mission-note"><span class="mission-note-lb">' + FD.icon('note', 14) + ' 메모</span><p id="missionNote">' + esc(r.note) + '</p></div>' : '') +
-      '<p class="mission-sub">' + (mins ? mins + '분 · ' : '') + esc(cat) + ' · ' + esc(r.sourceLabel || '오늘의 루틴') + (r.adjusted ? ' · 오늘 예외 적용' : '') + '</p>' +
+      '<p class="mission-sub">' + (mins ? mins + '분 · ' : '') + esc(cat) + ' · ' + esc(r.sourceLabel || '오늘의 루틴') + (r.adjusted ? ' · 오늘 예외 적용' : '') +
+        (r.source === 'temp' ? ' · ' + esc(String(r.date || r.dateKey || '').slice(5).replace('-', '/')) + ' 이 날짜만' : (r.days ? ' · ' + esc(FD.daysLabel(r.days)) + ' 반복' : '')) + '</p>' +
       '<div class="mission-btns">' +
         mBtns +
         '<button type="button" class="btn mission-btn mission-close-btn" data-mission-close>닫기</button>' +
@@ -3585,7 +3954,7 @@
   }
 
   /* ---------------- settings ---------------- */
-  const settingsUI = { open: false, tab: 'kids', kidId: null, dayKey: FD.dayKeyOfDate(new Date()), tempDate: FD.todayKey(new Date()) };
+  const settingsUI = { open: false, tab: 'kids', kidId: null, dayKey: FD.dayKeyOfDate(new Date()), tempDate: FD.todayKey(new Date()), rSaveKey: '' };
   const pinUI = { unlocked: false, entry: '', help: false, newPin: false };
   const lockUI = { newRoom: '' };
   let pinRec = null;
@@ -3722,19 +4091,49 @@
     return h;
   }
 
+  /* V1.5.16 (sw v37): 미션(루틴) 요일별 반복 — 항목 days 배열([월~일]) 편집 · 배지
+     - sec 'day'(요일 루틴): days 가 없으면 그 요일칸(bucket) 하루만 = 기존 그대로 · days 가 있으면 그 요일들에 표시
+     - sec morning/evening/vacation: days 가 없으면 매일(기존 그대로) */
+  function routineEffectiveDays(it, sec, bucket) {
+    const dd = FD.normDays(it && it.days);
+    if (dd) return dd;
+    if (sec === 'day') return bucket ? [bucket] : FD.DAY_KEYS.slice();
+    return FD.DAY_KEYS.slice();
+  }
+  function routineDaysBadge(it, sec, bucket) {
+    const dd = FD.normDays(it && it.days);
+    if (dd) return FD.daysLabel(dd);
+    if (sec === 'day' && bucket) return FD.DAY_KO[bucket];
+    return '매일';
+  }
+  function routineDaysLineHTML(kid, it, sec, dayKey) {
+    const eff = routineEffectiveDays(it, sec, dayKey);
+    const all = eff.length === 7;
+    const wkd = eff.join(',') === 'mon,tue,wed,thu,fri';
+    const wke = eff.join(',') === 'sat,sun';
+    const base = ' data-rp-kid="' + esc(kid.id) + '" data-rp-sec="' + esc(sec) + '" data-rp-bucket="' + esc(dayKey || '') + '" data-rp-id="' + esc(it.id) + '"';
+    const q = (k, label, on) => '<button type="button" class="rp-q' + (on ? ' on' : '') + '" data-rp-quick="' + k + '"' + base + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + label + '</button>';
+    const pills = FD.DAY_KEYS.map(d => '<button type="button" class="rp-pill' + (eff.indexOf(d) >= 0 ? ' on' : '') + '" data-rp-day="' + d + '"' + base + ' aria-pressed="' + (eff.indexOf(d) >= 0 ? 'true' : 'false') + '" aria-label="' + FD.DAY_KO[d] + '요일">' + FD.DAY_KO[d] + '</button>').join('');
+    return '<div class="rp-line" data-rp-row="' + esc(it.id) + '">' +
+      '<span class="rp-quick">' + q('all', '매일', all) + q('weekday', '평일', wkd) + q('weekend', '주말', wke) + '</span>' +
+      '<span class="rp-days">' + pills + '</span>' +
+      '<span class="rp-badge" data-rp-badge>' + esc(routineDaysBadge(it, sec, dayKey)) + '</span>' +
+      '</div>';
+  }
   function planItemRowHTML(kid, it, sec, dayKey) {
     const dayAttr = dayKey ? ' data-day="' + esc(dayKey) + '"' : '';
     const cat = it.category || FD.inferCategory(it.title);
     const rows = state.supplies[kid.id] || [];
-    const ids = ' data-kid="' + esc(kid.id) + '" data-sec="' + sec + '" data-pid="' + esc(it.id) + '"' + dayAttr;
-    return '<div class="ed-row plan-ed" data-pid="' + esc(it.id) + '" data-sec="' + sec + '"' + dayAttr + ' data-kid="' + esc(kid.id) + '">' +
+    const ids = ' data-kid="' + esc(kid.id) + '" data-sec="' + esc(sec) + '" data-pid="' + esc(it.id) + '"' + dayAttr;
+    return '<div class="rp-wrap" data-rpwrap="' + esc(it.id) + '">' +
+      '<div class="ed-row plan-ed" data-pid="' + esc(it.id) + '" data-sec="' + esc(sec) + '"' + dayAttr + ' data-kid="' + esc(kid.id) + '">' +
       '<input type="time" value="' + esc(it.time) + '" data-pi="time"' + ids + ' aria-label="시간">' +
       '<input type="text" maxlength="24" value="' + esc(it.title) + '" data-pi="title"' + ids + ' placeholder="루틴 이름" aria-label="루틴 이름">' +
       '<label class="ed-min"><input type="number" min="1" max="240" value="' + (+it.min || 10) + '" data-pi="min"' + ids + ' aria-label="분">분</label>' +
       '<select data-pi="category"' + ids + ' aria-label="분류">' + FD.CATS.map(c => '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>' +
       '<select class="pi-link" data-pi="linkedSupplyId"' + ids + ' aria-label="준비물 연결"><option value="">연결 없음</option>' + rows.map(r => '<option value="' + esc(r.id) + '"' + (r.id === it.linkedSupplyId ? ' selected' : '') + '>🎒 ' + esc(r.label) + '</option>').join('') + '</select>' +
       '<button type="button" class="ed-del" data-del-routine="' + esc(it.id) + '" data-kid="' + esc(kid.id) + '" data-sec="' + sec + '"' + dayAttr + ' aria-label="루틴 삭제">✕</button>' +
-      '</div>';
+      '</div>' + routineDaysLineHTML(kid, it, sec, dayKey) + '</div>';
   }
   function exRowHTML(kid, it, dayKey) {
     const ex = (kid.plan.exceptions[dayKey] || {})[it.id] || {};
@@ -3806,8 +4205,27 @@
     const ex = (kid.plan && kid.plan.exceptions && kid.plan.exceptions[dayKey]) ? kid.plan.exceptions[dayKey][exId] : null;
     return !!(ex && !ex.cleared && ex.skip);
   }
+  function findExSource(kid, exId) {
+    const pl = kid && kid.plan; if (!pl) return null;
+    const all = (pl.morning || []).concat(pl.evening || []);
+    return all.find(x => x.id === exId) || null;
+  }
   function toggleExDay(kidId, exId, dayKey) {
     const kid = kidById(kidId); if (!kid || !kid.plan) return;
+    /* V1.5.16 (sw v37): days 요일 배열이 있는 미션은 요일 알약도 days 를 토글해 메인 행 알약과 같은 값을 유지 */
+    const src = findExSource(kid, exId);
+    const dd = FD.normDays(src && src.days);
+    if (src && dd) {
+      const has = dd.indexOf(dayKey) >= 0;
+      if (has && dd.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+      const next = has ? dd.filter(x => x !== dayKey) : dd.concat([dayKey]);
+      FD.setItemDays(src, next);
+      src.u = Date.now(); kid.u = src.u;
+      if (state.running[kid.id] && state.running[kid.id].rid === exId) delete state.running[kid.id];
+      touch(); softRefresh(); renderSettingsTab(true);
+      toast(FD.DAY_KO[dayKey] + '요일 · ' + (has ? '공통 루틴을 제외했어요' : '공통 루틴을 다시 적용해요'));
+      return;
+    }
     kid.plan.exceptions[dayKey] = kid.plan.exceptions[dayKey] || {};
     const prev = kid.plan.exceptions[dayKey][exId] || {};
     const wasSkipped = !!(prev.skip && !prev.cleared);
@@ -3827,7 +4245,7 @@
   }
   function exCardHTML(kid, it, sec) {
     const pills = FD.DAY_KEYS.map(d => {
-      const off = exSkipped(kid, it.id, d);
+      const off = exSkipped(kid, it.id, d) || !FD.itemOnWeekday(it, d);
       return '<button type="button" class="ex-pill' + (off ? ' off' : ' on') + '" data-exday="' + d + '" data-ex-toggle="' + esc(it.id) + '" data-kid="' + esc(kid.id) + '" aria-pressed="' + (off ? 'false' : 'true') + '" aria-label="' + FD.DAY_KO[d] + '요일 ' + esc(it.title) + (off ? ' 제외됨' : ' 적용') + '" title="' + FD.DAY_KO[d] + '요일 · 누르면 적용/제외">' + FD.DAY_KO[d] + '</button>';
     }).join('');
     const exd = settingsUI.exDay || settingsUI.dayKey || FD.dayKeyOfDate(new Date());
@@ -3916,7 +4334,7 @@
     // ① 아침 루틴 · ② 저녁 루틴 (매일 공통)
     ['morning', 'evening'].forEach(sec => {
       const list = plan[sec] || [];
-      h += '<div class="panel" data-sec-panel="' + sec + '"><h3>' + (sec === 'morning' ? '① 아침 루틴' : '② 저녁 루틴') + ' <small>매일 공통 · ' + list.length + '개</small></h3>' +
+      h += '<div class="panel" data-sec-panel="' + sec + '"><h3><span class="h3-t">' + (sec === 'morning' ? '① 아침 루틴' : '② 저녁 루틴') + ' <small>매일 공통 · ' + list.length + '개</small></span>' + routineSlotBarHTML(kid, sec, '') + '</h3>' +
         '<div class="ed-list">' + list.map(it => planItemRowHTML(kid, it, sec, '')).join('') + '</div>' +
         '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="' + sec + '">' + FD.icon('plus', 13) + ' ' + (sec === 'morning' ? '아침' : '저녁') + ' 루틴 추가</button></div></div>';
     });
@@ -3925,7 +4343,7 @@
     const dk = settingsUI.dayKey || FD.dayKeyOfDate(new Date());
     const dayList = plan.days[dk] || [];
     const dayChips = FD.DAY_KEYS.map(d => '<button type="button" class="kchip mday' + (d === dk ? ' on' : '') + '" data-set-day="' + d + '">' + FD.DAY_KO[d] + '</button>').join('');
-    h += '<div class="panel" data-sec-panel="day"><h3>③ 요일 루틴 <small>' + FD.DAY_KO[dk] + '요일 · ' + dayList.length + '개</small></h3>' +
+    h += '<div class="panel" data-sec-panel="day"><h3><span class="h3-t">③ 요일 루틴 <small>' + FD.DAY_KO[dk] + '요일 · ' + dayList.length + '개</small></span>' + routineSlotBarHTML(kid, 'day', dk) + '</h3>' +
       '<div class="chip-row day-chips">' + dayChips + '</div>' +
       '<div class="ed-list">' + dayList.map(it => planItemRowHTML(kid, it, 'day', dk)).join('') + '</div>' +
       '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="day" data-day="' + dk + '">' + FD.icon('plus', 13) + ' ' + FD.DAY_KO[dk] + '요일 루틴 추가</button></div></div>';
@@ -3939,18 +4357,18 @@
 
     // ④ 방학 루틴
     const vac = plan.vacation || [];
-    h += '<div class="panel" data-sec-panel="vacation"><h3>④ 방학 루틴 <small>방학 모드에서 사용 · ' + vac.length + '개</small></h3>' +
+    h += '<div class="panel" data-sec-panel="vacation"><h3><span class="h3-t">④ 방학 루틴 <small>방학 모드에서 사용 · ' + vac.length + '개</small></span>' + routineSlotBarHTML(kid, 'vacation', '') + '</h3>' +
       '<div class="ed-list">' + vac.map(it => planItemRowHTML(kid, it, 'vacation', '')).join('') + '</div>' +
       '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="vacation">' + FD.icon('plus', 13) + ' 방학 루틴 추가</button></div></div>';
 
-    // ⑤ 특정 날짜 임시 일정
+    // ⑤ 특정 날짜 일별 일정 (이 날짜만)
     const td = settingsUI.tempDate || todayKey();
     const temps = (kid.tempItems || []).filter(t => t.date === td);
-    h += '<div class="panel" data-sec-panel="temp"><h3>⑤ 특정 날짜 임시 일정 <small>' + esc(td) + ' · ' + temps.length + '개</small></h3>' +
+    h += '<div class="panel" data-sec-panel="temp"><h3>⑤ 이 날짜만 일정 <small>특정 날짜 하루만 · ' + esc(td) + ' · ' + temps.length + '개</small></h3>' +
       '<div class="row"><label class="fld inline"><span>날짜</span><input type="date" value="' + esc(td) + '" data-temp-date aria-label="임시 일정 날짜"></label></div>' +
       '<div class="ed-list">' + temps.map(it => tempRowHTML(kid, it)).join('') + '</div>' +
-      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="temp" data-date="' + esc(td) + '">' + FD.icon('plus', 13) + ' ' + esc(td.slice(5)) + ' 임시 일정 추가</button></div>' +
-      '<p class="note">그 날짜 하루에만 아침·요일·저녁 루틴 사이에 시간순으로 함께 보여요.</p></div>';
+      '<div><button type="button" class="btn btn-soft btn-sm" data-add-routine="temp" data-date="' + esc(td) + '">' + FD.icon('plus', 13) + ' ' + esc(td.slice(5)) + ' 이 날짜만 일정 추가</button></div>' +
+      '<p class="note">그 날짜 하루에만 요일별 반복 미션과 함께 시간순으로 보여요.</p></div>';
 
     h += '<div class="panel"><h3>' + FD.icon('bus', 18) + ' 오늘 일정 · 동선 <small>' + kid.schedule.length + '개</small></h3><div class="ed-list">' +
       kid.schedule.map(x => '<div class="ed-row" data-sid="' + esc(x.id) + '">' +
@@ -4233,7 +4651,7 @@
 
   /* V2 백업/공유 코드 (v:2) — 루틴 3분류·예외·임시·완료기록·7일 준비물 포함.
      V1.3 공유 코드/JSON(v:1)도 그대로 읽을 수 있고 normalizeState 가 V2로 마이그레이션한다. */
-  function packSrcItem(it) { return [it.id, it.time, it.title, +it.min || 10, it.category || '', it.linkedSupplyId || '', +it.u || 0]; }
+  function packSrcItem(it) { return [it.id, it.time, it.title, +it.min || 10, it.category || '', it.linkedSupplyId || '', +it.u || 0, (it.days && it.days.length) ? it.days.join(',') : '']; }
   function packState() {
     const f = state.family || {};
     return {
@@ -4289,7 +4707,7 @@
   function unpackSrcList(arr) {
     if (!Array.isArray(arr)) return [];
     return arr.map(x => {
-      if (Array.isArray(x)) return FD.newSourceItem({ id: x[0], time: x[1], title: x[2], min: x[3], category: x[4], linkedSupplyId: x[5], u: x[6] });
+      if (Array.isArray(x)) return FD.newSourceItem({ id: x[0], time: x[1], title: x[2], min: x[3], category: x[4], linkedSupplyId: x[5], u: x[6], days: x[7] ? String(x[7]).split(',') : undefined });
       return FD.newSourceItem(x);
     });
   }
@@ -4374,7 +4792,7 @@
         return normMomItem({ time: x[0], title: x[1], category: x[2], remindBefore: x[3], repeatDays: rd, note: x[5], done: !!x[6], doneOn: x[6] || null, u: +x[7] || 0, date: x[8] || '' });
       });
     } else {
-      out.momItems = makeDefaultState().momItems;
+      out.momItems = [];   // V1.5.16 (sw v37): 기본은 일정 없음
     }
     // 🎒 하루일정&준비물 (월~일 7일 · v2 는 id·u 포함)
     out.supplies = {};
@@ -4405,6 +4823,7 @@
       out.supChecks = o.sx.sc || {}; out.supUnchecks = o.sx.su || {};
       out.tombstones = o.sx.tb || {}; out.notified = o.sx.nt || {}; out.settingsU = o.sx.st || {};
     }
+    out.momItems = out.momItems.filter(it => !(+out.tombstones['mom:' + it.id] > (+it.u || 0)));
     out.meta.updatedAt = +o.u || Date.now();
     out.ui.activeTab = out.kids[0].id;
     return out;
@@ -4622,7 +5041,7 @@
       kids: s.kids.map(k => ({ id: k.id, name: k.name, call: k.call, age: k.age, avatar: k.avatar, color: k.color, points: k.points, pointsU: k.pointsU, reward: k.reward || {}, growth: k.growth || {}, u: k.u, plan: k.plan, tempItems: k.tempItems, completionsByDate: k.completionsByDate, unchecksByDate: k.unchecksByDate, schedule: k.schedule })),
       supplies: s.supplies,
       momItems: (s.momItems || []).map(x => ({ id: x.id, time: x.time, title: x.title, category: x.category, remindBefore: x.remindBefore, repeatDays: x.repeatDays, done: x.done, doneOn: x.doneOn, note: x.note, u: x.u })),
-      family: s.family, settings: s.settings, supChecks: s.supChecks, supUnchecks: s.supUnchecks, tombstones: s.tombstones, notified: s.notified
+      family: s.family, settings: s.settings, supChecks: s.supChecks, supUnchecks: s.supUnchecks, tombstones: s.tombstones, notified: s.notified, routineSlots: s.routineSlots || {}
     });
   }
   /* 원격 데이터를 이 기기 상태와 항목 단위 LWW 병합 — 서로 다른 항목을 고친 경우 양쪽 다 보존 */
@@ -5036,6 +5455,9 @@
       if (b.dataset.fcalCat) { fcalFilter[b.dataset.fcalCat] = !fcalFilter[b.dataset.fcalCat]; renderFamilyCalendar(); return; }
       if (b.dataset.fcalDate) { fcalPickDate(b.dataset.fcalDate); return; }
       if (b.dataset.fcalAdd) { openMomEdit(null, b.dataset.fcalAdd); return; }
+      if (b.dataset.kmAdd) { openKidMissionModal(b.dataset.kmAdd, fcalSel || todayKey()); return; }
+      if (b.dataset.kmEdit) { const p = b.dataset.kmEdit.split('|'); openKidMissionModal(p[0], fcalSel || todayKey(), p[1]); return; }
+      if (b.dataset.kmDel) { const p = b.dataset.kmDel.split('|'); const kk = kidById(p[0]); const ff = findKidMission(kk, p[1]); if (ff) deleteKidMission(kk, ff); return; }
     });
     // V1.6 (sw v24): 주간 일정 7칸 바 — 아이 모드 읽기 전용(탭 무시) · 엄마 모드 탭 → 편집 모달
     const wbar = $('#weekBar');
@@ -5254,6 +5676,7 @@
       const md = mb.dataset;
       if (md.momDone) { toggleMomDone(md.momDone); return; }
       if (md.momEdit) { openMomEdit(md.momEdit); return; }
+      if (md.momDel) { deleteMomItem(md.momDel); return; }
       if (md.momAdd !== undefined) { openMomEdit(null); return; }
     });
 
@@ -5275,6 +5698,46 @@
       hideMomAlertCard();
       toast('⏰ 5분 뒤에 다시 알려드릴게요');
     });
+
+    // V1.5.10 (sw v31) · 미션 상세 팝업 (아이들 오늘의 미션 시간·제목 영역 탭 → 전체 제목·메모·상태 + 시작/완료/닫기)
+    // V1.5.16 (sw v37): 아이 미션 추가/편집 모달 (요일별 반복 ↔ 이 날짜만)
+    const kmCloseEl = $('#kidMissionClose'); if (kmCloseEl) kmCloseEl.addEventListener('click', closeKidMissionModal);
+    const kmModalEl = $('#kidMissionModal'); if (kmModalEl) kmModalEl.addEventListener('click', (e) => { if (e.target === kmModalEl) closeKidMissionModal(); });
+    const kmBodyEl = $('#kidMissionBody');
+    if (kmBodyEl) {
+      kmBodyEl.addEventListener('click', (e) => {
+        const b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+        const kd = b.dataset;
+        if (kd.kmMode) { kmEdit.mode = kd.kmMode === 'repeat' ? 'repeat' : 'date'; syncKmUI(); return; }
+        if (kd.kmDay !== undefined) {
+          const cur = FD.normDays(kmEdit.days) || [];
+          const has = cur.indexOf(kd.kmDay) >= 0;
+          if (has && cur.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+          kmEdit.days = has ? cur.filter(x => x !== kd.kmDay) : cur.concat([kd.kmDay]);
+          syncKmUI(); return;
+        }
+        if (kd.kmQuick !== undefined) {
+          if (kd.kmQuick === 'all') kmEdit.days = FD.DAY_KEYS.slice();
+          else if (kd.kmQuick === 'weekday') kmEdit.days = ['mon', 'tue', 'wed', 'thu', 'fri'];
+          else kmEdit.days = ['sat', 'sun'];
+          syncKmUI(); return;
+        }
+        if (kd.kmCancel !== undefined) { closeKidMissionModal(); return; }
+        if (kd.kmSave !== undefined) { saveKidMission(); return; }
+        if (kd.kmDelEdit !== undefined) {
+          const kid = kidById(kmEdit.kidId); const f = kid ? findKidMission(kid, kmEdit.id) : null;
+          if (f && deleteKidMission(kid, f)) closeKidMissionModal();
+          return;
+        }
+      });
+      kmBodyEl.addEventListener('change', (e) => {
+        const t = e.target;
+        if (t && t.dataset && t.dataset.kmf === 'date' && t.value) {
+          kmEdit.date = t.value;
+          if (!kmEdit.id) { kmEdit.days = [kmWeekdayOf(t.value)]; syncKmUI(); }
+        }
+      });
+    }
 
     // mom edit modal
     $('#momEditClose').addEventListener('click', closeMomEdit);
@@ -5581,6 +6044,45 @@
       if (d.resetPoints) { const k = kidById(d.resetPoints); if (k) { k.points = 0; k.pointsU = Date.now(); k.u = Date.now(); touch(); softRefresh(); renderSettingsTab(true); } return; }
       if (d.actLabelReset) { const k = kidById(d.actLabelReset); if (k) { k.actLabels = {}; k.actLabelsU = Date.now(); k.u = Date.now(); touch(); softRefresh(); renderSettingsTab(true); toast('활동 버튼 이름을 기본값으로 돌렸어요'); } return; }
       if (d.setDay) { settingsUI.dayKey = d.setDay; renderSettingsTab(true); return; }
+      if (d.rslotSave !== undefined) {
+        settingsUI.rSaveKey = settingsUI.rSaveKey === d.rslotSave ? '' : d.rslotSave;
+        renderSettingsTab(true);
+        if (settingsUI.rSaveKey) toast('저장할 번호 [1] [2] [3] 중 하나를 누르세요');
+        return;
+      }
+      if (d.rslot) {
+        const sec = d.rslotSec || 'morning'; const dayK = d.rslotDay || '';
+        const rkey = d.rslotKid + '|' + rslotSecKey(sec, dayK);
+        const n = parseInt(d.rslot, 10) || 1;
+        if (settingsUI.rSaveKey === rkey) { settingsUI.rSaveKey = ''; saveRoutineSlot(d.rslotKid, sec, dayK, n); }
+        else applyRoutineSlot(d.rslotKid, sec, dayK, n);
+        return;
+      }
+      if (d.rpQuick !== undefined || d.rpDay !== undefined) {
+        const k = kidById(d.rpKid); if (!k || !k.plan) return;
+        const sec = d.rpSec || 'day';
+        const bucket = d.rpBucket || settingsUI.dayKey;
+        const list = routineListOf(k, sec, sec === 'day' ? bucket : '');
+        const it = list ? list.find(x => x.id === d.rpId) : null; if (!it) return;
+        const cur = routineEffectiveDays(it, sec, sec === 'day' ? bucket : '');
+        let next;
+        if (d.rpQuick !== undefined) {
+          if (d.rpQuick === 'all') next = FD.DAY_KEYS.slice();
+          else if (d.rpQuick === 'weekday') next = ['mon', 'tue', 'wed', 'thu', 'fri'];
+          else next = ['sat', 'sun'];
+        } else {
+          const has = cur.indexOf(d.rpDay) >= 0;
+          if (has && cur.length <= 1) { toast('최소 하루는 골라 주세요'); return; }
+          next = has ? cur.filter(x => x !== d.rpDay) : cur.concat([d.rpDay]);
+        }
+        FD.setItemDays(it, next);
+        if (sec === 'day') dedupeDayCopies(k, it.id, bucket, Date.now());
+        it.u = Date.now(); k.u = it.u;
+        touch(); softRefresh(); renderSettingsTab(true);
+        const lbl = FD.normDays(it.days) ? FD.daysLabel(it.days) : (sec === 'day' ? FD.DAY_KO[bucket] : '매일');
+        toast('🗓️ ' + it.title + ' · ' + lbl);
+        return;
+      }
       if (d.exClear) {
         const k = kidById(d.kid); if (!k) return;
         const dk2 = d.day || settingsUI.dayKey;
@@ -5667,6 +6169,7 @@
           const dk2 = d.day || settingsUI.dayKey;
           k.plan.days[dk2] = (k.plan.days[dk2] || []).filter(x => x.id !== id);
           state.tombstones['routine:day:' + dk2 + ':' + id] = Date.now();
+          dedupeDayCopies(k, id, dk2, Date.now());
         } else if (sec === 'morning' || sec === 'evening' || sec === 'vacation') {
           k.plan[sec] = (k.plan[sec] || []).filter(x => x.id !== id);
           state.tombstones['routine:' + sec + ':-:' + id] = Date.now();
