@@ -5,7 +5,7 @@
    - 그 밖의 같은 출처 파일은 캐시 우선 → 빠르게 뜸
    - 날씨(Open-Meteo)·클라우드 동기화(Firebase) 같은 외부 요청은 그대로 통과
 */
-const VERSION = 'v33';
+const VERSION = 'v34';
 const CACHE = 'family-dash-' + VERSION;
 const CORE = [
   './',
@@ -38,7 +38,8 @@ const CORE = [
   './audio/done_allclear.mp3',
   './audio/mom_pickup_30.mp3',
   './audio/mom_drop_10.mp3',
-  './audio/mom_alert.mp3'
+  './audio/mom_alert.mp3',
+  './audio/pre_mission.mp3'
 ];
 
 self.addEventListener('install', (event) => {

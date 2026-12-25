@@ -2559,6 +2559,87 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   .topbar.v15 .mc-monthrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
   .topbar.v15 .mc-monthrow .mc-month { margin-right: 6px; }
 }
+
+/* ============================================================
+   V1.5.13 (sw v34) · 상단 헤더 정렬 (실기기 iPad 3 사진에서 시계 초가 우측 버튼과 겹치던 문제)
+   - iPad 3 · iOS 9.3.2: gap/grid 없이 -webkit-flex + margin
+   - 왼쪽 캘린더 아이콘 70 → 58px · 날짜 3칸 [어제(24일) | 오늘(25일) | 내일(26일)]
+   - 우측 3×2 버튼 27px 컴팩트 (열 너비 98 / 54 / 76 = 234px · 헤더 높이 58px)
+   - 날씨·시계 같은 가로 중심선 · 시계 좌우 여유 확보(초 :SS 포함 겹침 0 · 간격 16px+)
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px) {
+  .topbar.v15 { padding: 4px 0; }
+  .topbar.v15 .hd-left { height: 58px; }
+  .topbar.v15 .hd-cal { width: 58px; height: 58px; margin-right: 8px; border-radius: 16px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti { width: 27px; height: 27px; }
+  .topbar.v15 .hd-date { height: 58px; }
+  .topbar.v15 .mc-monthrow { margin-bottom: 3px; }
+  .topbar.v15 .mc-monthrow .mc-month { font-size: 21px; margin-right: 6px; }
+  .topbar.v15 .hd-wkbadge { padding: 1px 8px; }
+  .topbar.v15 .hd-wkbadge .hd-wd { font-size: 13.5px; }
+  .topbar.v15 .hd-wkbadge .hd-wksep { height: 13px; margin: 0 5px; }
+  .topbar.v15 .hd-wkbadge .mode-badge { font-size: 13.5px; }
+  .topbar.v15 .mc-cells { height: 24px; }
+  .topbar.v15 .mc-cell { height: 22px; padding: 1px 9px; }
+  .topbar.v15 .mc-cell .mc-k { margin-right: 0; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d { font-size: 12px; }
+  .topbar.v15 .mc-cell.today .mc-k { font-size: 12px; }
+  .topbar.v15 .hd-sep { width: 1.5px; height: 58px; margin: 0 9px; }
+  .topbar.v15 .weather { padding: 4px 10px; border-radius: 13px; }
+  .topbar.v15 .weather .w-ico .ti { width: 30px; height: 30px; }
+  .topbar.v15 .weather .w-temp { font-size: 25px; }
+  .topbar.v15 .weather .w-desc { font-size: 12px; max-width: 104px; }
+  .topbar.v15 .hd-clock { height: 58px; padding-right: 19.5px; }
+  .topbar.v15 .hd-time .clock-hm { font-size: 46px; }
+  .topbar.v15 .hd-time .clock-sec { font-size: 18px; margin: 0 0 4px 3px; }
+  .topbar.v15 .hd-time .hd-period { margin-right: 5px; }
+  .topbar.v15 .hd-time .hd-period .ampm { font-size: 13px; padding: 2px 8px; }
+  /* 우측 3×2 버튼: 두 줄의 열 너비를 모드별로 똑같이 맞춰 표처럼 정렬 (합 225px)
+     · 아이 모드(설정 숨김·새로고침 표시): [아이 모드, 야간, 엄마 모드] / [화면구성 전체, 소리, 새로고침] → 94 / 47 / 78
+     · 엄마 모드(설정 표시·새로고침 숨김): [아이 모드, 야간, 설정] / [엄마 모드, 화면구성 전체, 소리] → 78 / 94 / 47 */
+  .topbar.v15 .hd-grid { width: 225px; }
+  .topbar.v15 .hd-grid .hbtn { width: 78px; height: 27px; margin: 0 3px 4px 0; padding: 0 4px; border-radius: 8px; font-size: 11px; }
+  /* 각 모드 둘째 줄(아래 행) 버튼 = 아래 여백 0 · 셋째 열 버튼 = 오른쪽 여백 0 */
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnLayout, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnSound, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnReload { margin-bottom: 0; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnMomMode, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnLayout, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSound { margin-bottom: 0; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnMomMode, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnReload { margin-right: 0; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSettings, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSound { margin-right: 0; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnKidsMode, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnLayout { width: 94px; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnNight, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnSound { width: 47px; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnMomMode, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnReload { width: 78px; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnNight, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnLayout { width: 94px; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSettings, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSound { width: 47px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico { margin-right: 2px; top: 0.5px; }
+  .topbar.v15 .hd-grid .hbtn#btnKidsMode .tb-ico { top: -0.75px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico .ti { width: 13px; height: 13px; }
+  .topbar.v15 .hd-grid .hbtn-sub { font-size: 8.5px; padding: 0 3px; margin-left: 2px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  .topbar.v15 .hd-left { height: 64px; }
+  .topbar.v15 .hd-cal { width: 64px; height: 64px; margin-right: 10px; border-radius: 18px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti { width: 30px; height: 30px; }
+  .topbar.v15 .hd-date { height: 64px; }
+  .topbar.v15 .mc-monthrow .mc-month { font-size: 23px; margin-right: 8px; }
+  .topbar.v15 .hd-wkbadge .hd-wd, .topbar.v15 .hd-wkbadge .mode-badge { font-size: 15px; }
+  .topbar.v15 .hd-wkbadge .hd-wksep { height: 15px; }
+  .topbar.v15 .mc-cells { height: 26px; }
+  .topbar.v15 .mc-cell { height: 24px; padding: 1px 11px; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d, .topbar.v15 .mc-cell.today .mc-k { font-size: 13px; }
+  .topbar.v15 .hd-sep { height: 64px; margin: 0 10px; }
+  .topbar.v15 .weather { padding: 5px 11px; }
+  .topbar.v15 .weather .w-ico .ti { width: 32px; height: 32px; }
+  .topbar.v15 .weather .w-temp { font-size: 27px; }
+  .topbar.v15 .weather .w-desc { font-size: 12.5px; }
+  .topbar.v15 .hd-clock { height: 64px; padding-right: 21.5px; }
+  .topbar.v15 .hd-time .clock-hm { font-size: 52px; }
+  .topbar.v15 .hd-time .clock-sec { font-size: 20px; }
+  .topbar.v15 .hd-time .hd-period .ampm { font-size: 14px; padding: 2px 9px; }
+  .topbar.v15 .hd-grid .hbtn { height: 30px; font-size: 11.5px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico .ti { width: 14px; height: 14px; }}
+/* 세로·폰: 칸 안 글자 사이 여백 없이 어제(24일) | 오늘(25일) | 내일(26일) */
+@media (max-width: 899px), (orientation: portrait) {
+  .mc-cell .mc-k, .mc-cell .mc-d { letter-spacing: -0.02em; }
+}
 </style>
 </head>
 <body>
@@ -2569,7 +2650,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       <!-- V1.5.4 (sw v25) · 가족 전체 월간 캘린더 열기 (날짜 3칸 바로 앞) -->
       <button type="button" class="hd-cal" id="openFamilyCalBtn" aria-label="가족 전체 월간 캘린더" title="가족 전체 월간 캘린더"><span class="hd-cal-ico" data-ico="calendar" data-isize="22"></span></button>
       <div class="hd-date" id="dateStrip" aria-label="날짜">
-        <!-- V1.5.12 (sw v33) · 손그림 헤더: 윗줄 [2026년 12월 24일] + 둥근 [목 | 평일] 배지 · 아랫줄 [어제 (23일) | 오늘(노랑) | 내일 (25일)] -->
+        <!-- V1.5.13 (sw v34) · 손그림 헤더: 윗줄 [2026년 12월 25일] + 둥근 [금 | 평일] 배지 · 아랫줄 [어제(24일) | 오늘(25일, 노랑) | 내일(26일)] -->
         <div class="mc-monthrow">
           <div class="mc-month" id="clockDate">날짜를 불러오는 중…</div>
           <span class="hd-wkbadge" id="headerWkBadge" title="요일 · 오늘의 일정 모드"><b class="hd-wd" id="headerWeekday"></b><i class="hd-wksep" aria-hidden="true"></i><span class="mode-badge hd-mode" id="headerModeBadge" data-header-mode></span></span>
@@ -4182,7 +4263,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.12 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.13 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -5257,6 +5338,10 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     } else if (kind === 'mom') {
       var s3 = [523.25, 659.25, 783.99, 1046.5];
       for (i = 0; i < s3.length; i++) aNote(ctx, s3[i], t + i * 0.17, 1.0 + i * 0.16, 0.12, 'sine');
+    } else if (kind === 'premission') {
+      /* V1.5.13 (sw v34): 미션 5분 전 알림 — 부드러운 3음 딩동딩 (솔-시-높은레 · sine) → 뒤이어 pre_mission.mp3 */
+      var s4 = [783.99, 987.77, 1174.66];
+      for (i = 0; i < s4.length; i++) aNote(ctx, s4[i], t + i * 0.1, 0.24, 0.1, 'sine');
     } else if (kind === 'soft') {
       aNote(ctx, 440, t, 0.16, 0.07);
     }
@@ -5308,7 +5393,8 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     done_allclear: 'audio/done_allclear.mp3',
     mom_pickup_30: 'audio/mom_pickup_30.mp3',
     mom_drop_10: 'audio/mom_drop_10.mp3',
-    mom_alert: 'audio/mom_alert.mp3'
+    mom_alert: 'audio/mom_alert.mp3',
+    pre_mission: 'audio/pre_mission.mp3'
   };
   /* 모든 랜덤 멘트 풀이 실제 MP3 클립에 1:1로 연결 (TTS 폴백으로 가는 문구 0건) */
   var LINE_CLIPS = {
@@ -5320,7 +5406,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     '퍼펙트!': 'done_perfect', '올클리어!': 'done_allclear'
   };
   /* iOS 9.3.2 Safari 는 HTMLAudioElement.play() 가 첫 제스처 뒤에도 막히므로,
-     MP3 18종을 XHR(responseType=arraybuffer) → decodeAudioData(콜백 2인자) →
+     MP3 19종을 XHR(responseType=arraybuffer) → decodeAudioData(콜백 2인자) →
      createBufferSource() 로 차임벨(chime)과 같은 AudioContext 에서 재생한다. */
   var clipEls = {};
   var decodedClips = {};   /* key → AudioBuffer */
@@ -5389,15 +5475,15 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       clipState[key] = 'ok';
       clipTries[key] = 0;
       /* 디코딩 완료 즉시 — 이 클립을 기다리던 재생 요청(4초 이내)이 있으면 바로 재생 (iOS 9 첫 탭 대응) */
-      var nowMs = Date.now(), wasPending = false, keep = [], pi;
+      var nowMs = Date.now(), wasPending = false, keep = [], pi, pqd = 0;
       for (pi = 0; pi < pendingQueue.length; pi++) {
         var pq = pendingQueue[pi];
         if (nowMs - pq.at >= 4000) continue;
-        if (pq.key === key) wasPending = true;
+        if (pq.key === key) { wasPending = true; pqd = pq.d || 0; }
         else keep.push(pq);
       }
       pendingQueue = keep;
-      if (wasPending) playDecodedClip(key);
+      if (wasPending) playDecodedClip(key, pqd);
     };
     var onErr = function () {
       clipState[key] = '';
@@ -5441,7 +5527,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     try { st = ac ? String(ac.state || 'running') : 'none'; } catch (eAG) {}
     return '음성 클립 ' + clipStatus() + (audioDiag.errors ? ' · 실패 ' + audioDiag.errors : '') + ' · 오디오 ' + st + (audioUnlocked ? ' · 잠금해제' : ' · 잠금');
   }
-  function playDecodedClip(key) {
+  function playDecodedClip(key, delaySec) {
     var buf = decodedClips[key];
     var ctx = ensureAudio();
     if (!buf || !ctx) return false;
@@ -5449,7 +5535,9 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       var src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(ctx.destination);
-      if (src.start) src.start(0); else if (src.noteOn) src.noteOn(0);
+      /* V1.5.13 (sw v34): delaySec — 차임이 먼저 울린 뒤 이어서 재생 (AudioContext 시간 기준 · setTimeout 없음) */
+      var when = delaySec > 0 ? ((ctx.currentTime || 0) + delaySec) : 0;
+      if (src.start) src.start(when); else if (src.noteOn) src.noteOn(when);
       activeSources.push(src);
       if (activeSources.length > 24) activeSources.shift();
       return true;
@@ -5479,23 +5567,28 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       toast('🔇 음성 클립 일부를 못 읽었어요 · ' + audioDiagText());
     }
   }
-  function playClip(key) {
+  function playClip(key, delayMs) {
     if (!state.settings.sound) return false;
-    if (decodedClips[key]) return playDecodedClip(key);
+    var delaySec = (delayMs > 0 ? delayMs : 0) / 1000;
+    if (decodedClips[key]) return playDecodedClip(key, delaySec);
     var ctx = ensureAudio();
     if (ctx) {
       if ((clipTries[key] || 0) >= 5) return false; /* 디코딩 5회 실패 → TTS 폴백 */
       /* 아직 디코딩 중이면 끝나는 즉시 재생 (첫 터치 직후 첫 클릭 대비) */
-      pendingQueue.push({ key: key, at: Date.now() });
+      pendingQueue.push({ key: key, at: Date.now(), d: delaySec });
       if (pendingQueue.length > 12) pendingQueue.shift();
       decodeAllPending();
-      if (decodedClips[key]) return playDecodedClip(key);
+      if (decodedClips[key]) return playDecodedClip(key, delaySec);
       return true;
     }
     /* Web Audio 자체를 못 쓰는 브라우저만 기존 <audio> 폴백 */
     var a = clipEls[key];
     if (!a) return false;
     try {
+      if (delayMs > 0) {
+        setTimeout(function () { try { a.pause(); var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () {}); } catch (e0) {} }, delayMs);
+        return true;
+      }
       try { a.pause(); } catch (e22) {}
       try { if (a.readyState > 0) a.currentTime = 0; } catch (e23) {}
       a.muted = false;
@@ -5530,7 +5623,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       toastActionFn = null;
       t.innerHTML = '<span class="toast-in">' + esc(msg) + '</span>';
       addClass(t, 'on'); removeClass(t, 'has-action');
-      toastTimer = setTimeout(function () { removeClass(id('toast'), 'on'); }, 2400);
+      toastTimer = setTimeout(function () { removeClass(id('toast'), 'on'); }, opts.duration || 2400);
     }
   }
   function starBurst(x, y) {
@@ -6253,6 +6346,64 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     saveLocal();
   }
 
+  /* ---------------- V1.5.13 (sw v34) · 미션 5분 전 음성 알림 (iPad 3 · ES5) --------------
+     - 오늘 미션 중 시작 시각 HH:MM 기준 정확히 5분 전 그 분 안(missionMin - nowMin === 5)에
+       아직 완료되지 않았고 진행 중이 아닌 미션마다: 고운 차임 + pre_mission.mp3("다음 미션할 시간이야!") + 배너·토스트
+     - 같은 날 · 아이 · 미션 · 시작시각은 localStorage(fd_pre_mission_v1) 로 딱 1회 (새로고침해도 다시 안 울림)
+     - 소리 끄기(state.settings.sound === false)면 재생하지 않음
+     - ⚠ iPad 3 · iOS 9.3.2 에서는 <audio> 가 막힐 수 있어 재생은 playClip → Web Audio BufferSource 로 한다. */
+  var PRE_ALERT_KEY = 'fd_pre_mission_v1';
+  var PRE_ALERT_DELAY = 520;
+  var preAlerted = null;
+  function loadPreAlerted() {
+    if (preAlerted) return preAlerted;
+    try { preAlerted = JSON.parse(localStorage.getItem(PRE_ALERT_KEY) || '{}') || {}; } catch (ePA) { preAlerted = {}; }
+    return preAlerted;
+  }
+  function savePreAlerted(tk) {
+    var m = loadPreAlerted(), k;
+    for (k in m) { if (Object.prototype.hasOwnProperty.call(m, k) && k.indexOf(tk + '|') !== 0) delete m[k]; }
+    try { localStorage.setItem(PRE_ALERT_KEY, JSON.stringify(m)); } catch (ePB) {}
+  }
+  function checkPreMissionAlerts(now, tk) {
+    if (!state.settings.sound) return;
+    var m = now.getHours() * 60 + now.getMinutes();
+    var fired = loadPreAlerted();
+    var due = [], i, j;
+    for (i = 0; i < state.kids.length; i++) {
+      var kid = state.kids[i];
+      var run = state.running[kid.id] || null;
+      var rs = kid.routines || [];
+      for (j = 0; j < rs.length; j++) {
+        var r = rs[j];
+        if (!/^\d{1,2}:\d{2}$/.test(String(r.time || ''))) continue;
+        var tm = toMin(r.time);
+        if (tm - m !== 5) continue;
+        if (isDone(r, tk)) continue;
+        if (run && run.rid === r.id) continue;
+        var key = tk + '|' + kid.id + '|' + (r.sourceId || r.id) + '|' + r.time;
+        if (fired[key]) continue;
+        due.push({ kid: kid, r: r, key: key });
+      }
+    }
+    if (!due.length) return;
+    for (i = 0; i < due.length; i++) fired[due[i].key] = now.getTime();
+    savePreAlerted(tk);
+    chime('premission');
+    if (!playClip('pre_mission', PRE_ALERT_DELAY) && state.settings.tts) {
+      setTimeout(function () { speak('다음 미션할 시간이야!'); }, PRE_ALERT_DELAY);
+    }
+    var lines = [], tline = [];
+    for (i = 0; i < due.length; i++) {
+      var nm = trimStr(due[i].kid.call || due[i].kid.name || '아이');
+      lines.push(due.length === 1 ? (nm + ' 다음 미션(' + due[i].r.title + ') 5분 전!') : (nm + ' ' + due[i].r.title));
+      tline.push(due[i].r.time + ' ' + due[i].r.title);
+    }
+    var msg = due.length === 1 ? lines[0] : (lines.join(' · ') + ' 5분 전!');
+    bannerFlash = { text: '⏰ ' + tline.join(' · ') + ' 5분 전!', until: Date.now() + 12000 };
+    toast('⏰ ' + msg, { duration: 6000 });
+  }
+
   function updateBanner(now) {
     var el = id('calloutText');
     if (!el) return;
@@ -6461,6 +6612,7 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
       }
     }
 
+    checkPreMissionAlerts(now, tk);
     updateBanner(now);
     checkMomAlerts(now);
   }
@@ -9548,15 +9700,15 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
     var mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
     var WD = ['일', '월', '화', '수', '목', '금', '토'];
-    /* V1.5.12 (sw v33): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제 (23일) | 오늘 | 내일 (25일) */
+    /* V1.5.13 (sw v34): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제(24일) | 오늘(25일) | 내일(26일) — 세 칸 모두 날짜 */
     var ewd = id('headerWeekday');
     if (ewd && ewd.textContent !== WD[now.getDay()]) ewd.textContent = WD[now.getDay()];
     paintHeaderMode(tk);
     var mcLab = function (off) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return '(' + d.getDate() + '일)'; };
     var eyd = id('clockYest'), etd = id('clockToday'), etm = id('clockTom');
-    var yLab = mcLab(-1), tmlab = mcLab(1);
+    var yLab = mcLab(-1), tdLab = mcLab(0), tmlab = mcLab(1);
     if (eyd && eyd.textContent !== yLab) eyd.textContent = yLab;
-    if (etd && etd.textContent !== '') etd.textContent = '';
+    if (etd && etd.textContent !== tdLab) etd.textContent = tdLab;
     if (etm && etm.textContent !== tmlab) etm.textContent = tmlab;
     /* 야간 수면 시계는 기존처럼 24시간제 */
     var nh24 = pad2(now.getHours()) + ':' + pad2(now.getMinutes());

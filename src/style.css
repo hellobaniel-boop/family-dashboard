@@ -3023,3 +3023,67 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   #board.board.view-single .kdays{ flex:1 1 auto; }
   #board.board.view-single .krout-sec .rlist .rt{ flex:0 0 auto; }
 }
+
+/* ============================================================
+   V1.5.13 (sw v34) · 상단 헤더 정렬 (실기기 iPad 3 사진에서 시계 초가 우측 버튼과 겹치던 문제)
+   - 왼쪽 캘린더 아이콘 63 → 58px(가로 900~1199) / 64px(1200+) 로 축소
+   - 날짜 3칸 = [어제(24일) | 오늘(25일) | 내일(26일)] (세 칸 모두 날짜 · 괄호 앞 공백 없음)
+   - 우측 3×2 버튼 27px 컴팩트 (헤더 높이 = 캘린더 = 구분선 = 2줄 버튼 합 58px)
+   - 날씨·시계 = 같은 가로 중심선 · 시계 좌우 여유 확보(초 :SS 포함 겹침 0 · 간격 16px+)
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px){
+  .topbar.v15{ gap:8px; padding:4px 0; }
+  .topbar.v15 .hd-left{ gap:8px; height:58px; min-height:58px; }
+  .topbar.v15 .hd-cal{ width:58px; height:58px; border-radius:16px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti{ width:27px; height:27px; }
+  .topbar.v15 .hd-date{ height:58px; gap:3px; justify-content:center; }
+  .topbar.v15 .mc-monthrow{ gap:6px; }
+  .topbar.v15 .mc-monthrow .mc-month{ font-size:21px; }
+  .topbar.v15 .hd-wkbadge{ padding:1px 8px; gap:5px; }
+  .topbar.v15 .hd-wkbadge .hd-wd, .topbar.v15 .hd-wkbadge .mode-badge{ font-size:13.5px; }
+  .topbar.v15 .mc-cells{ height:24px; }
+  .topbar.v15 .mc-cell{ height:22px; padding:1px 9px; gap:0; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d{ font-size:12px; }
+  .topbar.v15 .mc-cell.today .mc-k{ font-size:12px; }
+  .topbar.v15 .hd-sep{ height:58px; }
+  .topbar.v15 .weather{ padding:4px 10px; gap:7px; border-radius:13px; }
+  .topbar.v15 .weather .w-ico .ti{ width:30px; height:30px; }
+  .topbar.v15 .weather .w-temp{ font-size:25px; }
+  .topbar.v15 .weather .w-desc{ font-size:12px; max-width:104px; }
+  .topbar.v15 .hd-clock{ flex:1 1 0%; min-width:0; height:58px; padding-right:9.5px; align-items:center; justify-content:center; }
+  .topbar.v15 .hd-time{ justify-content:center; align-items:center; gap:5px; }
+  .topbar.v15 .hd-time .clock-hm{ font-size:46px; line-height:.95; }
+  .topbar.v15 .hd-time .clock-sec{ font-size:18px; margin:0 0 4px -1px; }
+  .topbar.v15 .hd-time .hd-period{ align-self:center; }
+  .topbar.v15 .hd-time .hd-period .ampm{ font-size:13px; padding:2px 8px; }
+  .topbar.v15 .hd-grid{ gap:4px; }
+  .topbar.v15 .hd-grid .hbtn{ height:27px; padding:0 8px; gap:3px; font-size:11px; border-radius:8px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico .ti{ width:13px; height:13px; }
+  .topbar.v15 .hd-grid .hbtn-sub{ font-size:9px; padding:0 4px; }
+}
+@media (orientation: landscape) and (min-width: 1200px){
+  .topbar.v15 .hd-left{ height:64px; min-height:64px; gap:10px; }
+  .topbar.v15 .hd-cal{ width:64px; height:64px; border-radius:18px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti{ width:30px; height:30px; }
+  .topbar.v15 .hd-date{ height:64px; }
+  .topbar.v15 .mc-monthrow .mc-month{ font-size:23px; }
+  .topbar.v15 .hd-wkbadge .hd-wd, .topbar.v15 .hd-wkbadge .mode-badge{ font-size:15px; }
+  .topbar.v15 .mc-cells{ height:26px; }
+  .topbar.v15 .mc-cell{ height:24px; padding:1px 11px; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d, .topbar.v15 .mc-cell.today .mc-k{ font-size:13px; }
+  .topbar.v15 .hd-sep{ height:64px; }
+  .topbar.v15 .weather{ padding:5px 11px; }
+  .topbar.v15 .weather .w-ico .ti{ width:32px; height:32px; }
+  .topbar.v15 .weather .w-temp{ font-size:27px; }
+  .topbar.v15 .weather .w-desc{ font-size:12.5px; }
+  .topbar.v15 .hd-clock{ height:64px; padding-right:13.5px; }
+  .topbar.v15 .hd-time .clock-hm{ font-size:52px; }
+  .topbar.v15 .hd-time .clock-sec{ font-size:20px; }
+  .topbar.v15 .hd-time .hd-period .ampm{ font-size:14px; padding:2px 9px; }
+  .topbar.v15 .hd-grid .hbtn{ height:30px; padding:0 9px; font-size:11.5px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico .ti{ width:14px; height:14px; }
+}
+/* 세로·폰: 날짜 3칸 모두 날짜 표시(어제(24일) | 오늘(25일) | 내일(26일)) — 칸 안 글자 줄바꿈 없이 */
+@media (max-width: 899px), (orientation: portrait){
+  .topbar.v15 .mc-cell{ gap:0; }
+}

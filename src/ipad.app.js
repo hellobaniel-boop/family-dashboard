@@ -14,7 +14,7 @@
   var MOM_ALERT_KEY = 'fd_mom_alerts_v1';
   var MOM_GRACE_MIN = 10;
   var MOM_SNOOZE_MIN = 5;
-  var APP_VERSION = '1.5.12 (iPad · iOS 9)';
+  var APP_VERSION = '1.5.13 (iPad · iOS 9)';
   var FD = window.FDV14;
   var PIN_KEY = 'fd_pin_v1';
   var VIEW_KEY = 'fd_view_mode_v1';   /* 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음 */
@@ -1089,6 +1089,10 @@
     } else if (kind === 'mom') {
       var s3 = [523.25, 659.25, 783.99, 1046.5];
       for (i = 0; i < s3.length; i++) aNote(ctx, s3[i], t + i * 0.17, 1.0 + i * 0.16, 0.12, 'sine');
+    } else if (kind === 'premission') {
+      /* V1.5.13 (sw v34): 미션 5분 전 알림 — 부드러운 3음 딩동딩 (솔-시-높은레 · sine) → 뒤이어 pre_mission.mp3 */
+      var s4 = [783.99, 987.77, 1174.66];
+      for (i = 0; i < s4.length; i++) aNote(ctx, s4[i], t + i * 0.1, 0.24, 0.1, 'sine');
     } else if (kind === 'soft') {
       aNote(ctx, 440, t, 0.16, 0.07);
     }
@@ -1140,7 +1144,8 @@
     done_allclear: 'audio/done_allclear.mp3',
     mom_pickup_30: 'audio/mom_pickup_30.mp3',
     mom_drop_10: 'audio/mom_drop_10.mp3',
-    mom_alert: 'audio/mom_alert.mp3'
+    mom_alert: 'audio/mom_alert.mp3',
+    pre_mission: 'audio/pre_mission.mp3'
   };
   /* 모든 랜덤 멘트 풀이 실제 MP3 클립에 1:1로 연결 (TTS 폴백으로 가는 문구 0건) */
   var LINE_CLIPS = {
@@ -1152,7 +1157,7 @@
     '퍼펙트!': 'done_perfect', '올클리어!': 'done_allclear'
   };
   /* iOS 9.3.2 Safari 는 HTMLAudioElement.play() 가 첫 제스처 뒤에도 막히므로,
-     MP3 18종을 XHR(responseType=arraybuffer) → decodeAudioData(콜백 2인자) →
+     MP3 19종을 XHR(responseType=arraybuffer) → decodeAudioData(콜백 2인자) →
      createBufferSource() 로 차임벨(chime)과 같은 AudioContext 에서 재생한다. */
   var clipEls = {};
   var decodedClips = {};   /* key → AudioBuffer */
@@ -1221,15 +1226,15 @@
       clipState[key] = 'ok';
       clipTries[key] = 0;
       /* 디코딩 완료 즉시 — 이 클립을 기다리던 재생 요청(4초 이내)이 있으면 바로 재생 (iOS 9 첫 탭 대응) */
-      var nowMs = Date.now(), wasPending = false, keep = [], pi;
+      var nowMs = Date.now(), wasPending = false, keep = [], pi, pqd = 0;
       for (pi = 0; pi < pendingQueue.length; pi++) {
         var pq = pendingQueue[pi];
         if (nowMs - pq.at >= 4000) continue;
-        if (pq.key === key) wasPending = true;
+        if (pq.key === key) { wasPending = true; pqd = pq.d || 0; }
         else keep.push(pq);
       }
       pendingQueue = keep;
-      if (wasPending) playDecodedClip(key);
+      if (wasPending) playDecodedClip(key, pqd);
     };
     var onErr = function () {
       clipState[key] = '';
@@ -1273,7 +1278,7 @@
     try { st = ac ? String(ac.state || 'running') : 'none'; } catch (eAG) {}
     return '음성 클립 ' + clipStatus() + (audioDiag.errors ? ' · 실패 ' + audioDiag.errors : '') + ' · 오디오 ' + st + (audioUnlocked ? ' · 잠금해제' : ' · 잠금');
   }
-  function playDecodedClip(key) {
+  function playDecodedClip(key, delaySec) {
     var buf = decodedClips[key];
     var ctx = ensureAudio();
     if (!buf || !ctx) return false;
@@ -1281,7 +1286,9 @@
       var src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(ctx.destination);
-      if (src.start) src.start(0); else if (src.noteOn) src.noteOn(0);
+      /* V1.5.13 (sw v34): delaySec — 차임이 먼저 울린 뒤 이어서 재생 (AudioContext 시간 기준 · setTimeout 없음) */
+      var when = delaySec > 0 ? ((ctx.currentTime || 0) + delaySec) : 0;
+      if (src.start) src.start(when); else if (src.noteOn) src.noteOn(when);
       activeSources.push(src);
       if (activeSources.length > 24) activeSources.shift();
       return true;
@@ -1311,23 +1318,28 @@
       toast('🔇 음성 클립 일부를 못 읽었어요 · ' + audioDiagText());
     }
   }
-  function playClip(key) {
+  function playClip(key, delayMs) {
     if (!state.settings.sound) return false;
-    if (decodedClips[key]) return playDecodedClip(key);
+    var delaySec = (delayMs > 0 ? delayMs : 0) / 1000;
+    if (decodedClips[key]) return playDecodedClip(key, delaySec);
     var ctx = ensureAudio();
     if (ctx) {
       if ((clipTries[key] || 0) >= 5) return false; /* 디코딩 5회 실패 → TTS 폴백 */
       /* 아직 디코딩 중이면 끝나는 즉시 재생 (첫 터치 직후 첫 클릭 대비) */
-      pendingQueue.push({ key: key, at: Date.now() });
+      pendingQueue.push({ key: key, at: Date.now(), d: delaySec });
       if (pendingQueue.length > 12) pendingQueue.shift();
       decodeAllPending();
-      if (decodedClips[key]) return playDecodedClip(key);
+      if (decodedClips[key]) return playDecodedClip(key, delaySec);
       return true;
     }
     /* Web Audio 자체를 못 쓰는 브라우저만 기존 <audio> 폴백 */
     var a = clipEls[key];
     if (!a) return false;
     try {
+      if (delayMs > 0) {
+        setTimeout(function () { try { a.pause(); var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () {}); } catch (e0) {} }, delayMs);
+        return true;
+      }
       try { a.pause(); } catch (e22) {}
       try { if (a.readyState > 0) a.currentTime = 0; } catch (e23) {}
       a.muted = false;
@@ -1362,7 +1374,7 @@
       toastActionFn = null;
       t.innerHTML = '<span class="toast-in">' + esc(msg) + '</span>';
       addClass(t, 'on'); removeClass(t, 'has-action');
-      toastTimer = setTimeout(function () { removeClass(id('toast'), 'on'); }, 2400);
+      toastTimer = setTimeout(function () { removeClass(id('toast'), 'on'); }, opts.duration || 2400);
     }
   }
   function starBurst(x, y) {
@@ -2085,6 +2097,64 @@
     saveLocal();
   }
 
+  /* ---------------- V1.5.13 (sw v34) · 미션 5분 전 음성 알림 (iPad 3 · ES5) --------------
+     - 오늘 미션 중 시작 시각 HH:MM 기준 정확히 5분 전 그 분 안(missionMin - nowMin === 5)에
+       아직 완료되지 않았고 진행 중이 아닌 미션마다: 고운 차임 + pre_mission.mp3("다음 미션할 시간이야!") + 배너·토스트
+     - 같은 날 · 아이 · 미션 · 시작시각은 localStorage(fd_pre_mission_v1) 로 딱 1회 (새로고침해도 다시 안 울림)
+     - 소리 끄기(state.settings.sound === false)면 재생하지 않음
+     - ⚠ iPad 3 · iOS 9.3.2 에서는 <audio> 가 막힐 수 있어 재생은 playClip → Web Audio BufferSource 로 한다. */
+  var PRE_ALERT_KEY = 'fd_pre_mission_v1';
+  var PRE_ALERT_DELAY = 520;
+  var preAlerted = null;
+  function loadPreAlerted() {
+    if (preAlerted) return preAlerted;
+    try { preAlerted = JSON.parse(localStorage.getItem(PRE_ALERT_KEY) || '{}') || {}; } catch (ePA) { preAlerted = {}; }
+    return preAlerted;
+  }
+  function savePreAlerted(tk) {
+    var m = loadPreAlerted(), k;
+    for (k in m) { if (Object.prototype.hasOwnProperty.call(m, k) && k.indexOf(tk + '|') !== 0) delete m[k]; }
+    try { localStorage.setItem(PRE_ALERT_KEY, JSON.stringify(m)); } catch (ePB) {}
+  }
+  function checkPreMissionAlerts(now, tk) {
+    if (!state.settings.sound) return;
+    var m = now.getHours() * 60 + now.getMinutes();
+    var fired = loadPreAlerted();
+    var due = [], i, j;
+    for (i = 0; i < state.kids.length; i++) {
+      var kid = state.kids[i];
+      var run = state.running[kid.id] || null;
+      var rs = kid.routines || [];
+      for (j = 0; j < rs.length; j++) {
+        var r = rs[j];
+        if (!/^\d{1,2}:\d{2}$/.test(String(r.time || ''))) continue;
+        var tm = toMin(r.time);
+        if (tm - m !== 5) continue;
+        if (isDone(r, tk)) continue;
+        if (run && run.rid === r.id) continue;
+        var key = tk + '|' + kid.id + '|' + (r.sourceId || r.id) + '|' + r.time;
+        if (fired[key]) continue;
+        due.push({ kid: kid, r: r, key: key });
+      }
+    }
+    if (!due.length) return;
+    for (i = 0; i < due.length; i++) fired[due[i].key] = now.getTime();
+    savePreAlerted(tk);
+    chime('premission');
+    if (!playClip('pre_mission', PRE_ALERT_DELAY) && state.settings.tts) {
+      setTimeout(function () { speak('다음 미션할 시간이야!'); }, PRE_ALERT_DELAY);
+    }
+    var lines = [], tline = [];
+    for (i = 0; i < due.length; i++) {
+      var nm = trimStr(due[i].kid.call || due[i].kid.name || '아이');
+      lines.push(due.length === 1 ? (nm + ' 다음 미션(' + due[i].r.title + ') 5분 전!') : (nm + ' ' + due[i].r.title));
+      tline.push(due[i].r.time + ' ' + due[i].r.title);
+    }
+    var msg = due.length === 1 ? lines[0] : (lines.join(' · ') + ' 5분 전!');
+    bannerFlash = { text: '⏰ ' + tline.join(' · ') + ' 5분 전!', until: Date.now() + 12000 };
+    toast('⏰ ' + msg, { duration: 6000 });
+  }
+
   function updateBanner(now) {
     var el = id('calloutText');
     if (!el) return;
@@ -2293,6 +2363,7 @@
       }
     }
 
+    checkPreMissionAlerts(now, tk);
     updateBanner(now);
     checkMomAlerts(now);
   }
@@ -5380,15 +5451,15 @@
     var mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
     var WD = ['일', '월', '화', '수', '목', '금', '토'];
-    /* V1.5.12 (sw v33): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제 (23일) | 오늘 | 내일 (25일) */
+    /* V1.5.13 (sw v34): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제(24일) | 오늘(25일) | 내일(26일) — 세 칸 모두 날짜 */
     var ewd = id('headerWeekday');
     if (ewd && ewd.textContent !== WD[now.getDay()]) ewd.textContent = WD[now.getDay()];
     paintHeaderMode(tk);
     var mcLab = function (off) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return '(' + d.getDate() + '일)'; };
     var eyd = id('clockYest'), etd = id('clockToday'), etm = id('clockTom');
-    var yLab = mcLab(-1), tmlab = mcLab(1);
+    var yLab = mcLab(-1), tdLab = mcLab(0), tmlab = mcLab(1);
     if (eyd && eyd.textContent !== yLab) eyd.textContent = yLab;
-    if (etd && etd.textContent !== '') etd.textContent = '';
+    if (etd && etd.textContent !== tdLab) etd.textContent = tdLab;
     if (etm && etm.textContent !== tmlab) etm.textContent = tmlab;
     /* 야간 수면 시계는 기존처럼 24시간제 */
     var nh24 = pad2(now.getHours()) + ':' + pad2(now.getMinutes());

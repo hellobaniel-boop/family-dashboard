@@ -1,3 +1,9 @@
+## V1.5.13 (2026-12-25) · 상단 헤더 정렬(겹침 0) + 미션 5분 전 음성 알림 (`sw v34`)
+
+- **상단 헤더 정렬 재배치 (실기기 iPad 3 사진에서 시계 초가 우측 버튼에 겹치던 문제)**: 왼쪽 캘린더 아이콘 축소(1024: 70→58px · 1280: 74→64px) · 날짜 3칸 `어제(24일) | 오늘(25일) | 내일(26일)`(세 칸 모두 날짜 · 괄호 앞 공백 없음 · 오늘만 버터 강조) · 우측 3×2 버튼 컴팩트(1024: 27px 높이 · ipad 그리드 324→225px · index 273→240px · 두 줄 열 너비를 모드별로 일치) · 날씨와 시계를 같은 가로 중심선에 정렬하고 시계를 `날씨 ↔ 버튼` 정중앙에 배치 · `1024×678`·`1280×800` 모두 간격 16px+ · 초(`:SS`) 포함 겹침 0 · 가로 넘침 0 (`ipad.html` 은 `-webkit-flex` + margin 만 사용 — iOS 9.3.2 grid/gap 없음).
+- **미션 5분 전 음성 알림**: 오늘의 미션 시작 시각 5분 전 그 분 안에 완료되지 않았고 진행 중이 아닌 미션마다 고운 3음 차임(784·988·1175Hz) → `audio/pre_mission.mp3` **"다음 미션할 시간이야!"**(이름 없음 · `ko-kr-podcaster-4`) + 상단 배너 `⏰ 10:40 숙제 5분 전!` + 토스트 `⏰ 첫째 다음 미션(숙제) 5분 전!`. 날짜|아이|미션|시각 조합으로 하루 1회(`localStorage.fd_pre_mission_v1`) · 새로고침해도 다시 안 울림 · 소리 끄기 존중 · 완료/진행 중 미션 제외 · 두 아이 동시엔 차임·음성 1회. iPad 3(iOS 9.3.2)는 Web Audio `BufferSource` 로 재생(`AudioContext` 시간 지연 `start(when)`), `sw.js` v34 프리캐시에 `./audio/pre_mission.mp3` 추가.
+- **검증**: `check_ipad_es5.py` 26/26 PASS · `test_v21_v15.py` 776/776 PASS · `test_start_voice.py` 115/115 PASS · `test_pre_mission_v34.py` 27/27 PASS. 스크린샷 `downloads/family_dashboard/v34_ipad_1024x678.png` · `v34_index_1024x678.png` · `v34_ipad_1024x678_header.png` · `v34_pre_mission_ipad_1024.png`.
+
 ## V1.5.3 (2026-12-23) · 주간일정 바 · 방학/공휴일 자동 모드 · 루틴 [월~일] 체크 · 복장&준비물 7일 표 · 아빠 탭 · 엄마 체크리스트 모달 · 엄마 일정 날짜 (`sw v24`)
 
 - **주간 일정 가로 7칸 바 (`#weekBar`)**: 헤더 바로 아래 · 메모·편지·응원한줄 배너 위 전체 폭 1줄. 맨 왼쪽 `주간일정` 라벨 + 오른쪽 `월~일` 7칸(요일 + 짧은 핵심 내용, 빈 칸은 은은한 `—`). **오늘 요일 칸은 버터 하이라이트(`#FBF1CF` + 요일 알약)**. 데이터 `state.family.weeklyHighlights`(key 0=일..6=토, 16자) + `weeklyHighlightsU` LWW 병합. 아이 모드 읽기 전용(탭 무시), 엄마 모드에서 아무 칸이나 탭 → `주간 일정` 편집 모달(월~일 7줄 · 비우기 · 저장). 화면구성 체크박스에 `주간일정`(`weekly`) 추가(총 6개, `lay-no-week`). 폰 세로에선 2열 컴팩트 리스트.
@@ -122,7 +128,7 @@
 - 주소: https://hellobaniel-boop.github.io/family-dashboard/
 - 브랜드 톤: 크림 `#FCF6E8` · 카드 `#FBF4DF` · 버터옐로우 `#F6DA7F` · 우유빛 `#FFFDF7` · 에스프레소 `#3B2D1F`
 - 서체: **온글잎 베리려원**(제목·시계 포인트) + **프리텐다드**(본문·숫자) — 서브셋 woff2를 `fonts/`에 함께 담았어요.
-- 음성: `speech` CLI로 만든 **1단어 게임 톤 한국어 MP3 클립 18종**(`ko-kr-podcaster-4` 동일 보이스)을 `audio/`에 내장(총 150KB) — `sw.js`(v8)가 오프라인 프리캐시해요.
+- 음성: `speech` CLI로 만든 **한국어 MP3 클립 19종**(1단어 게임 톤 18종 + 미션 5분 전 알림 `pre_mission.mp3` · `ko-kr-podcaster-4` 동일 보이스)을 `audio/`에 내장 — `sw.js`(v8)가 오프라인 프리캐시해요.
 
 ## V1.4 업그레이드 (2026-12-22)
 
@@ -288,7 +294,7 @@
 - **자동 안내**: `index.html` 맨 앞의 아주 가벼운 ES5 체크가 `iPad; CPU OS 9_3_2` 같은 iOS 9 Safari를 감지하면 `ipad.html`로 자동 이동해요(해시 `#s=…` 도 유지 · 최신 기기는 그대로 `index.html`).
 - **문법**: `var` · `function(){}` · `XMLHttpRequest` · HTML5 `Audio` · SVG만 사용(ES6+ 문법·`fetch`·`Promise`·`CSS 변수`·그리드·`gap`·`sticky` 없음). 정적 검사 `tools/check_ipad_es5.py`.
 - **폰트**: woff2 웹폰트 없이 `-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic'` 시스템 폰트(깔끔·초경량). `apple-mobile-web-app-capable=yes`로 홈 화면 추가 시 풀화면.
-- **기능**: 실시간 시계 · Open-Meteo 남양주 다산동 날씨(아래 iOS 9 인증서 대책) · 호명 배너 · 🎒 요일별 준비물표(고정폭 칼정렬·오늘 열 버터 하이라이트·아이 블록 사이 3px `#B58B4F` 구분선) · 아이별 2컬럼 카드(동그리 시계·루틴 타이머·**MP3 클립 18종**·⭐ 적립·일정 동선) · 하단 가족 바(엄마 다음 일정 + D-day) · 👩 엄마 일정 탭(기본 4개·추가/편집/삭제/완료·미리듣기·인앱 팝업·5분 스누즈·`mom_pickup_30`/`mom_drop_10`/`mom_alert`) · 야간 수면 시계(22:00~07:00 자동·터치 30초 밝아짐) · 설정(이름·나이·포인트 단위·루틴/엄마 일정 관리·야간 시간) · `FD1.r.` 비압축 공유 코드/JSON 백업·복원.
+- **기능**: 실시간 시계 · Open-Meteo 남양주 다산동 날씨(아래 iOS 9 인증서 대책) · 호명 배너 · 🎒 요일별 준비물표(고정폭 칼정렬·오늘 열 버터 하이라이트·아이 블록 사이 3px `#B58B4F` 구분선) · 아이별 2컬럼 카드(동그리 시계·루틴 타이머·**MP3 클립 19종**·⭐ 적립·일정 동선) · 하단 가족 바(엄마 다음 일정 + D-day) · 👩 엄마 일정 탭(기본 4개·추가/편집/삭제/완료·미리듣기·인앱 팝업·5분 스누즈·`mom_pickup_30`/`mom_drop_10`/`mom_alert`) · 야간 수면 시계(22:00~07:00 자동·터치 30초 밝아짐) · 설정(이름·나이·포인트 단위·루틴/엄마 일정 관리·야간 시간) · `FD1.r.` 비압축 공유 코드/JSON 백업·복원.
 - **날씨 실패 원인과 대책(iOS 9.3.2)**: `api.open-meteo.com` 인증서는 Let's Encrypt(ISRG Root X1) 체인인데 **iOS 9는 ISRG Root X1을 신뢰하지 않아요(iOS 10부터 신뢰)** → 직접 XHR의 TLS 검증이 실패했어요. 그래서 `ipad.html`은 직접 요청(15초 타임아웃)이 실패하면 **iOS 9가 신뢰하는 루트(GlobalSign 교차서명)를 쓰는 공개 프록시(`api.allorigins.win`)로 같은 Open-Meteo 응답을 1회 자동 재시도**하고, 실패 시 1분마다 재시도하며, 날씨 칩을 톡 누르면 즉시 다시 불러와요. `index.html`(최신 기기)은 Open-Meteo 직접 요청 그대로예요.
 - 저장소 키(`fd_state_v1` · `fd_mom_alerts_v1`)는 최신판과 같아요. 개인정보 하드코딩은 없어요.
 
@@ -321,7 +327,7 @@ LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu \
 ```
 
 - `src/style.css` · `src/body.html` · `src/app.js` 가 원본, `index.html` 은 빌드 산출물(한 파일)
-- `audio/` — `speech` CLI로 만든 1단어 음성 MP3 18종 (시작 5 · 응원/스퍼트 3 · 종료/완료 7 · 엄마 알림 3) · 전부 `ko-kr-podcaster-4`
+- `audio/` — `speech` CLI로 만든 음성 MP3 19종 (시작 5 · 응원/스퍼트 3 · 종료/완료 7 · 엄마 알림 3 · 미션 5분 전 `pre_mission` 1 = "다음 미션할 시간이야!") · 전부 `ko-kr-podcaster-4`
 - `vendor/qrcode.js` — QR 코드 생성기 (qrcode-generator 1.4.4, MIT)
 - 검증 스크린샷: `downloads/family_dashboard/` (`clean_ipad3_1024x768.png` · `clean_index_1280x800.png` 포함)
 

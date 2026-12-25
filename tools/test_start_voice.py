@@ -3,7 +3,7 @@
 실행:
   LD_LIBRARY_PATH=/workspace/.chromedeps/usr/lib/x86_64-linux-gnu python3 work/family-tablet-dashboard/tools/test_start_voice.py
 검증 항목:
-  0) audio/*.mp3 13종 HTTP 200 · sw.js 오프라인 프리캐시 포함 · 음성 멘트에 이름/호칭 없음(모두 짧은 1단어·초단문)
+  0) audio/*.mp3 19종 HTTP 200 · sw.js 오프라인 프리캐시 포함 · 음성 멘트에 이름/호칭 없음(모두 짧은 1단어·초단문)
   1) ▶ 시작 클릭 즉시(동기) MP3 클립 재생(Audio.play) + 3음 스타트 효과음 · 이름/긴 문장 없음
   2) ■ 그만 → 다시 시작(재개): "다시 출발!" (클립 없음 → 짧은 TTS 폴백 · rate 1.05~1.1)
   3) 시작 멘트 4종 랜덤 순환(직전과 안 겹침): 레츠고!/스타트!/출발!/고!
@@ -41,7 +41,8 @@ AUDIO_FILES = [
     'cheer_hurry.mp3', 'cheer_fight.mp3', 'cheer_spurt.mp3',
     'end_timeup.mp3', 'end_finish.mp3',
     'done_clear.mp3', 'done_good.mp3', 'done_best.mp3', 'done_perfect.mp3', 'done_allclear.mp3',
-    'mom_pickup_30.mp3', 'mom_drop_10.mp3', 'mom_alert.mp3'
+    'mom_pickup_30.mp3', 'mom_drop_10.mp3', 'mom_alert.mp3',
+    'pre_mission.mp3'
 ]
 CLIP_TO_TEXT = {
     'start_letsgo.mp3': '레츠고!', 'start_start.mp3': '스타트!', 'start_go.mp3': '출발!', 'start_go2.mp3': '고!',
@@ -50,7 +51,8 @@ CLIP_TO_TEXT = {
     'end_timeup.mp3': '타임업!', 'end_finish.mp3': '끝!',
     'done_clear.mp3': '클리어!', 'done_good.mp3': '굿!', 'done_best.mp3': '최고!', 'done_perfect.mp3': '퍼펙트!',
     'done_allclear.mp3': '올클리어!',
-    'mom_pickup_30.mp3': '하원 30분 전!', 'mom_drop_10.mp3': '등원 10분 전!', 'mom_alert.mp3': '일정 시간!'
+    'mom_pickup_30.mp3': '하원 30분 전!', 'mom_drop_10.mp3': '등원 10분 전!', 'mom_alert.mp3': '일정 시간!',
+    'pre_mission.mp3': '다음 미션할 시간이야!'
 }
 START_TEXTS = ['레츠고!', '스타트!', '출발!', '고!']
 CHEER5_TEXTS = ['힘내!']
@@ -109,7 +111,7 @@ SPY = r"""
         return o;
       };
     }
-    /* iPad ES5판: MP3 18종을 decodeAudioData → createBufferSource 로 재생 (iOS 9 HTMLAudio 차단 우회) */
+    /* iPad ES5판: MP3 19종을 decodeAudioData → createBufferSource 로 재생 (iOS 9 HTMLAudio 차단 우회) */
     if (AC && AC.prototype && AC.prototype.createBufferSource) {
       const origBS = AC.prototype.createBufferSource;
       AC.prototype.createBufferSource = function () {
@@ -154,7 +156,7 @@ SPY = r"""
       if (src.indexOf('data:') === 0) {
         window.__unlockPlays.push({ at: performance.now() });
       } else if (this.volume === 0 || this.muted) {
-        /* iPad ES5판 unlockMediaOnce(): 첫 터치에서 18클립을 음량 0으로 미리 재생해 잠금 해제 → 음성 재생으로 치지 않음 */
+        /* iPad ES5판 unlockMediaOnce(): 첫 터치에서 19클립을 음량 0으로 미리 재생해 잠금 해제 → 음성 재생으로 치지 않음 */
         window.__unlockPlays.push({ at: performance.now(), file: src.split('/').pop().split('?')[0] });
       } else {
         const file = src.split('/').pop().split('?')[0];
@@ -212,7 +214,7 @@ def spy(page):
     return s
 
 
-def wait_decoded(page, n=18, timeout_ms=8000):
+def wait_decoded(page, n=19, timeout_ms=8000):
     """iPad ES5판 Web Audio 디코딩 완료 카운트(__decodeOk) 대기."""
     waited = 0
     while waited < timeout_ms:
@@ -322,8 +324,8 @@ def new_page(browser, w=1280, h=800, **kw):
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'])
 
-    # ================================================================ 0) MP3 클립 18종 · SW 프리캐시
-    print('\n=== 0) MP3 클립 18종 HTTP 200 · sw.js 프리캐시 ===')
+    # ================================================================ 0) MP3 클립 19종 · SW 프리캐시
+    print('\n=== 0) MP3 클립 19종 HTTP 200 · sw.js 프리캐시 ===')
     ok_files = []
     for f in AUDIO_FILES:
         try:
@@ -332,11 +334,11 @@ with sync_playwright() as p:
             ok_files.append((f, r.status, len(data)))
         except Exception as e:
             ok_files.append((f, 0, str(e)))
-    check(len(ok_files) == 18 and all(x[1] == 200 and isinstance(x[2], int) and x[2] > 800 for x in ok_files),
-          'audio/*.mp3 18종 HTTP 200 (1단어 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
+    check(len(ok_files) == 19 and all(x[1] == 200 and isinstance(x[2], int) and x[2] > 800 for x in ok_files),
+          'audio/*.mp3 19종 HTTP 200 (1단어 클립 + 미션 5분 전 문장 클립)', [(x[0], x[1], x[2]) for x in ok_files if x[1] != 200 or not isinstance(x[2], int) or x[2] <= 800] or 'total %dKB' % (sum(x[2] for x in ok_files) // 1024))
     sw_txt = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
-    check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 18종 포함')
-    check("const VERSION = 'v33'" in sw_txt, 'sw.js 캐시 VERSION v33')
+    check(all(("./audio/" + f) in sw_txt for f in AUDIO_FILES), 'sw.js CORE 프리캐시 목록에 audio 19종 포함')
+    check("const VERSION = 'v34'" in sw_txt, 'sw.js 캐시 VERSION v33')
 
     # --- 모든 랜덤 멘트 풀이 실제 audio/*.mp3 클립에 1:1 매핑 (TTS 폴백 0건) ---
     import re as _re
@@ -813,12 +815,12 @@ with sync_playwright() as p:
     p8.wait_for_timeout(700)
     fix_random(p8)
     clear_spy(p8)
-    # 첫 터치: 화면 아무 곳이나 톡 → Web Audio unlock(무음 1샘플 BufferSource) + MP3 18종 디코딩 시작
+    # 첫 터치: 화면 아무 곳이나 톡 → Web Audio unlock(무음 1샘플 BufferSource) + MP3 19종 디코딩 시작
     p8.click('#clockDate')
-    dec_ok = wait_decoded(p8, 18)
+    dec_ok = wait_decoded(p8, 19)
     s_un = p8.evaluate("() => ({ bufUnlock: window.__unlockBufs.length, decodeOk: window.__decodeOk || 0, decodeFail: window.__decodeFail || 0 })")
     check(s_un['bufUnlock'] >= 1, 'ipad.html: 첫 터치에서 Web Audio 무음 1샘플 BufferSource 재생(unlock)', s_un)
-    check(s_un['decodeOk'] >= 18 and s_un['decodeFail'] == 0, 'ipad.html: MP3 18종 XHR arraybuffer → decodeAudioData(콜백) 디코딩 완료 18/18', s_un)
+    check(s_un['decodeOk'] >= 19 and s_un['decodeFail'] == 0, 'ipad.html: MP3 19종 XHR arraybuffer → decodeAudioData(콜백) 디코딩 완료 19/19', s_un)
     clear_spy(p8)
     start_click(p8, 'k1', 'k1r2')
     s_ip = spy(p8)

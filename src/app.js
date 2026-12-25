@@ -19,7 +19,7 @@
   const VIEW_KEY = 'fd_view_mode_v1';   // 기기별 보기 모드(둘 다='all' | 아이 id) — Firebase·백업에 올리지 않음
   const MOM_GRACE_MIN = 10;   // 알림 시각이 지나도 이 시간(분) 안이면 발동
   const MOM_SNOOZE_MIN = 5;   // '5분 뒤 다시 알림'
-  const APP_VERSION = '1.5.12';
+  const APP_VERSION = '1.5.13';
 
   /* ☁️ 실시간 자동 동기화 (Firebase Realtime Database · REST)
      - 경로: {SYNC_BASE}/rooms/{roomId}/state.json (공개 저장소에는 roomId 를 절대 쓰지 않음)
@@ -983,6 +983,9 @@
     } else if (kind === 'mom') {
       // 엄마 일정 전용 맑은 차임벨: 따뜻한 감쇠 벨톤 (도-미-솔-높은도 · sine, 아이들 triangle 게임음과 구분)
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => aNote(ctx, f, t + i * 0.17, 1.0 + i * 0.16, 0.12, 'sine'));
+    } else if (kind === 'premission') {
+      // V1.5.13 (sw v34): 미션 5분 전 알림 — 부드러운 3음 딩동딩 (솔-시-높은레 · sine) → 뒤이어 pre_mission.mp3
+      [783.99, 987.77, 1174.66].forEach((f, i) => aNote(ctx, f, t + i * 0.1, 0.24, 0.1, 'sine'));
     } else if (kind === 'soft') { aNote(ctx, 440, t, 0.16, 0.07); }
   }
   function pickKoVoice() {
@@ -1031,7 +1034,8 @@
     done_allclear: './audio/done_allclear.mp3',
     mom_pickup_30: './audio/mom_pickup_30.mp3',
     mom_drop_10: './audio/mom_drop_10.mp3',
-    mom_alert: './audio/mom_alert.mp3'
+    mom_alert: './audio/mom_alert.mp3',
+    pre_mission: './audio/pre_mission.mp3'
   };
   /* 모든 랜덤 멘트 풀이 실제 MP3 클립에 1:1로 연결 (TTS 폴백으로 가는 문구 0건) */
   const LINE_CLIPS = {
@@ -1065,17 +1069,22 @@
       const p = a.play(); if (p && p.catch) p.catch(() => {});
     } catch (e) {}
   }
-  function playClip(key) {
+  function playClip(key, delayMs) {
     if (!state.settings.sound) return false;
     const a = clipEls[key]; if (!a) return false;
-    try {
-      try { a.pause(); } catch (e) {}
-      try { if (a.readyState > 0) a.currentTime = 0; } catch (e) {}
-      a.muted = false;
-      const p = a.play();
-      if (p && p.catch) p.catch(() => {});
-      return true;
-    } catch (e) { return false; }
+    const go = () => {
+      try {
+        try { a.pause(); } catch (e) {}
+        try { if (a.readyState > 0) a.currentTime = 0; } catch (e) {}
+        a.muted = false;
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) {}
+    };
+    /* V1.5.13 (sw v34): delayMs — 차임이 먼저 울린 뒤 이어서 재생 (미션 5분 전 알림) */
+    if (delayMs > 0) { setTimeout(go, delayMs); return true; }
+    go();
+    return true;
   }
   /* 짧은 게임 톤 음성 한 줄: MP3 클립이 있으면 클립, 없으면 짧은 TTS 폴백 */
   function voiceLine(text) {
@@ -1701,6 +1710,57 @@
     saveLocal();
   }
 
+  /* ---------------- V1.5.13 (sw v34) · 미션 5분 전 음성 알림 --------------
+     - 오늘 미션 중 시작 시각 HH:MM 기준 정확히 5분 전 그 분 안(missionMin - nowMin === 5)에
+       아직 완료되지 않았고 진행 중이 아닌 미션마다: 고운 차임 + pre_mission.mp3("다음 미션할 시간이야!") + 배너·토스트
+     - 같은 날 · 아이 · 미션 · 시작시각은 localStorage(fd_pre_mission_v1) 로 딱 1회 (새로고침해도 다시 안 울림)
+     - 소리 끄기(state.settings.sound === false)면 재생하지 않음 */
+  const PRE_ALERT_KEY = 'fd_pre_mission_v1';
+  const PRE_ALERT_DELAY = 520;
+  let preAlerted = null;
+  function loadPreAlerted() {
+    if (preAlerted) return preAlerted;
+    try { preAlerted = JSON.parse(localStorage.getItem(PRE_ALERT_KEY) || '{}') || {}; } catch (e) { preAlerted = {}; }
+    return preAlerted;
+  }
+  function savePreAlerted(tk) {
+    const m = loadPreAlerted();
+    Object.keys(m).forEach(k => { if (k.indexOf(tk + '|') !== 0) delete m[k]; });
+    try { localStorage.setItem(PRE_ALERT_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function checkPreMissionAlerts(now, tk) {
+    if (!state.settings.sound) return;
+    const m = now.getHours() * 60 + now.getMinutes();
+    const fired = loadPreAlerted();
+    const due = [];
+    state.kids.forEach(kid => {
+      const run = state.running[kid.id] || null;
+      (kid.routines || []).forEach(r => {
+        if (!/^\d{1,2}:\d{2}$/.test(String(r.time || ''))) return;
+        const tm = toMin(r.time);
+        if (tm - m !== 5) return;
+        if (isDone(r, tk)) return;
+        if (run && run.rid === r.id) return;
+        const key = tk + '|' + kid.id + '|' + (r.sourceId || r.id) + '|' + r.time;
+        if (fired[key]) return;
+        due.push({ kid: kid, r: r, key: key });
+      });
+    });
+    if (!due.length) return;
+    due.forEach(d => { fired[d.key] = now.getTime(); });
+    savePreAlerted(tk);
+    chime('premission');
+    if (!playClip('pre_mission', PRE_ALERT_DELAY) && state.settings.tts) {
+      setTimeout(() => speak('다음 미션할 시간이야!'), PRE_ALERT_DELAY);
+    }
+    const tline = due.map(d => d.r.time + ' ' + d.r.title);
+    const msg = due.length === 1
+      ? (String((due[0].kid.call || due[0].kid.name || '아이')).trim() + ' 다음 미션(' + due[0].r.title + ') 5분 전!')
+      : (due.map(d => String((d.kid.call || d.kid.name || '아이')).trim() + ' ' + d.r.title).join(' · ') + ' 5분 전!');
+    bannerFlash = { text: '⏰ ' + tline.join(' · ') + ' 5분 전!', until: Date.now() + 12000 };
+    toast('⏰ ' + msg, { duration: 6000 });
+  }
+
   function updateBanner(now) {
     const el = $('#calloutText'); if (!el) return;
     const bar = $('#calloutBar');
@@ -1892,6 +1952,7 @@
       });
     });
 
+    checkPreMissionAlerts(now, tk);
     updateBanner(now);
     checkMomAlerts(now);
   }
@@ -4877,15 +4938,15 @@
     const mstr = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
     if (edt && edt.textContent !== mstr) edt.textContent = mstr;
     const WD = ['일', '월', '화', '수', '목', '금', '토'];
-    /* V1.5.12 (sw v33): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제 (23일) | 오늘 | 내일 (25일) */
+    /* V1.5.13 (sw v34): 윗줄 [목 | 평일] 배지의 요일 · 아랫줄은 어제(24일) | 오늘(25일) | 내일(26일) — 세 칸 모두 날짜 */
     const ewd = $('#headerWeekday');
     if (ewd && ewd.textContent !== WD[now.getDay()]) ewd.textContent = WD[now.getDay()];
     paintHeaderMode(tk);
     const mcLab = off => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off); return '(' + d.getDate() + '일)'; };
     const eyd = $('#clockYest'), etd = $('#clockToday'), etm = $('#clockTom');
-    const yLab = mcLab(-1), tmlab = mcLab(1);
+    const yLab = mcLab(-1), tdLab = mcLab(0), tmlab = mcLab(1);
     if (eyd && eyd.textContent !== yLab) eyd.textContent = yLab;
-    if (etd && etd.textContent !== '') etd.textContent = '';
+    if (etd && etd.textContent !== tdLab) etd.textContent = tdLab;
     if (etm && etm.textContent !== tmlab) etm.textContent = tmlab;
     // 야간 수면 시계는 기존처럼 24시간제
     const nh24 = pad2(now.getHours()) + ':' + pad2(now.getMinutes());

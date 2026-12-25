@@ -2498,3 +2498,84 @@ body.mode-mom #board.board.v15 .rt.done .rt-undo { display: inline-block; }
   .topbar.v15 .mc-monthrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
   .topbar.v15 .mc-monthrow .mc-month { margin-right: 6px; }
 }
+
+/* ============================================================
+   V1.5.13 (sw v34) · 상단 헤더 정렬 (실기기 iPad 3 사진에서 시계 초가 우측 버튼과 겹치던 문제)
+   - iPad 3 · iOS 9.3.2: gap/grid 없이 -webkit-flex + margin
+   - 왼쪽 캘린더 아이콘 70 → 58px · 날짜 3칸 [어제(24일) | 오늘(25일) | 내일(26일)]
+   - 우측 3×2 버튼 27px 컴팩트 (열 너비 98 / 54 / 76 = 234px · 헤더 높이 58px)
+   - 날씨·시계 같은 가로 중심선 · 시계 좌우 여유 확보(초 :SS 포함 겹침 0 · 간격 16px+)
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 900px) {
+  .topbar.v15 { padding: 4px 0; }
+  .topbar.v15 .hd-left { height: 58px; }
+  .topbar.v15 .hd-cal { width: 58px; height: 58px; margin-right: 8px; border-radius: 16px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti { width: 27px; height: 27px; }
+  .topbar.v15 .hd-date { height: 58px; }
+  .topbar.v15 .mc-monthrow { margin-bottom: 3px; }
+  .topbar.v15 .mc-monthrow .mc-month { font-size: 21px; margin-right: 6px; }
+  .topbar.v15 .hd-wkbadge { padding: 1px 8px; }
+  .topbar.v15 .hd-wkbadge .hd-wd { font-size: 13.5px; }
+  .topbar.v15 .hd-wkbadge .hd-wksep { height: 13px; margin: 0 5px; }
+  .topbar.v15 .hd-wkbadge .mode-badge { font-size: 13.5px; }
+  .topbar.v15 .mc-cells { height: 24px; }
+  .topbar.v15 .mc-cell { height: 22px; padding: 1px 9px; }
+  .topbar.v15 .mc-cell .mc-k { margin-right: 0; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d { font-size: 12px; }
+  .topbar.v15 .mc-cell.today .mc-k { font-size: 12px; }
+  .topbar.v15 .hd-sep { width: 1.5px; height: 58px; margin: 0 9px; }
+  .topbar.v15 .weather { padding: 4px 10px; border-radius: 13px; }
+  .topbar.v15 .weather .w-ico .ti { width: 30px; height: 30px; }
+  .topbar.v15 .weather .w-temp { font-size: 25px; }
+  .topbar.v15 .weather .w-desc { font-size: 12px; max-width: 104px; }
+  .topbar.v15 .hd-clock { height: 58px; padding-right: 19.5px; }
+  .topbar.v15 .hd-time .clock-hm { font-size: 46px; }
+  .topbar.v15 .hd-time .clock-sec { font-size: 18px; margin: 0 0 4px 3px; }
+  .topbar.v15 .hd-time .hd-period { margin-right: 5px; }
+  .topbar.v15 .hd-time .hd-period .ampm { font-size: 13px; padding: 2px 8px; }
+  /* 우측 3×2 버튼: 두 줄의 열 너비를 모드별로 똑같이 맞춰 표처럼 정렬 (합 225px)
+     · 아이 모드(설정 숨김·새로고침 표시): [아이 모드, 야간, 엄마 모드] / [화면구성 전체, 소리, 새로고침] → 94 / 47 / 78
+     · 엄마 모드(설정 표시·새로고침 숨김): [아이 모드, 야간, 설정] / [엄마 모드, 화면구성 전체, 소리] → 78 / 94 / 47 */
+  .topbar.v15 .hd-grid { width: 225px; }
+  .topbar.v15 .hd-grid .hbtn { width: 78px; height: 27px; margin: 0 3px 4px 0; padding: 0 4px; border-radius: 8px; font-size: 11px; }
+  /* 각 모드 둘째 줄(아래 행) 버튼 = 아래 여백 0 · 셋째 열 버튼 = 오른쪽 여백 0 */
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnLayout, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnSound, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnReload { margin-bottom: 0; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnMomMode, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnLayout, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSound { margin-bottom: 0; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnMomMode, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnReload { margin-right: 0; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSettings, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSound { margin-right: 0; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnKidsMode, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnLayout { width: 94px; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnNight, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnSound { width: 47px; }
+  #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnMomMode, #app.kids-mode .topbar.v15 .hd-grid .hbtn#btnReload { width: 78px; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnNight, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnLayout { width: 94px; }
+  #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSettings, #app:not(.kids-mode) .topbar.v15 .hd-grid .hbtn#btnSound { width: 47px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico { margin-right: 2px; top: 0.5px; }
+  .topbar.v15 .hd-grid .hbtn#btnKidsMode .tb-ico { top: -0.75px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico .ti { width: 13px; height: 13px; }
+  .topbar.v15 .hd-grid .hbtn-sub { font-size: 8.5px; padding: 0 3px; margin-left: 2px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  .topbar.v15 .hd-left { height: 64px; }
+  .topbar.v15 .hd-cal { width: 64px; height: 64px; margin-right: 10px; border-radius: 18px; }
+  .topbar.v15 .hd-cal .hd-cal-ico .ti { width: 30px; height: 30px; }
+  .topbar.v15 .hd-date { height: 64px; }
+  .topbar.v15 .mc-monthrow .mc-month { font-size: 23px; margin-right: 8px; }
+  .topbar.v15 .hd-wkbadge .hd-wd, .topbar.v15 .hd-wkbadge .mode-badge { font-size: 15px; }
+  .topbar.v15 .hd-wkbadge .hd-wksep { height: 15px; }
+  .topbar.v15 .mc-cells { height: 26px; }
+  .topbar.v15 .mc-cell { height: 24px; padding: 1px 11px; }
+  .topbar.v15 .mc-k, .topbar.v15 .mc-d, .topbar.v15 .mc-cell.today .mc-k { font-size: 13px; }
+  .topbar.v15 .hd-sep { height: 64px; margin: 0 10px; }
+  .topbar.v15 .weather { padding: 5px 11px; }
+  .topbar.v15 .weather .w-ico .ti { width: 32px; height: 32px; }
+  .topbar.v15 .weather .w-temp { font-size: 27px; }
+  .topbar.v15 .weather .w-desc { font-size: 12.5px; }
+  .topbar.v15 .hd-clock { height: 64px; padding-right: 21.5px; }
+  .topbar.v15 .hd-time .clock-hm { font-size: 52px; }
+  .topbar.v15 .hd-time .clock-sec { font-size: 20px; }
+  .topbar.v15 .hd-time .hd-period .ampm { font-size: 14px; padding: 2px 9px; }
+  .topbar.v15 .hd-grid .hbtn { height: 30px; font-size: 11.5px; }
+  .topbar.v15 .hd-grid .hbtn .tb-ico .ti { width: 14px; height: 14px; }}
+/* 세로·폰: 칸 안 글자 사이 여백 없이 어제(24일) | 오늘(25일) | 내일(26일) */
+@media (max-width: 899px), (orientation: portrait) {
+  .mc-cell .mc-k, .mc-cell .mc-d { letter-spacing: -0.02em; }
+}
